@@ -37,7 +37,8 @@ git config core.hooksPath .githooks
 ```
 
 Commit subjects carry the ClickUp ticket: `[ARF-02] feat: add scheduler task queue`. CI rejects pushes
-and pull requests whose commits don't follow it; [AGENTS.md](./AGENTS.md) has the full rule.
+and pull requests whose commits don't follow it. `main` is protected, so every change lands as a
+squash-merged pull request once CI passes; [AGENTS.md](./AGENTS.md) has the full workflow.
 
 ## Layout
 

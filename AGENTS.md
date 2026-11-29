@@ -82,6 +82,23 @@ These apply to the lines you add or change. Leave unrelated existing code alone.
   and every pull request title with the same script. This rule overrides any local rule against ticket IDs
   in commit messages.
 
+## Branches and pull requests
+
+`main` is protected: GitHub rejects direct pushes, force pushes and deletion. Every change reaches `main`
+as a squash-merged pull request, and only after the `check` and `commit-messages` CI jobs pass.
+
+1. Branch from an up-to-date `main`, named `arf-<ticket>-<short-slug>`: `git switch main && git pull`,
+   then `git switch -c arf-06-campaign-repo`.
+2. Commit on the branch in the commit format above, and run the four commands before pushing.
+3. Push the branch and open a pull request into `main`. Title it in the same format, for example
+   `[ARF-06] feat: create campaign repo layout`: squash merging makes the title the commit subject on
+   `main`, so CI checks the title as well as every commit.
+4. When both checks pass, merge with **Squash and merge**. Then `git switch main && git pull` and delete
+   the local branch.
+
+Never push to `main` and never force-push a branch someone else is working on. A failing check is fixed
+with a new commit on the branch, not by weakening the check.
+
 ## Plan, then implement
 
 Small, single-file changes: implement directly and run the checks. Anything multi-step, cross-package,
@@ -104,6 +121,7 @@ settle from the repo.
 3. Tick the phase's checkboxes only for work you verified.
 4. Update `docs/codebase-architecture.md` when the layout, a package or an import rule changed.
 5. Report what changed, what you ran, and what is still open.
+6. Ship it through a pull request as described in "Branches and pull requests".
 
 Claude Code sessions with AgentKit installed can run the same flow as `/ak-plan` and `/ak-cook`.
 
