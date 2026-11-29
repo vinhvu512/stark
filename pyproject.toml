@@ -1,0 +1,79 @@
+[project]
+name = "arf-workspace"
+version = "0.1.0"
+description = "Agent Research Factory: development workspace for every arf package."
+requires-python = ">=3.12"
+dependencies = []
+
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+members = ["packages/*"]
+
+[tool.uv.sources]
+arf-schemas = { workspace = true }
+arf-control = { workspace = true }
+arf-workers = { workspace = true }
+arf-evaluator = { workspace = true }
+
+[dependency-groups]
+dev = [
+    "arf-schemas",
+    "arf-control",
+    "arf-workers",
+    "arf-evaluator",
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+    "pyright>=1.1.414",
+    "import-linter>=2.17",
+]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["arf"]
+
+[tool.pyright]
+include = ["packages", "tests"]
+typeCheckingMode = "strict"
+pythonVersion = "3.12"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.importlinter]
+root_packages = ["arf.schemas", "arf.control", "arf.workers", "arf.evaluator"]
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "The shared schemas import no plane"
+type = "forbidden"
+source_modules = ["arf.schemas"]
+forbidden_modules = ["arf.control", "arf.workers", "arf.evaluator"]
+
+[[tool.importlinter.contracts]]
+name = "The planes import nothing from each other"
+type = "independence"
+modules = ["arf.control", "arf.workers", "arf.evaluator"]
+
+[[tool.importlinter.contracts]]
+name = "The control plane never calls an LLM"
+type = "forbidden"
+source_modules = ["arf.control"]
+forbidden_modules = [
+    "anthropic",
+    "claude_agent_sdk",
+    "openai",
+    "google",  # google.genai: import-linter only accepts top-level external packages
+    "litellm",
+    "httpx",
+    "requests",
+    "aiohttp",
+    "urllib3",
+]

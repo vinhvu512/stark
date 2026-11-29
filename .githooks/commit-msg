@@ -1,0 +1,26 @@
+#!/bin/sh
+# Rejects a commit whose subject is not "[ARF-<n>] <type>(<scope>)?: <summary>".
+# CI runs this same script on every pushed commit and on pull request titles.
+subject=$(head -n 1 "$1")
+
+case "$subject" in
+    "Merge "* | "Revert "* | "fixup! "* | "squash! "* | "amend! "*) exit 0 ;;
+esac
+
+pattern='^\[ARF-[0-9]+\] (feat|fix|docs|chore|test|refactor|ci|build|perf)(\([a-z0-9-]+\))?!?: .+'
+if printf '%s\n' "$subject" | grep -Eq "$pattern"; then
+    exit 0
+fi
+
+cat >&2 <<MSG
+Commit subject does not match the required format:
+
+    [ARF-<ticket>] <type>(<optional scope>): <summary>
+
+  types: feat fix docs chore test refactor ci build perf
+  e.g.   [ARF-02] feat: add scheduler task queue
+         [ARF-06] fix(repo): write the event after the result file
+
+Got: $subject
+MSG
+exit 1

@@ -1,0 +1,16 @@
+[project]
+name = "arf-control"
+version = "0.1.0"
+description = "Agent Research Factory: the control plane."
+requires-python = ">=3.12"
+dependencies = ["arf-schemas"]
+
+[tool.uv.sources]
+arf-schemas = { workspace = true }
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/arf"]

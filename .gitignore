@@ -1,0 +1,8 @@
+.claude/
+.agentkit/
+plans/
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+dist/
