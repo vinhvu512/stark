@@ -1,0 +1,48 @@
+{
+  "task_id": "task-011",
+  "task_type": "writing",
+  "status": "success",
+  "failure_reason": null,
+  "files": [
+    {
+      "repo_path": "paper/sections/method.tex",
+      "workspace_path": "paper/sections/method.tex",
+      "sha256": "937a08a81cd9b813a07cbaa91977996ee8ea965ad3c2f7ee552c02c15abaa6c3"
+    }
+  ],
+  "measurements": [],
+  "evidence": [],
+  "cost": {
+    "input_tokens": 40000,
+    "output_tokens": 6000,
+    "usd": 0.6,
+    "gpu_hours": 0.0
+  },
+  "actual_model": {
+    "harness": "claude_code",
+    "model": "claude-opus-5-5"
+  },
+  "output": {
+    "section_paths": [
+      "paper/sections/method.tex"
+    ],
+    "claims": [
+      {
+        "claim_id": "claim-01",
+        "text": "A learned per-layer budget beats a fixed k at equal compute.",
+        "evidence": [
+          {
+            "kind": "run",
+            "run_id": "run-010",
+            "note": null
+          },
+          {
+            "kind": "table",
+            "path": "paper/tables/ablation.tex",
+            "note": null
+          }
+        ]
+      }
+    ]
+  }
+}

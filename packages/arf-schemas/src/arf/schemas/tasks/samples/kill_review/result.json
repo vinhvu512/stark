@@ -1,0 +1,39 @@
+{
+  "task_id": "task-009",
+  "task_type": "kill_review",
+  "status": "success",
+  "failure_reason": null,
+  "files": [],
+  "measurements": [],
+  "evidence": [],
+  "cost": {
+    "input_tokens": 40000,
+    "output_tokens": 6000,
+    "usd": 0.6,
+    "gpu_hours": 0.0
+  },
+  "actual_model": {
+    "harness": "claude_code",
+    "model": "claude-opus-5-5"
+  },
+  "output": {
+    "verdict": "keep",
+    "reason": "Tuned accuracy is within the leader's confidence interval, so the probe does not refute the idea.",
+    "evidence": [
+      {
+        "kind": "run",
+        "run_id": "run-003",
+        "note": "Best tuned run."
+      },
+      {
+        "kind": "citation",
+        "paper": {
+          "title": "Fixed Top-k Attention for Long Sequences (fictional)",
+          "year": 2025,
+          "identifier": "example:fixed-top-k-attention"
+        },
+        "note": "Closest prior work keeps k fixed."
+      }
+    ]
+  }
+}

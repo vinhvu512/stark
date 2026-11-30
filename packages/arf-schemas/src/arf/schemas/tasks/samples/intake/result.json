@@ -1,0 +1,53 @@
+{
+  "task_id": "task-001",
+  "task_type": "intake",
+  "status": "success",
+  "failure_reason": null,
+  "files": [
+    {
+      "repo_path": "contract/contract.md",
+      "workspace_path": "out/contract.md",
+      "sha256": "c9b8b18079bd022ab76361591ff6e32e96b8e42dddf44ca66675b6ae2f7a17e3"
+    }
+  ],
+  "measurements": [],
+  "evidence": [],
+  "cost": {
+    "input_tokens": 40000,
+    "output_tokens": 6000,
+    "usd": 0.6,
+    "gpu_hours": 0.0
+  },
+  "actual_model": {
+    "harness": "claude_code",
+    "model": "claude-opus-5-5"
+  },
+  "output": {
+    "underlying_problem": "Attention cost grows with the square of sequence length.",
+    "hidden_assumptions": [
+      "The same number of tokens matters at every layer."
+    ],
+    "questions_for_user": [],
+    "contract_draft_path": "contract/contract.md",
+    "resource_estimate": {
+      "rungs": [
+        {
+          "fidelity_level": "probe",
+          "gpu_hours": 1.5,
+          "minimum_gpu_type": "RTX 3090",
+          "tokens": 400000,
+          "usd": 6.0,
+          "wall_hours": 2.0
+        },
+        {
+          "fidelity_level": "subset",
+          "gpu_hours": 10.0,
+          "minimum_gpu_type": "RTX 3090",
+          "tokens": 600000,
+          "usd": 9.0,
+          "wall_hours": 12.0
+        }
+      ]
+    }
+  }
+}

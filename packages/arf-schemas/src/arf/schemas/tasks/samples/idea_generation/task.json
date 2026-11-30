@@ -1,0 +1,39 @@
+{
+  "task_id": "task-003",
+  "task_type": "idea_generation",
+  "campaign_id": "sparse-attention-2026",
+  "direction_id": null,
+  "fidelity_level": null,
+  "role": "idea_generator",
+  "input_files": [
+    "contract/contract.md",
+    "frontier/2026-11-30/summary.md"
+  ],
+  "limits": {
+    "max_wall_seconds": 1800,
+    "max_cost_usd": 5.0,
+    "max_turns": 40,
+    "max_tokens": 200000,
+    "allowed_tools": [
+      "Read"
+    ]
+  },
+  "routing": {
+    "harness": "claude_code",
+    "model_tier": "strong",
+    "effort": "high"
+  },
+  "input": {
+    "operators": [
+      "break_assumption",
+      "transfer_mechanism"
+    ],
+    "target_cells": [
+      {
+        "contribution_level": "L2",
+        "mechanism_type": "architecture"
+      }
+    ],
+    "idea_count": 4
+  }
+}

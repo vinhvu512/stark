@@ -1,0 +1,40 @@
+{
+  "task_id": "task-012",
+  "task_type": "internal_review",
+  "status": "success",
+  "failure_reason": null,
+  "files": [],
+  "measurements": [],
+  "evidence": [],
+  "cost": {
+    "input_tokens": 40000,
+    "output_tokens": 6000,
+    "usd": 0.6,
+    "gpu_hours": 0.0
+  },
+  "actual_model": {
+    "harness": "direct_api",
+    "model": "claude-opus-5-5"
+  },
+  "output": {
+    "score": 6.0,
+    "score_scale_max": 10.0,
+    "criterion_scores": [
+      {
+        "criterion": "novelty",
+        "score": 6.0
+      },
+      {
+        "criterion": "soundness",
+        "score": 7.0
+      }
+    ],
+    "comments": [
+      {
+        "location": "Section 3",
+        "comment": "State how the budget is initialized.",
+        "severity": "major"
+      }
+    ]
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "task_id": "task-005",
+  "task_type": "tournament",
+  "campaign_id": "sparse-attention-2026",
+  "direction_id": null,
+  "fidelity_level": null,
+  "role": "tournament_judge",
+  "input_files": [
+    "archive/idea-01.json",
+    "archive/idea-02.json"
+  ],
+  "limits": {
+    "max_wall_seconds": 300,
+    "max_cost_usd": 0.5,
+    "max_turns": 1,
+    "max_tokens": 200000,
+    "allowed_tools": []
+  },
+  "routing": {
+    "harness": "direct_api",
+    "model_tier": "mid",
+    "effort": "medium"
+  },
+  "input": {
+    "idea_a_id": "idea-01",
+    "idea_b_id": "idea-02",
+    "target_contribution_level": "L2",
+    "venue": "example-venue-2027"
+  }
+}

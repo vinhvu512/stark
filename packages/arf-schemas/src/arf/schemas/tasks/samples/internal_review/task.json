@@ -1,0 +1,29 @@
+{
+  "task_id": "task-012",
+  "task_type": "internal_review",
+  "campaign_id": "sparse-attention-2026",
+  "direction_id": "dir-01",
+  "fidelity_level": null,
+  "role": "internal_reviewer",
+  "input_files": [
+    "paper/main.tex",
+    "venue/rubric.md"
+  ],
+  "limits": {
+    "max_wall_seconds": 1800,
+    "max_cost_usd": 5.0,
+    "max_turns": 1,
+    "max_tokens": 200000,
+    "allowed_tools": []
+  },
+  "routing": {
+    "harness": "direct_api",
+    "model_tier": "strong",
+    "effort": "medium"
+  },
+  "input": {
+    "paper_path": "paper/main.tex",
+    "rubric_path": "venue/rubric.md",
+    "revision_round": 0
+  }
+}

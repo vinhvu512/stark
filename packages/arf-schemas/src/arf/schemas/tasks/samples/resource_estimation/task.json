@@ -1,0 +1,30 @@
+{
+  "task_id": "task-008",
+  "task_type": "resource_estimation",
+  "campaign_id": "sparse-attention-2026",
+  "direction_id": "dir-01",
+  "fidelity_level": null,
+  "role": "resource_estimator",
+  "input_files": [
+    "archive/idea-01.json"
+  ],
+  "limits": {
+    "max_wall_seconds": 300,
+    "max_cost_usd": 0.5,
+    "max_turns": 1,
+    "max_tokens": 200000,
+    "allowed_tools": []
+  },
+  "routing": {
+    "harness": "direct_api",
+    "model_tier": "mid",
+    "effort": "medium"
+  },
+  "input": {
+    "subject_path": "archive/idea-01.json",
+    "probe_run_ids": [
+      "run-001",
+      "run-002"
+    ]
+  }
+}

@@ -1,0 +1,34 @@
+from collections.abc import Callable
+from typing import Any
+
+import pytest
+
+from arf.schemas.tasks.catalog import TaskResult
+from arf.schemas.tasks.validation import SchemaViolation
+
+
+@pytest.mark.parametrize("task_type", ["internal_review", "holdout_review"])
+@pytest.mark.parametrize(
+    ("edits", "broken_field"),
+    [
+        ({"output.score": 10.5}, "score_scale_max"),
+        ({"output.criterion_scores.0.score": 11.0}, "score_scale_max"),
+        ({"output.score": -1.0}, "score"),
+        ({"output.criterion_scores.1.criterion": "novelty"}, "criterion_scores"),
+        ({"output.criterion_scores": []}, "criterion_scores"),
+    ],
+)
+def test_broken_scores_are_rejected(
+    check_result: Callable[..., TaskResult],
+    task_type: str,
+    edits: dict[str, Any],
+    broken_field: str,
+) -> None:
+    with pytest.raises(SchemaViolation, match=broken_field):
+        check_result(task_type, edits)
+
+
+@pytest.mark.parametrize("task_type", ["internal_review", "holdout_review"])
+def test_top_score_is_accepted(check_result: Callable[..., TaskResult], task_type: str) -> None:
+    accepted = check_result(task_type, {"output.score": 10.0}).model_dump(mode="json")
+    assert accepted["output"]["score"] == 10.0

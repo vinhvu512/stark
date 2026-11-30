@@ -1,0 +1,101 @@
+{
+  "task_id": "task-003",
+  "task_type": "idea_generation",
+  "status": "success",
+  "failure_reason": null,
+  "files": [],
+  "measurements": [],
+  "evidence": [],
+  "cost": {
+    "input_tokens": 40000,
+    "output_tokens": 6000,
+    "usd": 0.6,
+    "gpu_hours": 0.0
+  },
+  "actual_model": {
+    "harness": "claude_code",
+    "model": "claude-opus-5-5"
+  },
+  "output": {
+    "ideas": [
+      {
+        "idea_id": "idea-01",
+        "operator": "break_assumption",
+        "delta_statement": "Let each layer learn how many tokens it attends to, instead of one fixed k.",
+        "hypothesis": "At equal compute, a per-layer budget beats a fixed k on accuracy.",
+        "target_contribution_level": "L2",
+        "mechanism_type": "architecture",
+        "nearest_neighbors": [
+          {
+            "paper": {
+              "title": "Fixed Top-k Attention for Long Sequences (fictional)",
+              "year": 2025,
+              "identifier": "example:fixed-top-k-attention"
+            },
+            "difference": "That work fixes k for the whole network."
+          }
+        ],
+        "cheapest_refuting_experiment": "Train both on the probe split with three seeds.",
+        "resource_estimate": {
+          "rungs": [
+            {
+              "fidelity_level": "probe",
+              "gpu_hours": 1.5,
+              "minimum_gpu_type": "RTX 3090",
+              "tokens": 400000,
+              "usd": 6.0,
+              "wall_hours": 2.0
+            },
+            {
+              "fidelity_level": "subset",
+              "gpu_hours": 10.0,
+              "minimum_gpu_type": "RTX 3090",
+              "tokens": 600000,
+              "usd": 9.0,
+              "wall_hours": 12.0
+            }
+          ]
+        }
+      },
+      {
+        "idea_id": "idea-02",
+        "operator": "transfer_mechanism",
+        "delta_statement": "Use token-pruning gates to choose attention targets.",
+        "hypothesis": "Gates pick better targets than magnitude does.",
+        "target_contribution_level": "L2",
+        "mechanism_type": "architecture",
+        "nearest_neighbors": [
+          {
+            "paper": {
+              "title": "Learned Gates for Token Pruning (fictional)",
+              "year": 2024,
+              "identifier": "example:learned-token-gates"
+            },
+            "difference": "That work drops tokens; this one keeps them as queries."
+          }
+        ],
+        "cheapest_refuting_experiment": "Swap the selector and compare on the probe split.",
+        "resource_estimate": {
+          "rungs": [
+            {
+              "fidelity_level": "probe",
+              "gpu_hours": 1.5,
+              "minimum_gpu_type": "RTX 3090",
+              "tokens": 400000,
+              "usd": 6.0,
+              "wall_hours": 2.0
+            },
+            {
+              "fidelity_level": "subset",
+              "gpu_hours": 10.0,
+              "minimum_gpu_type": "RTX 3090",
+              "tokens": 600000,
+              "usd": 9.0,
+              "wall_hours": 12.0
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

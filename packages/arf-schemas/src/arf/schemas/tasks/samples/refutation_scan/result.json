@@ -1,0 +1,32 @@
+{
+  "task_id": "task-004",
+  "task_type": "refutation_scan",
+  "status": "success",
+  "failure_reason": null,
+  "files": [],
+  "measurements": [],
+  "evidence": [],
+  "cost": {
+    "input_tokens": 40000,
+    "output_tokens": 6000,
+    "usd": 0.6,
+    "gpu_hours": 0.0
+  },
+  "actual_model": {
+    "harness": "pi",
+    "model": "alt-family-model"
+  },
+  "output": {
+    "verdict": "not_refuted",
+    "prior_work": [
+      {
+        "paper": {
+          "title": "Fixed Top-k Attention for Long Sequences (fictional)",
+          "year": 2025,
+          "identifier": "example:fixed-top-k-attention"
+        },
+        "overlap": "Same selection rule, but one k for every layer."
+      }
+    ]
+  }
+}

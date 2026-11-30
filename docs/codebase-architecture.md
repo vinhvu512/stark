@@ -60,6 +60,15 @@ stark/
 ├── .githooks/commit-msg            exists     requires "[ARF-<ticket>] <type>: <summary>" commit subjects
 ├── packages/
 │   ├── arf-schemas/                exists     task, result, event, Research Contract and config schemas; interfaces
+│   │   └── src/arf/schemas/
+│   │       ├── base.py             exists     base model and shared field types
+│   │       ├── references.py, levels.py, cost.py   exists   shapes every schema may use
+│   │       └── tasks/              exists     task and result schemas
+│   │           ├── task.py, result.py         fields every task and every result share
+│   │           ├── task_types/     one module per task type
+│   │           ├── catalog.py, validation.py, json_schema.py   unions, the check, the exporter
+│   │           ├── generated/      JSON Schema files; never edited by hand
+│   │           └── samples/        one valid task and result per task type
 │   ├── arf-control/                exists     control plane (SD §4), deterministic code only
 │   │   └── src/arf/control/
 │   │       ├── state_machine/      campaign and direction states, transitions, main loop
@@ -108,7 +117,8 @@ All tests live in one top-level `tests/` folder, outside every package, so no in
 test code and a test may use fakes the import rules would forbid in package code. A unit test mirrors its
 source path: `packages/arf-control/src/arf/control/scheduler/queue.py` is tested by
 `tests/control/scheduler/test_queue.py`. Tests that wire several planes together, such as the fake
-campaign in SD §8 milestone 1, go in `tests/integration/`.
+campaign in SD §8 milestone 1, go in `tests/integration/`. pytest runs in `importlib` mode, so mirrored
+test files may share a name; shared fixtures go in a `conftest.py`.
 
 `evals/` is different: tests check that code does what it says, evals measure how well the factory does
 its job. The integrity audit's catch rate on planted faults, which gates PRD phase 0, is an eval.
@@ -147,7 +157,8 @@ Limits to keep in mind:
 
 | SD component | Location |
 | --- | --- |
-| Task, result, event payloads (§3.2, §7.2); Research Contract and config schemas (§4.6) | `arf.schemas` |
+| Task and result payloads (§3.2) | `arf.schemas.tasks`; see [task and result schemas](./task-and-result-schemas.md) |
+| Event payloads (§7.2); Research Contract and config schemas (§4.6) | `arf.schemas` |
 | State machine (§4.1) | `arf.control.state_machine` |
 | Step ordering inside a stage (§5.2, "Stage" in §7.3) | `arf.control.stages` |
 | Scheduler and budget control (§4.2) | `arf.control.scheduler` |

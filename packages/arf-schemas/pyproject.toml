@@ -3,7 +3,9 @@ name = "arf-schemas"
 version = "0.1.0"
 description = "Agent Research Factory: the shapes every plane agrees on."
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "pydantic>=2.14.4",
+]
 
 [build-system]
 requires = ["hatchling"]

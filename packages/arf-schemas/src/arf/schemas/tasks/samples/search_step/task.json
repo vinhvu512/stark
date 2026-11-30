@@ -1,0 +1,33 @@
+{
+  "task_id": "task-006",
+  "task_type": "search_step",
+  "campaign_id": "sparse-attention-2026",
+  "direction_id": "dir-01",
+  "fidelity_level": "probe",
+  "role": "execution",
+  "input_files": [
+    "contract/contract.md",
+    "archive/idea-01.json"
+  ],
+  "limits": {
+    "max_wall_seconds": 7200,
+    "max_cost_usd": 10.0,
+    "max_turns": 40,
+    "max_tokens": 200000,
+    "allowed_tools": [
+      "Read",
+      "Write",
+      "Bash"
+    ]
+  },
+  "routing": {
+    "harness": "claude_code",
+    "model_tier": "mid",
+    "effort": "medium"
+  },
+  "input": {
+    "step_kind": "draft",
+    "parent_version_id": null,
+    "mechanism_metric": "mean_kept_tokens"
+  }
+}

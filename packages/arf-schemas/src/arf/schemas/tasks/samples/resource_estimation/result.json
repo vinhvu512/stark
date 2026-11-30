@@ -1,0 +1,59 @@
+{
+  "task_id": "task-008",
+  "task_type": "resource_estimation",
+  "status": "success",
+  "failure_reason": null,
+  "files": [],
+  "measurements": [],
+  "evidence": [
+    {
+      "kind": "run",
+      "run_id": "run-001",
+      "note": null
+    },
+    {
+      "kind": "run",
+      "run_id": "run-002",
+      "note": null
+    }
+  ],
+  "cost": {
+    "input_tokens": 40000,
+    "output_tokens": 6000,
+    "usd": 0.6,
+    "gpu_hours": 0.0
+  },
+  "actual_model": {
+    "harness": "direct_api",
+    "model": "claude-sonnet-5-5"
+  },
+  "output": {
+    "estimate": {
+      "rungs": [
+        {
+          "fidelity_level": "subset",
+          "gpu_hours": 9.0,
+          "minimum_gpu_type": "RTX 3090",
+          "tokens": 600000,
+          "usd": 9.0,
+          "wall_hours": 11.0
+        },
+        {
+          "fidelity_level": "full",
+          "gpu_hours": 60.0,
+          "minimum_gpu_type": "H200",
+          "tokens": 900000,
+          "usd": 14.0,
+          "wall_hours": 40.0
+        }
+      ]
+    },
+    "basis": "measured",
+    "assumptions": [
+      "Training time grows linearly with the data."
+    ],
+    "alternatives": [
+      "Run the full level at half the sequence length on the RTX 3090 machine."
+    ]
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "task_id": "task-002",
+  "task_type": "frontier_scan",
+  "campaign_id": "sparse-attention-2026",
+  "direction_id": null,
+  "fidelity_level": null,
+  "role": "frontier_scanner",
+  "input_files": [
+    "contract/contract.md"
+  ],
+  "limits": {
+    "max_wall_seconds": 1800,
+    "max_cost_usd": 5.0,
+    "max_turns": 40,
+    "max_tokens": 200000,
+    "allowed_tools": [
+      "Read",
+      "WebSearch"
+    ]
+  },
+  "routing": {
+    "harness": "claude_code",
+    "model_tier": "strong",
+    "effort": "high"
+  },
+  "input": {
+    "topic": "Sparse attention with a learned budget",
+    "published_after": "2023-01-01",
+    "max_papers": 50
+  }
+}

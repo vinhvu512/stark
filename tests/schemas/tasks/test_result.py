@@ -1,0 +1,82 @@
+from collections.abc import Callable
+from typing import Any
+
+import pytest
+
+from arf.schemas.tasks.catalog import TaskResult
+from arf.schemas.tasks.validation import SchemaViolation
+
+
+@pytest.mark.parametrize(
+    ("edits", "broken_field"),
+    [
+        ({"cost": ...}, "cost"),
+        ({"surprise": 1}, "surprise"),
+        ({"status": "fine"}, "status"),
+        ({"cost.usd": "0.6"}, "cost.usd"),
+        ({"measurements.0.score": float("nan")}, "measurements"),
+        ({"measurements.0.evaluator_hash": "abc"}, "evaluator_hash"),
+        ({"files.0.repo_path": "../x"}, "repo_path"),
+        ({"files.0.repo_path": ".git/hooks/post-commit"}, "repo_path"),
+        ({"files.0.workspace_path": "/etc/passwd"}, "workspace_path"),
+        ({"files.0.sha256": "abc"}, "sha256"),
+    ],
+)
+def test_result_with_a_broken_field_is_rejected(
+    check_result: Callable[..., TaskResult], edits: dict[str, Any], broken_field: str
+) -> None:
+    with pytest.raises(SchemaViolation, match=broken_field):
+        check_result("search_step", edits)
+
+
+@pytest.mark.parametrize(
+    ("edits", "broken_field"),
+    [
+        ({"output": None}, "output"),
+        ({"failure_reason": "broke"}, "failure_reason"),
+        ({"status": "error", "failure_reason": "broke"}, "output"),
+        ({"status": "error", "output": None}, "failure_reason"),
+        ({"status": "timeout", "output": None, "failure_reason": " "}, "failure_reason"),
+    ],
+)
+def test_status_must_match_content(
+    check_result: Callable[..., TaskResult], edits: dict[str, Any], broken_field: str
+) -> None:
+    with pytest.raises(SchemaViolation, match=broken_field):
+        check_result("kill_review", edits)
+
+
+@pytest.mark.parametrize("status", ["error", "schema_mismatch", "timeout"])
+def test_failure_with_a_reason_and_no_output_is_accepted(
+    check_result: Callable[..., TaskResult], status: str
+) -> None:
+    edits = {"status": status, "output": None, "failure_reason": "broke", "actual_model": None}
+    assert check_result("kill_review", edits).status == status
+
+
+def test_two_files_with_one_path_are_rejected(check_result: Callable[..., TaskResult]) -> None:
+    proposed_file = {"repo_path": "a", "workspace_path": "a", "sha256": "0" * 64}
+    with pytest.raises(SchemaViolation, match="files"):
+        check_result("kill_review", {"files": [proposed_file, proposed_file]})
+
+
+def test_a_path_cannot_be_both_a_file_and_a_folder(
+    check_result: Callable[..., TaskResult],
+) -> None:
+    proposed_files = [
+        {"repo_path": path, "workspace_path": "a", "sha256": "0" * 64} for path in ("a", "a/b")
+    ]
+    with pytest.raises(SchemaViolation, match="files"):
+        check_result("kill_review", {"files": proposed_files})
+
+
+def test_one_run_cannot_have_two_scores_for_a_metric(
+    check_result: Callable[..., TaskResult],
+) -> None:
+    with pytest.raises(SchemaViolation, match="measurements"):
+        check_result("search_step", {"measurements.1.run_id": "run-001"})
+
+
+def test_no_llm_is_not_a_model_that_answered(check_result: Callable[..., TaskResult]) -> None:
+    with pytest.raises(SchemaViolation, match="actual_model.harness"):
+        check_result("kill_review", {"actual_model": {"harness": "none", "model": "x"}})

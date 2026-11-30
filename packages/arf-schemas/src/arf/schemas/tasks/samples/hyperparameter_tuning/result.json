@@ -1,0 +1,43 @@
+{
+  "task_id": "task-007",
+  "task_type": "hyperparameter_tuning",
+  "status": "success",
+  "failure_reason": null,
+  "files": [],
+  "measurements": [
+    {
+      "run_id": "run-003",
+      "metric": "accuracy",
+      "score": 0.821,
+      "seed": 0,
+      "fidelity_level": "probe",
+      "evaluator_hash": "89950b1529501c9fb0f9dc3720b09015bfcd2313e1c77da3e0f4b06ec99e8157"
+    }
+  ],
+  "evidence": [],
+  "cost": {
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "usd": 0.0,
+    "gpu_hours": 2.4
+  },
+  "actual_model": null,
+  "output": {
+    "best_params": [
+      {
+        "name": "learning_rate",
+        "value": 0.0004
+      },
+      {
+        "name": "initial_budget",
+        "value": 24
+      },
+      {
+        "name": "optimizer",
+        "value": "adamw"
+      }
+    ],
+    "best_score": 0.821,
+    "trial_count": 20
+  }
+}

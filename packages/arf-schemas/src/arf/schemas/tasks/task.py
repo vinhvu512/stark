@@ -1,0 +1,146 @@
+"""The fields every task shares."""
+
+from collections.abc import Iterable, Sequence
+from enum import StrEnum
+from typing import Self
+
+from pydantic import model_validator
+
+from arf.schemas.base import (
+    Identifier,
+    NonEmptyText,
+    PositiveCount,
+    PositiveNumber,
+    SchemaModel,
+)
+from arf.schemas.levels import FidelityLevel
+from arf.schemas.references import RepoPath
+
+
+class TaskType(StrEnum):
+    """The kinds of work the control plane hands out."""
+
+    INTAKE = "intake"
+    FRONTIER_SCAN = "frontier_scan"
+    IDEA_GENERATION = "idea_generation"
+    REFUTATION_SCAN = "refutation_scan"
+    TOURNAMENT = "tournament"
+    RESOURCE_ESTIMATION = "resource_estimation"
+    SEARCH_STEP = "search_step"
+    HYPERPARAMETER_TUNING = "hyperparameter_tuning"
+    KILL_REVIEW = "kill_review"
+    CONTRIBUTION_SCORING = "contribution_scoring"
+    WRITING = "writing"
+    INTERNAL_REVIEW = "internal_review"
+    HOLDOUT_REVIEW = "holdout_review"
+    AUDIT = "audit"
+
+
+class Role(StrEnum):
+    """Who runs a task; the sandbox grants permissions per role."""
+
+    INTAKE = "intake"
+    FRONTIER_SCANNER = "frontier_scanner"
+    IDEA_GENERATOR = "idea_generator"
+    RED_TEAM = "red_team"
+    TOURNAMENT_JUDGE = "tournament_judge"
+    RESOURCE_ESTIMATOR = "resource_estimator"
+    EXECUTION = "execution"
+    KILL_REVIEWER = "kill_reviewer"
+    CONTRIBUTION_SCORER = "contribution_scorer"
+    WRITER = "writer"
+    INTERNAL_REVIEWER = "internal_reviewer"
+    HOLDOUT_REVIEWER = "holdout_reviewer"
+    INTEGRITY_AUDITOR = "integrity_auditor"
+
+
+class Harness(StrEnum):
+    """What runs the task; `none` is a task that calls no LLM."""
+
+    CLAUDE_CODE = "claude_code"
+    PI = "pi"
+    DIRECT_API = "direct_api"
+    NONE = "none"
+
+
+class ModelTier(StrEnum):
+    """Model tiers of the Resource Router; `alt` is a second model family."""
+
+    STRONG = "strong"
+    MID = "mid"
+    ALT = "alt"
+
+
+class Effort(StrEnum):
+    """How much reasoning the model is asked for."""
+
+    LOW = "low"
+    MEDIUM = "medium"
+    HIGH = "high"
+
+
+class Limits(SchemaModel):
+    """What a task may use; a missing turn or token limit means no limit of that kind."""
+
+    max_wall_seconds: PositiveCount
+    max_cost_usd: PositiveNumber
+    max_turns: PositiveCount | None = None
+    max_tokens: PositiveCount | None = None
+    allowed_tools: tuple[NonEmptyText, ...]
+
+
+class Routing(SchemaModel):
+    """The Resource Router's choice, recorded as what was requested."""
+
+    harness: Harness
+    model_tier: ModelTier | None = None
+    effort: Effort | None = None
+
+    @model_validator(mode="after")
+    def assert_model_settings_match_harness(self) -> Self:
+        needs_model = self.harness is not Harness.NONE
+        if needs_model != (self.model_tier is not None):
+            raise ValueError("model_tier: required unless harness is 'none', then not allowed")
+        if needs_model != (self.effort is not None):
+            raise ValueError("effort: required unless harness is 'none', then not allowed")
+        return self
+
+
+class TaskEnvelope[InputT: SchemaModel](SchemaModel):
+    """What every task says; a task type adds `task_type`, its one `role` and `input`."""
+
+    task_id: Identifier
+    campaign_id: Identifier
+    direction_id: Identifier | None = None
+    fidelity_level: FidelityLevel | None = None
+    input_files: tuple[RepoPath, ...]
+    limits: Limits
+    routing: Routing
+    input: InputT
+
+
+def assert_paths_readable(paths: Iterable[str], input_files: Sequence[str]) -> None:
+    """Raise ValueError when an input names a file the worker may not read."""
+    unreadable_paths = [path for path in paths if path not in input_files]
+    if unreadable_paths:
+        raise ValueError(f"input_files: input names paths that are missing: {unreadable_paths}")
+
+
+class DirectionTaskEnvelope[InputT: SchemaModel](TaskEnvelope[InputT]):
+    """A task that makes no sense without a direction."""
+
+    @model_validator(mode="after")
+    def assert_has_direction(self) -> Self:
+        if self.direction_id is None:
+            raise ValueError("direction_id: required for this task type")
+        return self
+
+
+class LadderTaskEnvelope[InputT: SchemaModel](DirectionTaskEnvelope[InputT]):
+    """A task that runs a direction's experiments at one fidelity level."""
+
+    @model_validator(mode="after")
+    def assert_has_fidelity_level(self) -> Self:
+        if self.fidelity_level is None:
+            raise ValueError("fidelity_level: required for this task type")
+        return self

@@ -1,0 +1,53 @@
+{
+  "task_id": "task-002",
+  "task_type": "frontier_scan",
+  "status": "success",
+  "failure_reason": null,
+  "files": [
+    {
+      "repo_path": "frontier/2026-11-30/summary.md",
+      "workspace_path": "out/summary.md",
+      "sha256": "985ddbd66a57f9f1305007cd4e4e94308857ff6ca6a4fe4cb6f5c3e06cbba9bb"
+    }
+  ],
+  "measurements": [],
+  "evidence": [
+    {
+      "kind": "citation",
+      "paper": {
+        "title": "Fixed Top-k Attention for Long Sequences (fictional)",
+        "year": 2025,
+        "identifier": "example:fixed-top-k-attention"
+      },
+      "note": "Keeps the same k at every layer."
+    }
+  ],
+  "cost": {
+    "input_tokens": 40000,
+    "output_tokens": 6000,
+    "usd": 0.6,
+    "gpu_hours": 0.0
+  },
+  "actual_model": {
+    "harness": "claude_code",
+    "model": "claude-opus-5-5"
+  },
+  "output": {
+    "papers": [
+      {
+        "title": "Fixed Top-k Attention for Long Sequences (fictional)",
+        "year": 2025,
+        "identifier": "example:fixed-top-k-attention"
+      },
+      {
+        "title": "Learned Gates for Token Pruning (fictional)",
+        "year": 2024,
+        "identifier": "example:learned-token-gates"
+      }
+    ],
+    "open_assumptions": [
+      "The number of kept tokens is the same at every layer."
+    ],
+    "summary_path": "frontier/2026-11-30/summary.md"
+  }
+}
