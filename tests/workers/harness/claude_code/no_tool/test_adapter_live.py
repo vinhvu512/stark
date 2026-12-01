@@ -7,7 +7,7 @@ import pytest
 from arf.schemas.tasks.catalog import Task
 from arf.schemas.tasks.task import ModelTier
 from arf.schemas.tasks.validation import to_result
-from arf.workers.harness.no_tool_adapter import NoToolAdapter
+from arf.workers.harness.claude_code.no_tool.adapter import NoToolAdapter
 
 pytestmark = pytest.mark.skipif(
     os.environ.get("ARF_LIVE_TESTS") != "1",

@@ -11,15 +11,14 @@ from arf.schemas.tasks.catalog import Task, TaskResult
 from arf.schemas.tasks.result import ResultStatus
 from arf.schemas.tasks.task import Harness, ModelTier, TaskType
 from arf.schemas.tasks.validation import SchemaViolation, to_result
-from arf.workers.harness.claude_session import (
-    FinalEvent,
+from arf.workers.harness.claude_code.events import FinalEvent, SessionReport
+from arf.workers.harness.claude_code.no_tool.prompt import build_output_schema, build_prompt
+from arf.workers.harness.claude_code.no_tool.session import (
     SessionNotStarted,
-    SessionReport,
     SessionRequest,
     post_session,
 )
 from arf.workers.harness.input_files import UnreadableInput, read_input_files, read_skill
-from arf.workers.harness.prompt import build_output_schema, build_prompt
 
 # Types whose result holds only an answer: no files, no measurements.
 NO_TOOL_TASK_TYPES = frozenset(

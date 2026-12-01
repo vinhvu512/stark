@@ -15,10 +15,15 @@ from arf.schemas.harness import HarnessAdapter
 from arf.schemas.tasks.catalog import Task, TaskResult
 from arf.schemas.tasks.task import ModelTier
 from arf.schemas.tasks.validation import to_result
-from arf.workers.harness import claude_session
-from arf.workers.harness.no_tool_adapter import MAX_REASON_LENGTH, NO_TOOL_TASK_TYPES, NoToolAdapter
+from arf.workers.harness.claude_code.no_tool import session
+from arf.workers.harness.claude_code.no_tool.adapter import (
+    MAX_REASON_LENGTH,
+    NO_TOOL_TASK_TYPES,
+    NoToolAdapter,
+)
 
-from .conftest import SAMPLES, FakeClaude, build_assistant_event, build_final_event
+from ..conftest import build_assistant_event, build_final_event
+from .conftest import SAMPLES, FakeClaude
 
 
 @pytest.fixture
@@ -153,7 +158,7 @@ def test_timeout_kills_what_the_session_started(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr(claude_session, "SECONDS_TO_CLOSE", 30)
+    monkeypatch.setattr(session, "SECONDS_TO_CLOSE", 30)
     pid_path = tmp_path / "pid"
     child = f"""
 child = subprocess.Popen(["sleep", "60"])
@@ -342,7 +347,7 @@ def test_folder_that_cannot_be_created_spends_nothing(
 def test_process_that_left_the_group_does_not_hold_up_the_result(
     answer: Callable[..., TaskResult], fake_claude: FakeClaude, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(claude_session, "SECONDS_TO_CLOSE", 0.5)
+    monkeypatch.setattr(session, "SECONDS_TO_CLOSE", 0.5)
     child = 'subprocess.Popen(["sleep", "20"], start_new_session=True); time.sleep(60)'
     fake_claude.save(build_assistant_event(), extra=child)
     started_at = time.monotonic()

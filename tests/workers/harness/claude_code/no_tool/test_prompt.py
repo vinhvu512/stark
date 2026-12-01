@@ -5,7 +5,11 @@ import pytest
 
 from arf.schemas.tasks.catalog import Task
 from arf.schemas.tasks.task import TaskType
-from arf.workers.harness.prompt import BASE_RULES, build_output_schema, build_prompt
+from arf.workers.harness.claude_code.no_tool.prompt import (
+    BASE_RULES,
+    build_output_schema,
+    build_prompt,
+)
 
 
 def test_user_message_holds_the_input_and_the_files(build_task: Callable[..., Task]) -> None:

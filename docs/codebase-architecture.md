@@ -86,11 +86,10 @@ stark/
 │   │       └── gates/              G0, G1, G2 files and the user's decisions
 │   ├── arf-workers/                exists     execution plane, worker side (SD §5.1, §5.2)
 │   │   └── src/arf/workers/
-│   │       ├── harness/            exists     adapters; so far the one for short tasks without tools
-│   │       │   ├── no_tool_adapter.py      refuses or answers a task, checks the result
-│   │       │   ├── claude_session.py       one Claude Code session: command, environment, timeout, events
-│   │       │   ├── prompt.py, input_files.py, kit.py   what a session reads
-│   │       │   └── …                      later: claude_code in a container, pi
+│   │       ├── harness/            exists     one folder per harness; the files beside them are shared
+│   │       │   ├── kit.py, input_files.py          the worker kit; what a session may read
+│   │       │   └── claude_code/    exists     events.py is shared by its adapters; later: container/
+│   │       │       └── no_tool/    adapter.py is the entry point; prompt.py, session.py belong to it
 │   │       ├── worker_kit              exists     link to `worker-kit/`; ships it in the package
 │   │       ├── sandbox/            role to mounts, network and GPU policy (SD §7.1)
 │   │       ├── tasks/              per task type: build the context, pack the result
