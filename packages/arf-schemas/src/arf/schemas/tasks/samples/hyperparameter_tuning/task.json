@@ -1,0 +1,54 @@
+{
+  "task_id": "task-007",
+  "task_type": "hyperparameter_tuning",
+  "campaign_id": "sparse-attention-2026",
+  "direction_id": "dir-01",
+  "fidelity_level": "probe",
+  "role": "execution",
+  "input_files": [
+    "directions/dir-01/versions/v001/train.py"
+  ],
+  "limits": {
+    "max_wall_seconds": 14400,
+    "max_cost_usd": 5.0,
+    "max_turns": null,
+    "max_tokens": null,
+    "allowed_tools": []
+  },
+  "routing": {
+    "harness": "none",
+    "model_tier": null,
+    "effort": null
+  },
+  "input": {
+    "version_id": "v001",
+    "search_space": [
+      {
+        "kind": "float",
+        "name": "learning_rate",
+        "low": 1e-05,
+        "high": 0.01,
+        "is_log_scale": true
+      },
+      {
+        "kind": "int",
+        "name": "initial_budget",
+        "low": 8,
+        "high": 64,
+        "is_log_scale": false
+      },
+      {
+        "kind": "choice",
+        "name": "optimizer",
+        "choices": [
+          "adamw",
+          "sgd"
+        ]
+      }
+    ],
+    "trial_budget": 20,
+    "metric": "accuracy",
+    "metric_goal": "maximize",
+    "optimizer": "optuna"
+  }
+}

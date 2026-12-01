@@ -1,0 +1,38 @@
+{
+  "task_id": "task-010",
+  "task_type": "contribution_scoring",
+  "status": "success",
+  "failure_reason": null,
+  "files": [],
+  "measurements": [],
+  "evidence": [],
+  "cost": {
+    "input_tokens": 40000,
+    "output_tokens": 6000,
+    "usd": 0.6,
+    "gpu_hours": 0.0
+  },
+  "actual_model": {
+    "harness": "pi",
+    "model": "alt-family-model"
+  },
+  "output": {
+    "rated_contribution_level": "L2",
+    "is_mechanism_isolated": true,
+    "is_gain_kept_after_tuning": true,
+    "is_holdout_confirmed": null,
+    "rationale": "Removing the learned budget removes the gain, and the tuned baseline stays behind.",
+    "evidence": [
+      {
+        "kind": "run",
+        "run_id": "run-010",
+        "note": "Ablation without the learned budget."
+      },
+      {
+        "kind": "run",
+        "run_id": "run-012",
+        "note": "Baseline tuned with the same trial budget."
+      }
+    ]
+  }
+}

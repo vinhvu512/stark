@@ -1,0 +1,68 @@
+"""The base model and the field types every schema builds on."""
+
+import re
+from collections.abc import Iterable
+from datetime import date
+from typing import Annotated
+
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, StringConstraints
+
+
+class SchemaModel(BaseModel):
+    """Base of every schema: immutable, no unknown fields, no type coercion, no NaN."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True, allow_inf_nan=False)
+
+
+NonEmptyText = Annotated[str, StringConstraints(pattern=r"\S")]
+# Bounds keep sums of worker-reported numbers finite and exact in any JSON reader.
+MAX_COUNT = 2**53 - 1
+MAX_NUMBER = 1e12
+NonNegativeNumber = Annotated[float, Field(ge=0, le=MAX_NUMBER)]
+PositiveNumber = Annotated[float, Field(gt=0, le=MAX_NUMBER)]
+NonNegativeCount = Annotated[int, Field(ge=0, le=MAX_COUNT)]
+PositiveCount = Annotated[int, Field(gt=0, le=MAX_COUNT)]
+
+# `(?![\s\S])` ends a pattern: Python's `$` would also accept a trailing newline.
+Identifier = Annotated[
+    str, StringConstraints(pattern=re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]*(?![\s\S])"))
+]
+Sha256 = Annotated[str, StringConstraints(pattern=re.compile(r"^[0-9a-f]{64}(?![\s\S])"))]
+GitCommit = Annotated[str, StringConstraints(pattern=re.compile(r"^[0-9a-f]{40}(?![\s\S])"))]
+
+# Rejects absolute paths, empty, ".", ".." and ".git" parts (a planted hook would run in the
+# controller), backslashes and control characters. `[\s\S]`: JavaScript's `.` skips U+2028.
+SAFE_PATH_PATTERN = re.compile(
+    r"^(?!(?:[\s\S]*/)?(?:\.{0,2}|\.[gG][iI][tT])(?:/|$))[^\\\x00-\x1f\x7f-\x9f]+(?![\s\S])"
+)
+# Normalizing a path costs quadratic time in its combining marks.
+MAX_PATH_LENGTH = 1024
+RelativePath = Annotated[
+    str, StringConstraints(max_length=MAX_PATH_LENGTH, pattern=SAFE_PATH_PATTERN)
+]
+
+
+ISO_DATE_PATTERN = r"^\d{4}-\d{2}-\d{2}(?![\s\S])"
+
+
+def _to_iso_date(raw_date: object) -> object:
+    """Pydantic alone would read "0" as a timestamp."""
+    if not isinstance(raw_date, str):
+        return raw_date
+    if not re.match(ISO_DATE_PATTERN, raw_date, re.ASCII):
+        raise ValueError("must be a date like 2026-01-31")
+    return date.fromisoformat(raw_date)
+
+
+IsoDate = Annotated[
+    date, BeforeValidator(_to_iso_date), Field(json_schema_extra={"pattern": ISO_DATE_PATTERN})
+]
+
+
+def assert_unique(labels: Iterable[str], *, field_name: str) -> None:
+    """Raise ValueError when a label appears twice."""
+    seen_labels: set[str] = set()
+    for label in labels:
+        if label in seen_labels:
+            raise ValueError(f"{field_name}: {label!r} appears more than once")
+        seen_labels.add(label)

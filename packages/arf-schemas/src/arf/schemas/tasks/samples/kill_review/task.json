@@ -1,0 +1,30 @@
+{
+  "task_id": "task-009",
+  "task_type": "kill_review",
+  "campaign_id": "sparse-attention-2026",
+  "direction_id": "dir-01",
+  "fidelity_level": "probe",
+  "role": "kill_reviewer",
+  "input_files": [
+    "ledger/ledger.json",
+    "directions/dir-01/state.json"
+  ],
+  "limits": {
+    "max_wall_seconds": 1800,
+    "max_cost_usd": 5.0,
+    "max_turns": 40,
+    "max_tokens": 200000,
+    "allowed_tools": [
+      "Read",
+      "WebSearch"
+    ]
+  },
+  "routing": {
+    "harness": "claude_code",
+    "model_tier": "strong",
+    "effort": "high"
+  },
+  "input": {
+    "trigger": "not_promoted"
+  }
+}

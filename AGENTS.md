@@ -4,8 +4,8 @@ Instructions for any coding agent working on this repo (Claude Code, Codex, Curs
 and others). Humans start at [README.md](./README.md).
 
 Agent Research Factory (ARF) is a deterministic controller that coordinates LLM workers in containers to
-take a research input to a verified paper. The repo currently holds the package layout, the checks and CI;
-no campaign can run yet.
+take a research input to a verified paper. The repo currently holds the package layout, the task and
+result schemas, the checks and CI; no campaign can run yet.
 
 ## Commands
 
@@ -17,6 +17,9 @@ uv run ruff check .          # lint
 uv run ruff format --check . # formatting (fix with: uv run ruff format .)
 uv run pyright               # type check, strict mode
 ```
+
+After changing a task or result model, regenerate its JSON Schema files with
+`uv run python -m arf.schemas.tasks.json_schema`; a test fails while they are stale.
 
 Add a dependency to one package with `uv add --package arf-<name> <dependency>`, and a development tool
 with `uv add --dev <tool>`. Never edit `uv.lock` by hand.

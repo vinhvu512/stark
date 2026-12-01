@@ -1,0 +1,31 @@
+{
+  "task_id": "task-004",
+  "task_type": "refutation_scan",
+  "campaign_id": "sparse-attention-2026",
+  "direction_id": null,
+  "fidelity_level": null,
+  "role": "red_team",
+  "input_files": [
+    "contract/contract.md",
+    "archive/idea-01.json"
+  ],
+  "limits": {
+    "max_wall_seconds": 1800,
+    "max_cost_usd": 5.0,
+    "max_turns": 40,
+    "max_tokens": 200000,
+    "allowed_tools": [
+      "Read",
+      "WebSearch"
+    ]
+  },
+  "routing": {
+    "harness": "pi",
+    "model_tier": "alt",
+    "effort": "high"
+  },
+  "input": {
+    "idea_id": "idea-01",
+    "delta_statement": "Let each layer learn how many tokens it attends to, instead of one fixed k."
+  }
+}

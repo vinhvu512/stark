@@ -1,0 +1,33 @@
+{
+  "task_id": "task-013",
+  "task_type": "holdout_review",
+  "status": "success",
+  "failure_reason": null,
+  "files": [],
+  "measurements": [],
+  "evidence": [],
+  "cost": {
+    "input_tokens": 40000,
+    "output_tokens": 6000,
+    "usd": 0.6,
+    "gpu_hours": 0.0
+  },
+  "actual_model": {
+    "harness": "direct_api",
+    "model": "alt-family-model"
+  },
+  "output": {
+    "score": 5.5,
+    "criterion_scores": [
+      {
+        "criterion": "novelty",
+        "score": 5.0
+      },
+      {
+        "criterion": "soundness",
+        "score": 6.0
+      }
+    ],
+    "rationale": "The mechanism is clear; evidence beyond one benchmark is thin."
+  }
+}

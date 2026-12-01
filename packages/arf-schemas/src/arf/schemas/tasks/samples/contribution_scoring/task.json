@@ -1,0 +1,37 @@
+{
+  "task_id": "task-010",
+  "task_type": "contribution_scoring",
+  "campaign_id": "sparse-attention-2026",
+  "direction_id": "dir-01",
+  "fidelity_level": null,
+  "role": "contribution_scorer",
+  "input_files": [
+    "archive/idea-01.json",
+    "directions/dir-01/state.json"
+  ],
+  "limits": {
+    "max_wall_seconds": 1800,
+    "max_cost_usd": 5.0,
+    "max_turns": 40,
+    "max_tokens": 200000,
+    "allowed_tools": [
+      "Read"
+    ]
+  },
+  "routing": {
+    "harness": "pi",
+    "model_tier": "alt",
+    "effort": "high"
+  },
+  "input": {
+    "idea_id": "idea-01",
+    "claimed_contribution_level": "L2",
+    "ablation_run_ids": [
+      "run-010",
+      "run-011"
+    ],
+    "baseline_run_ids": [
+      "run-012"
+    ]
+  }
+}

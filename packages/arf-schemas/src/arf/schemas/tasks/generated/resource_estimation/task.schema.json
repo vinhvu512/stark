@@ -1,0 +1,248 @@
+{
+  "$defs": {
+    "Effort": {
+      "description": "How much reasoning the model is asked for.",
+      "enum": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "title": "Effort",
+      "type": "string"
+    },
+    "FidelityLevel": {
+      "description": "Levels of the scaling ladder, cheapest first, then the confirmation run.",
+      "enum": [
+        "probe",
+        "subset",
+        "full",
+        "seeds",
+        "confirm"
+      ],
+      "title": "FidelityLevel",
+      "type": "string"
+    },
+    "Harness": {
+      "description": "What runs the task; `none` is a task that calls no LLM.",
+      "enum": [
+        "claude_code",
+        "pi",
+        "direct_api",
+        "none"
+      ],
+      "title": "Harness",
+      "type": "string"
+    },
+    "Limits": {
+      "additionalProperties": false,
+      "description": "What a task may use; a missing turn or token limit means no limit of that kind.",
+      "properties": {
+        "allowed_tools": {
+          "items": {
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "title": "Allowed Tools",
+          "type": "array"
+        },
+        "max_cost_usd": {
+          "exclusiveMinimum": 0,
+          "maximum": 1000000000000.0,
+          "title": "Max Cost Usd",
+          "type": "number"
+        },
+        "max_tokens": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Tokens"
+        },
+        "max_turns": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Turns"
+        },
+        "max_wall_seconds": {
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991,
+          "title": "Max Wall Seconds",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "max_wall_seconds",
+        "max_cost_usd",
+        "allowed_tools"
+      ],
+      "title": "Limits",
+      "type": "object"
+    },
+    "ModelTier": {
+      "description": "Model tiers of the Resource Router; `alt` is a second model family.",
+      "enum": [
+        "strong",
+        "mid",
+        "alt"
+      ],
+      "title": "ModelTier",
+      "type": "string"
+    },
+    "ResourceEstimationInput": {
+      "additionalProperties": false,
+      "description": "`subject_path` is the idea bundle or contract draft; no probe runs before any probe.",
+      "properties": {
+        "probe_run_ids": {
+          "items": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*(?![\\s\\S])",
+            "type": "string"
+          },
+          "title": "Probe Run Ids",
+          "type": "array"
+        },
+        "subject_path": {
+          "maxLength": 1024,
+          "pattern": "^(?!(?:[\\s\\S]*/)?(?:\\.{0,2}|\\.[gG][iI][tT])(?:/|$))[^\\\\\\x00-\\x1f\\x7f-\\x9f]+(?![\\s\\S])",
+          "title": "Subject Path",
+          "type": "string"
+        }
+      },
+      "required": [
+        "subject_path",
+        "probe_run_ids"
+      ],
+      "title": "ResourceEstimationInput",
+      "type": "object"
+    },
+    "Routing": {
+      "additionalProperties": false,
+      "description": "The Resource Router's choice, recorded as what was requested.",
+      "properties": {
+        "effort": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Effort"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "harness": {
+          "$ref": "#/$defs/Harness"
+        },
+        "model_tier": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ModelTier"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "harness"
+      ],
+      "title": "Routing",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "campaign_id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*(?![\\s\\S])",
+      "title": "Campaign Id",
+      "type": "string"
+    },
+    "direction_id": {
+      "anyOf": [
+        {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*(?![\\s\\S])",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Direction Id"
+    },
+    "fidelity_level": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/FidelityLevel"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "input": {
+      "$ref": "#/$defs/ResourceEstimationInput"
+    },
+    "input_files": {
+      "items": {
+        "maxLength": 1024,
+        "pattern": "^(?!(?:[\\s\\S]*/)?(?:\\.{0,2}|\\.[gG][iI][tT])(?:/|$))[^\\\\\\x00-\\x1f\\x7f-\\x9f]+(?![\\s\\S])",
+        "type": "string"
+      },
+      "title": "Input Files",
+      "type": "array"
+    },
+    "limits": {
+      "$ref": "#/$defs/Limits"
+    },
+    "role": {
+      "const": "resource_estimator",
+      "title": "Role",
+      "type": "string"
+    },
+    "routing": {
+      "$ref": "#/$defs/Routing"
+    },
+    "task_id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*(?![\\s\\S])",
+      "title": "Task Id",
+      "type": "string"
+    },
+    "task_type": {
+      "const": "resource_estimation",
+      "title": "Task Type",
+      "type": "string"
+    }
+  },
+  "required": [
+    "task_id",
+    "campaign_id",
+    "input_files",
+    "limits",
+    "routing",
+    "input",
+    "task_type",
+    "role"
+  ],
+  "title": "ResourceEstimationTask",
+  "type": "object"
+}

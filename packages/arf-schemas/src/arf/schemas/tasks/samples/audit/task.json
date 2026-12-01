@@ -1,0 +1,35 @@
+{
+  "task_id": "task-014",
+  "task_type": "audit",
+  "campaign_id": "sparse-attention-2026",
+  "direction_id": "dir-01",
+  "fidelity_level": null,
+  "role": "integrity_auditor",
+  "input_files": [],
+  "limits": {
+    "max_wall_seconds": 1800,
+    "max_cost_usd": 5.0,
+    "max_turns": 40,
+    "max_tokens": 200000,
+    "allowed_tools": [
+      "Read",
+      "Bash"
+    ]
+  },
+  "routing": {
+    "harness": "claude_code",
+    "model_tier": "mid",
+    "effort": "medium"
+  },
+  "input": {
+    "frozen_commit": "c405fd1117e8f4f85f4c194257fc9ca62d7dffd3",
+    "checks": [
+      "rerun_numbers",
+      "citations",
+      "method_vs_code",
+      "leakage",
+      "seed_selection",
+      "protocol"
+    ]
+  }
+}

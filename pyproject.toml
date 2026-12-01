@@ -27,6 +27,7 @@ dev = [
     "ruff>=0.17.6",
     "pyright>=1.1.414",
     "import-linter>=2.17",
+    "jsonschema>=4.26.0",
 ]
 
 [tool.ruff]
@@ -46,6 +47,7 @@ pythonVersion = "3.12"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+addopts = "--import-mode=importlib"
 
 [tool.importlinter]
 root_packages = ["arf.schemas", "arf.control", "arf.workers", "arf.evaluator"]

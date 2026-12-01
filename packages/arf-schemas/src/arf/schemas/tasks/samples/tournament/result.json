@@ -1,0 +1,23 @@
+{
+  "task_id": "task-005",
+  "task_type": "tournament",
+  "status": "success",
+  "failure_reason": null,
+  "files": [],
+  "measurements": [],
+  "evidence": [],
+  "cost": {
+    "input_tokens": 40000,
+    "output_tokens": 6000,
+    "usd": 0.6,
+    "gpu_hours": 0.0
+  },
+  "actual_model": {
+    "harness": "direct_api",
+    "model": "claude-sonnet-5-5"
+  },
+  "output": {
+    "winner_id": "idea-01",
+    "rationale": "It breaks an assumption every close paper shares, and one probe can refute it."
+  }
+}

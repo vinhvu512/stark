@@ -1,0 +1,471 @@
+{
+  "$defs": {
+    "ActualModel": {
+      "additionalProperties": false,
+      "description": "The harness and model that answered, which may differ from the requested ones.",
+      "properties": {
+        "harness": {
+          "enum": [
+            "claude_code",
+            "pi",
+            "direct_api"
+          ],
+          "title": "Harness",
+          "type": "string"
+        },
+        "model": {
+          "pattern": "\\S",
+          "title": "Model",
+          "type": "string"
+        }
+      },
+      "required": [
+        "harness",
+        "model"
+      ],
+      "title": "ActualModel",
+      "type": "object"
+    },
+    "CitationEvidence": {
+      "additionalProperties": false,
+      "description": "A paper that backs a statement.",
+      "properties": {
+        "kind": {
+          "const": "citation",
+          "title": "Kind",
+          "type": "string"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        },
+        "paper": {
+          "$ref": "#/$defs/PaperRef"
+        }
+      },
+      "required": [
+        "kind",
+        "paper"
+      ],
+      "title": "CitationEvidence",
+      "type": "object"
+    },
+    "Cost": {
+      "additionalProperties": false,
+      "description": "What one task spent.",
+      "properties": {
+        "gpu_hours": {
+          "maximum": 1000000000000.0,
+          "minimum": 0,
+          "title": "Gpu Hours",
+          "type": "number"
+        },
+        "input_tokens": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "title": "Input Tokens",
+          "type": "integer"
+        },
+        "output_tokens": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "title": "Output Tokens",
+          "type": "integer"
+        },
+        "usd": {
+          "maximum": 1000000000000.0,
+          "minimum": 0,
+          "title": "Usd",
+          "type": "number"
+        }
+      },
+      "required": [
+        "input_tokens",
+        "output_tokens",
+        "usd",
+        "gpu_hours"
+      ],
+      "title": "Cost",
+      "type": "object"
+    },
+    "FidelityLevel": {
+      "description": "Levels of the scaling ladder, cheapest first, then the confirmation run.",
+      "enum": [
+        "probe",
+        "subset",
+        "full",
+        "seeds",
+        "confirm"
+      ],
+      "title": "FidelityLevel",
+      "type": "string"
+    },
+    "FileEvidence": {
+      "additionalProperties": false,
+      "description": "A file, figure or table in the campaign repo that backs a statement.",
+      "properties": {
+        "kind": {
+          "enum": [
+            "file",
+            "figure",
+            "table"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        },
+        "path": {
+          "maxLength": 1024,
+          "pattern": "^(?!(?:[\\s\\S]*/)?(?:\\.{0,2}|\\.[gG][iI][tT])(?:/|$))[^\\\\\\x00-\\x1f\\x7f-\\x9f]+(?![\\s\\S])",
+          "title": "Path",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "path"
+      ],
+      "title": "FileEvidence",
+      "type": "object"
+    },
+    "Measurement": {
+      "additionalProperties": false,
+      "description": "One score of one run, as the evaluator returned it.",
+      "properties": {
+        "evaluator_hash": {
+          "pattern": "^[0-9a-f]{64}(?![\\s\\S])",
+          "title": "Evaluator Hash",
+          "type": "string"
+        },
+        "fidelity_level": {
+          "$ref": "#/$defs/FidelityLevel"
+        },
+        "metric": {
+          "pattern": "\\S",
+          "title": "Metric",
+          "type": "string"
+        },
+        "run_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*(?![\\s\\S])",
+          "title": "Run Id",
+          "type": "string"
+        },
+        "score": {
+          "title": "Score",
+          "type": "number"
+        },
+        "seed": {
+          "anyOf": [
+            {
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Seed"
+        }
+      },
+      "required": [
+        "run_id",
+        "metric",
+        "score",
+        "fidelity_level",
+        "evaluator_hash"
+      ],
+      "title": "Measurement",
+      "type": "object"
+    },
+    "PaperRef": {
+      "additionalProperties": false,
+      "description": "A published paper; `identifier` is a DOI, an arXiv id or a URL.",
+      "properties": {
+        "identifier": {
+          "pattern": "\\S",
+          "title": "Identifier",
+          "type": "string"
+        },
+        "title": {
+          "pattern": "\\S",
+          "title": "Title",
+          "type": "string"
+        },
+        "year": {
+          "exclusiveMinimum": 0,
+          "maximum": 9999,
+          "title": "Year",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "title",
+        "year",
+        "identifier"
+      ],
+      "title": "PaperRef",
+      "type": "object"
+    },
+    "ProposedFile": {
+      "additionalProperties": false,
+      "description": "A file the worker wants written to the campaign repo.",
+      "properties": {
+        "repo_path": {
+          "maxLength": 1024,
+          "pattern": "^(?!(?:[\\s\\S]*/)?(?:\\.{0,2}|\\.[gG][iI][tT])(?:/|$))[^\\\\\\x00-\\x1f\\x7f-\\x9f]+(?![\\s\\S])",
+          "title": "Repo Path",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}(?![\\s\\S])",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "workspace_path": {
+          "maxLength": 1024,
+          "pattern": "^(?!(?:[\\s\\S]*/)?(?:\\.{0,2}|\\.[gG][iI][tT])(?:/|$))[^\\\\\\x00-\\x1f\\x7f-\\x9f]+(?![\\s\\S])",
+          "title": "Workspace Path",
+          "type": "string"
+        }
+      },
+      "required": [
+        "repo_path",
+        "workspace_path",
+        "sha256"
+      ],
+      "title": "ProposedFile",
+      "type": "object"
+    },
+    "ResultStatus": {
+      "description": "How a task ended.",
+      "enum": [
+        "success",
+        "error",
+        "schema_mismatch",
+        "timeout"
+      ],
+      "title": "ResultStatus",
+      "type": "string"
+    },
+    "RunEvidence": {
+      "additionalProperties": false,
+      "description": "A run whose measurements back a statement.",
+      "properties": {
+        "kind": {
+          "const": "run",
+          "title": "Kind",
+          "type": "string"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        },
+        "run_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*(?![\\s\\S])",
+          "title": "Run Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "run_id"
+      ],
+      "title": "RunEvidence",
+      "type": "object"
+    },
+    "SearchStepOutput": {
+      "additionalProperties": false,
+      "description": "`code_path` is a file or the version's folder; `crash_reason` is null when its run finished.\n\nA crashed version is still a success of the task: a `fix` step can build on it.",
+      "properties": {
+        "change_summary": {
+          "pattern": "\\S",
+          "title": "Change Summary",
+          "type": "string"
+        },
+        "code_path": {
+          "maxLength": 1024,
+          "pattern": "^(?!(?:[\\s\\S]*/)?(?:\\.{0,2}|\\.[gG][iI][tT])(?:/|$))[^\\\\\\x00-\\x1f\\x7f-\\x9f]+(?![\\s\\S])",
+          "title": "Code Path",
+          "type": "string"
+        },
+        "crash_reason": {
+          "anyOf": [
+            {
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Crash Reason"
+        },
+        "parent_version_id": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*(?![\\s\\S])",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Parent Version Id"
+        },
+        "version_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*(?![\\s\\S])",
+          "title": "Version Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "version_id",
+        "code_path",
+        "change_summary",
+        "crash_reason"
+      ],
+      "title": "SearchStepOutput",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "actual_model": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ActualModel"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "cost": {
+      "$ref": "#/$defs/Cost"
+    },
+    "evidence": {
+      "items": {
+        "discriminator": {
+          "mapping": {
+            "citation": "#/$defs/CitationEvidence",
+            "figure": "#/$defs/FileEvidence",
+            "file": "#/$defs/FileEvidence",
+            "run": "#/$defs/RunEvidence",
+            "table": "#/$defs/FileEvidence"
+          },
+          "propertyName": "kind"
+        },
+        "oneOf": [
+          {
+            "$ref": "#/$defs/RunEvidence"
+          },
+          {
+            "$ref": "#/$defs/FileEvidence"
+          },
+          {
+            "$ref": "#/$defs/CitationEvidence"
+          }
+        ]
+      },
+      "title": "Evidence",
+      "type": "array"
+    },
+    "failure_reason": {
+      "anyOf": [
+        {
+          "pattern": "\\S",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Failure Reason"
+    },
+    "files": {
+      "items": {
+        "$ref": "#/$defs/ProposedFile"
+      },
+      "title": "Files",
+      "type": "array"
+    },
+    "measurements": {
+      "items": {
+        "$ref": "#/$defs/Measurement"
+      },
+      "title": "Measurements",
+      "type": "array"
+    },
+    "output": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/SearchStepOutput"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "status": {
+      "$ref": "#/$defs/ResultStatus"
+    },
+    "task_id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*(?![\\s\\S])",
+      "title": "Task Id",
+      "type": "string"
+    },
+    "task_type": {
+      "const": "search_step",
+      "title": "Task Type",
+      "type": "string"
+    }
+  },
+  "required": [
+    "task_id",
+    "status",
+    "files",
+    "measurements",
+    "evidence",
+    "cost",
+    "task_type"
+  ],
+  "title": "SearchStepResult",
+  "type": "object"
+}

@@ -1,0 +1,34 @@
+{
+  "task_id": "task-001",
+  "task_type": "intake",
+  "campaign_id": "sparse-attention-2026",
+  "direction_id": null,
+  "fidelity_level": null,
+  "role": "intake",
+  "input_files": [
+    "input/brief.md"
+  ],
+  "limits": {
+    "max_wall_seconds": 1800,
+    "max_cost_usd": 5.0,
+    "max_turns": 40,
+    "max_tokens": 200000,
+    "allowed_tools": [
+      "Read",
+      "WebSearch"
+    ]
+  },
+  "routing": {
+    "harness": "claude_code",
+    "model_tier": "strong",
+    "effort": "high"
+  },
+  "input": {
+    "user_answers": [
+      {
+        "question": "Is the 2x RTX 3090 machine the only hardware?",
+        "answer": "Yes, until the toy project is done."
+      }
+    ]
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "task_id": "task-011",
+  "task_type": "writing",
+  "campaign_id": "sparse-attention-2026",
+  "direction_id": "dir-01",
+  "fidelity_level": null,
+  "role": "writer",
+  "input_files": [
+    "directions/dir-01/claims.json",
+    "paper/main.tex",
+    "paper/tables/ablation.tex"
+  ],
+  "limits": {
+    "max_wall_seconds": 1800,
+    "max_cost_usd": 5.0,
+    "max_turns": 40,
+    "max_tokens": 200000,
+    "allowed_tools": [
+      "Read",
+      "Write",
+      "WebSearch"
+    ]
+  },
+  "routing": {
+    "harness": "claude_code",
+    "model_tier": "strong",
+    "effort": "high"
+  },
+  "input": {
+    "sections": [
+      "method"
+    ],
+    "revision_round": 0,
+    "claim_list_path": "directions/dir-01/claims.json"
+  }
+}

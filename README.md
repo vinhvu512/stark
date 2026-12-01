@@ -5,7 +5,8 @@ its own until it produces a paper with a full verification record for the venue 
 deterministic controller coordinates LLM workers running in containers, and every number in the paper
 traces back to a run.
 
-**Status:** the repo holds the package layout, lint, type check, tests and CI. No campaign can run yet.
+**Status:** the repo holds the package layout, the task and result schemas, lint, type check, tests and CI.
+No campaign can run yet.
 
 ## Prerequisites
 
@@ -57,6 +58,7 @@ another. The campaign repo that ARF creates for each campaign at run time is a s
 
 ## Documents
 
+- [Task and result schemas](./docs/task-and-result-schemas.md): what crosses between the controller and the workers.
 - [PRD](./docs/PRD%20Agent%20Research%20Factory%20%28v0.2,%20English%29.md): what ARF must do and why.
 - [System design](./docs/System%20Design%20Agent%20Research%20Factory%20%28v0.1%29.md): how ARF is built.
 - [Codebase architecture](./docs/codebase-architecture.md): where code goes and which parts may depend
