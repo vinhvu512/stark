@@ -20,7 +20,7 @@ from arf.schemas.tasks.validation import SchemaViolation
         ({"role": "boss"}, "role"),
         ({"role": "execution"}, "role"),
         ({"input_files": ["/etc/passwd"]}, "input_files"),
-        ({"input_files": ["../other-campaign/contract.md"]}, "input_files"),
+        ({"input_files": ["../other-campaign/contract.toml"]}, "input_files"),
         ({"fidelity_level": "huge"}, "fidelity_level"),
         ({"input_files": ["a", "a"]}, "input_files"),
         ({"limits.allowed_tools": ["Read", "Read"]}, "allowed_tools"),

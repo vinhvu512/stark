@@ -1,0 +1,264 @@
+[system]
+minimum_false_kill_check_share = 0.01
+
+[system.ceilings]
+llm_tokens = 1_000_000_000
+gpu_hours = 5000.0
+max_wall_seconds = 86_400
+max_cost_usd = 50.0
+max_tokens = 5_000_000
+max_turns = 500
+step_budget = 100
+seeds = 50
+
+[budgets]
+llm_tokens = 50_000_000
+gpu_hours = 100.0
+exploration_share = 0.3
+false_kill_check_share = 0.05
+stop_share = 0.8
+
+[model_tiers.strong]
+family = "anthropic"
+models = ["claude-opus-5-5"]
+
+[model_tiers.mid]
+family = "anthropic"
+models = ["claude-sonnet-5-5"]
+
+[router]
+require_different_family = false
+
+[ladder.probe]
+data_fraction = 0.05
+step_budget = 5
+seeds = 2
+tuning_trials = 10
+search_strategy = "sequential"
+
+[ladder.subset]
+data_fraction = 0.25
+step_budget = 5
+seeds = 2
+tuning_trials = 20
+search_strategy = "sequential"
+
+[ladder.full]
+data_fraction = 1.0
+step_budget = 3
+seeds = 2
+tuning_trials = 20
+search_strategy = "sequential"
+
+[ladder.seeds]
+data_fraction = 1.0
+step_budget = 0
+seeds = 5
+tuning_trials = 0
+
+[ladder.confirm]
+data_fraction = 1.0
+step_budget = 0
+seeds = 5
+tuning_trials = 0
+
+[tasks.intake]
+max_retries = 2
+
+[tasks.intake.routing]
+harness = "claude_code"
+model_tier = "strong"
+effort = "high"
+
+[tasks.intake.limits]
+max_wall_seconds = 1800
+max_cost_usd = 5.0
+max_tokens = 200000
+allowed_tools = ["Read", "WebSearch"]
+
+[tasks.frontier_scan]
+max_retries = 2
+
+[tasks.frontier_scan.routing]
+harness = "claude_code"
+model_tier = "strong"
+effort = "high"
+
+[tasks.frontier_scan.limits]
+max_wall_seconds = 1800
+max_cost_usd = 5.0
+max_tokens = 200000
+allowed_tools = ["Read", "WebSearch"]
+
+[tasks.idea_generation]
+max_retries = 2
+
+[tasks.idea_generation.routing]
+harness = "claude_code"
+model_tier = "strong"
+effort = "high"
+
+[tasks.idea_generation.limits]
+max_wall_seconds = 1800
+max_cost_usd = 5.0
+max_tokens = 200000
+allowed_tools = ["Read"]
+
+[tasks.refutation_scan]
+max_retries = 2
+
+[tasks.refutation_scan.routing]
+harness = "claude_code"
+model_tier = "strong"
+effort = "high"
+
+[tasks.refutation_scan.limits]
+max_wall_seconds = 1800
+max_cost_usd = 5.0
+max_tokens = 200000
+allowed_tools = ["Read", "WebSearch"]
+
+[tasks.tournament]
+max_retries = 2
+
+[tasks.tournament.routing]
+harness = "claude_code"
+model_tier = "mid"
+effort = "medium"
+
+[tasks.tournament.limits]
+max_wall_seconds = 300
+max_cost_usd = 0.5
+max_tokens = 200000
+allowed_tools = []
+
+[tasks.resource_estimation]
+max_retries = 2
+
+[tasks.resource_estimation.routing]
+harness = "claude_code"
+model_tier = "mid"
+effort = "medium"
+
+[tasks.resource_estimation.limits]
+max_wall_seconds = 300
+max_cost_usd = 0.5
+max_tokens = 200000
+allowed_tools = []
+
+[tasks.search_step]
+max_retries = 2
+
+[tasks.search_step.routing]
+harness = "claude_code"
+model_tier = "strong"
+effort = "high"
+
+[tasks.search_step.limits]
+max_wall_seconds = 7200
+max_cost_usd = 10.0
+max_tokens = 200000
+allowed_tools = ["Read", "Write", "Bash"]
+
+[tasks.search_step.levels.probe]
+model_tier = "mid"
+effort = "medium"
+
+[tasks.search_step.escalation]
+after_failures = 2
+model_tier = "strong"
+
+[tasks.hyperparameter_tuning]
+max_retries = 2
+
+[tasks.hyperparameter_tuning.routing]
+harness = "none"
+
+[tasks.hyperparameter_tuning.limits]
+max_wall_seconds = 14400
+max_cost_usd = 5.0
+allowed_tools = []
+
+[tasks.kill_review]
+max_retries = 2
+
+[tasks.kill_review.routing]
+harness = "claude_code"
+model_tier = "strong"
+effort = "high"
+
+[tasks.kill_review.limits]
+max_wall_seconds = 1800
+max_cost_usd = 5.0
+max_tokens = 200000
+allowed_tools = ["Read", "WebSearch"]
+
+[tasks.contribution_scoring]
+max_retries = 2
+
+[tasks.contribution_scoring.routing]
+harness = "claude_code"
+model_tier = "strong"
+effort = "high"
+
+[tasks.contribution_scoring.limits]
+max_wall_seconds = 1800
+max_cost_usd = 5.0
+max_tokens = 200000
+allowed_tools = ["Read"]
+
+[tasks.writing]
+max_retries = 2
+
+[tasks.writing.routing]
+harness = "claude_code"
+model_tier = "strong"
+effort = "high"
+
+[tasks.writing.limits]
+max_wall_seconds = 1800
+max_cost_usd = 5.0
+max_tokens = 200000
+allowed_tools = ["Read", "Write", "WebSearch"]
+
+[tasks.internal_review]
+max_retries = 2
+
+[tasks.internal_review.routing]
+harness = "claude_code"
+model_tier = "strong"
+effort = "medium"
+
+[tasks.internal_review.limits]
+max_wall_seconds = 1800
+max_cost_usd = 5.0
+max_tokens = 200000
+allowed_tools = []
+
+[tasks.holdout_review]
+max_retries = 2
+
+[tasks.holdout_review.routing]
+harness = "claude_code"
+model_tier = "strong"
+effort = "high"
+
+[tasks.holdout_review.limits]
+max_wall_seconds = 1800
+max_cost_usd = 5.0
+max_tokens = 200000
+allowed_tools = []
+
+[tasks.audit]
+max_retries = 2
+
+[tasks.audit.routing]
+harness = "claude_code"
+model_tier = "mid"
+effort = "medium"
+
+[tasks.audit.limits]
+max_wall_seconds = 1800
+max_cost_usd = 5.0
+max_tokens = 200000
+allowed_tools = ["Read", "Bash"]

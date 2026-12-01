@@ -387,7 +387,7 @@
     },
     "RungEstimate": {
       "additionalProperties": false,
-      "description": "What one fidelity level is expected to need; no GPU type means no GPU.",
+      "description": "What one fidelity level is expected to need; no GPU type means no GPU.\n\n`tokens` leaves out input read from a cache.",
       "properties": {
         "fidelity_level": {
           "$ref": "#/$defs/FidelityLevel"
@@ -408,6 +408,7 @@
               "type": "null"
             }
           ],
+          "default": null,
           "title": "Minimum Gpu Type"
         },
         "tokens": {
@@ -432,7 +433,6 @@
       "required": [
         "fidelity_level",
         "gpu_hours",
-        "minimum_gpu_type",
         "tokens",
         "usd",
         "wall_hours"

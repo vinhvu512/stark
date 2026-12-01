@@ -10,7 +10,7 @@ from arf.schemas.tasks.validation import SchemaViolation
 @pytest.mark.parametrize(
     ("edits", "broken_field"),
     [
-        ({"files": []}, "contract/contract.md"),
+        ({"files": []}, "contract/contract.toml"),
         ({"output.underlying_problem": " "}, "underlying_problem"),
         ({"output.questions_for_user": ["Again?"]}, "questions_for_user"),
     ],

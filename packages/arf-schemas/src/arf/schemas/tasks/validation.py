@@ -1,6 +1,6 @@
 """The check at the boundary: raw JSON in, a valid task or result out."""
 
-from pydantic import TypeAdapter, ValidationError
+from pydantic import TypeAdapter
 
 from arf.schemas.tasks.catalog import Task, TaskResult
 from arf.schemas.tasks.result import ResultStatus
@@ -52,26 +52,22 @@ from arf.schemas.tasks.task_types.writing import (
     WritingOutput,
     find_writing_mismatches,
 )
+from arf.schemas.violations import (
+    MAX_ERROR_LENGTH,
+    MAX_ERRORS,
+    SchemaViolation,
+    to_validated_json,
+)
+
+__all__ = ["MAX_ERRORS", "MAX_ERROR_LENGTH", "SchemaViolation", "to_result", "to_task"]
 
 TASK_ADAPTER: TypeAdapter[Task] = TypeAdapter(Task)
 RESULT_ADAPTER: TypeAdapter[TaskResult] = TypeAdapter(TaskResult)
 
-# Error text quotes worker input, so it is bounded and escaped before anyone logs it.
-MAX_ERRORS = 50
-MAX_ERROR_LENGTH = 300
-
-
-class SchemaViolation(ValueError):
-    """A task or result that breaks its schema; each of `errors` is one printable, short line."""
-
-    def __init__(self, errors: tuple[str, ...]) -> None:
-        self.errors = tuple(_to_log_line(error) for error in errors[:MAX_ERRORS])
-        super().__init__("\n".join(self.errors))
-
 
 def to_task(raw_json: str | bytes) -> Task:
     """Return the task `raw_json` holds; raise SchemaViolation when it breaks its schema."""
-    return _to_validated(TASK_ADAPTER, raw_json)
+    return to_validated_json(TASK_ADAPTER, raw_json)
 
 
 def to_result(raw_json: str | bytes, *, task: Task) -> TaskResult:
@@ -79,7 +75,7 @@ def to_result(raw_json: str | bytes, *, task: Task) -> TaskResult:
 
     Raises SchemaViolation when it breaks its schema or does not answer that task.
     """
-    task_result = _to_validated(RESULT_ADAPTER, raw_json)
+    task_result = to_validated_json(RESULT_ADAPTER, raw_json)
     mismatches = (
         _find_identity_mismatches(task, task_result)
         or _find_model_mismatches(task, task_result)
@@ -89,30 +85,6 @@ def to_result(raw_json: str | bytes, *, task: Task) -> TaskResult:
     if mismatches:
         raise SchemaViolation(mismatches)
     return task_result
-
-
-def _to_log_line(error: str) -> str:
-    escaped = "".join(
-        char if char.isprintable() else char.encode("unicode_escape").decode()
-        for char in error[:MAX_ERROR_LENGTH]
-    )
-    return escaped[:MAX_ERROR_LENGTH]
-
-
-def _to_validated[PayloadT](adapter: TypeAdapter[PayloadT], raw_json: str | bytes) -> PayloadT:
-    try:
-        return adapter.validate_json(raw_json)
-    except ValidationError as error:
-        error_lines = _to_error_lines(error)
-    # Raised outside `except`: a chained pydantic error would print raw worker text in tracebacks.
-    raise SchemaViolation(error_lines)
-
-
-def _to_error_lines(error: ValidationError) -> tuple[str, ...]:
-    return tuple(
-        f"{'.'.join(str(part) for part in detail['loc']) or 'payload'}: {detail['msg']}"
-        for detail in error.errors(include_url=False, include_input=False)
-    )
 
 
 def _find_identity_mismatches(task: Task, task_result: TaskResult) -> tuple[str, ...]:

@@ -21,6 +21,7 @@ MAX_NUMBER = 1e12
 NonNegativeNumber = Annotated[float, Field(ge=0, le=MAX_NUMBER)]
 PositiveNumber = Annotated[float, Field(gt=0, le=MAX_NUMBER)]
 NonNegativeCount = Annotated[int, Field(ge=0, le=MAX_COUNT)]
+Share = Annotated[float, Field(gt=0, le=1)]
 PositiveCount = Annotated[int, Field(gt=0, le=MAX_COUNT)]
 
 # `(?![\s\S])` ends a pattern: Python's `$` would also accept a trailing newline.
@@ -40,6 +41,11 @@ MAX_PATH_LENGTH = 1024
 RelativePath = Annotated[
     str, StringConstraints(max_length=MAX_PATH_LENGTH, pattern=SAFE_PATH_PATTERN)
 ]
+
+
+def is_safe_path(raw_path: str) -> bool:
+    """Return whether `raw_path` is a RelativePath, for code that must check before it reads."""
+    return len(raw_path) <= MAX_PATH_LENGTH and bool(SAFE_PATH_PATTERN.match(raw_path))
 
 
 ISO_DATE_PATTERN = r"^\d{4}-\d{2}-\d{2}(?![\s\S])"

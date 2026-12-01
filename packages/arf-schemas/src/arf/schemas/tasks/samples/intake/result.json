@@ -5,8 +5,8 @@
   "failure_reason": null,
   "files": [
     {
-      "repo_path": "contract/contract.md",
-      "workspace_path": "out/contract.md",
+      "repo_path": "contract/contract.toml",
+      "workspace_path": "out/contract.toml",
       "sha256": "c9b8b18079bd022ab76361591ff6e32e96b8e42dddf44ca66675b6ae2f7a17e3"
     }
   ],
@@ -29,7 +29,7 @@
       "The same number of tokens matters at every layer."
     ],
     "questions_for_user": [],
-    "contract_draft_path": "contract/contract.md",
+    "contract_draft_path": "contract/contract.toml",
     "resource_estimate": {
       "rungs": [
         {

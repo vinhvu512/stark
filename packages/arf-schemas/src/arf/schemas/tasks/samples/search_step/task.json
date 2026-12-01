@@ -6,7 +6,7 @@
   "fidelity_level": "probe",
   "role": "execution",
   "input_files": [
-    "contract/contract.md",
+    "contract/contract.toml",
     "archive/idea-01.json"
   ],
   "limits": {
