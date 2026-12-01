@@ -20,6 +20,7 @@ from arf.schemas.tasks.validation import SchemaViolation
         ({"input.search_space.2.choices": []}, "choices"),
         ({"input.search_space.2.choices": ["sgd", "sgd"]}, "choices"),
         ({"input.optimizer": "cma_es"}, "cma_es"),
+        ({"input.search_space": []}, "search_space"),
         ({"input.metric_goal": ...}, "metric_goal"),
         ({"input.metric_goal": "up"}, "metric_goal"),
         ({"input.search_space.2.low": 1}, "low"),
@@ -37,7 +38,9 @@ def test_broken_tuning_task_is_rejected(
     ("edits", "broken_field"),
     [
         ({"output.trial_count": 21}, "trial_count"),
+        ({"output.best_params": []}, "best_params: .* at least 1"),
         ({"measurements": []}, "best_score"),
+        ({"output.best_run_id": "run-999"}, "best_run_id"),
         ({"output.best_score": 0.999}, "best_score"),
         ({"measurements.0.metric": "loss"}, "best_score"),
         ({"output.best_params.1.name": "learning_rate"}, "best_params"),
@@ -75,3 +78,59 @@ def test_repeated_best_param_is_rejected(check_result: Callable[..., TaskResult]
     repeated_params = [{"name": name, "setting": 1} for name in names]
     with pytest.raises(SchemaViolation, match="more than once"):
         check_result("hyperparameter_tuning", {"output.best_params": repeated_params})
+
+
+def build_measurements(**scores_by_run: float) -> list[dict[str, Any]]:
+    return [
+        {
+            "run_id": run_id,
+            "metric": "accuracy",
+            "score": score,
+            "fidelity_level": "probe",
+            "evaluator_hash": "0" * 64,
+        }
+        for run_id, score in scores_by_run.items()
+    ]
+
+
+@pytest.mark.parametrize(("goal", "best_run_id"), [("maximize", "high"), ("minimize", "low")])
+def test_best_run_must_meet_the_goal(
+    check_result: Callable[..., TaskResult], goal: str, best_run_id: str
+) -> None:
+    scores = {"low": 0.1, "high": 0.9}
+    for run_id, score in scores.items():
+        edits = {
+            "measurements": build_measurements(**scores),
+            "output.best_run_id": run_id,
+            "output.best_score": score,
+        }
+        task_edits = {"input.metric_goal": goal}
+        if run_id == best_run_id:
+            assert check_result("hyperparameter_tuning", edits, task_edits=task_edits)
+            continue
+        with pytest.raises(SchemaViolation, match="another run is better"):
+            check_result("hyperparameter_tuning", edits, task_edits=task_edits)
+
+
+def test_scores_of_another_evaluator_are_not_compared(
+    check_result: Callable[..., TaskResult],
+) -> None:
+    measurements = build_measurements(low=0.1, high=0.9)
+    measurements[1]["evaluator_hash"] = "a" * 64
+    edits = {
+        "measurements": measurements,
+        "output.best_run_id": "low",
+        "output.best_score": 0.1,
+    }
+    assert check_result("hyperparameter_tuning", edits).status == "success"
+
+
+def test_another_metric_is_not_compared(check_result: Callable[..., TaskResult]) -> None:
+    measurements = build_measurements(low=0.1, high=0.9)
+    measurements[1]["metric"] = "loss"
+    edits = {
+        "measurements": measurements,
+        "output.best_run_id": "low",
+        "output.best_score": 0.1,
+    }
+    assert check_result("hyperparameter_tuning", edits).status == "success"

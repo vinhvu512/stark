@@ -20,7 +20,10 @@ class CriterionScore(SchemaModel):
 
 
 class ReviewInput(SchemaModel):
-    """The task sets the scale, so scores compare across rounds and reviewers."""
+    """`paper_path` is the one compiled paper.
+
+    The task sets the scale, so scores compare across rounds and reviewers.
+    """
 
     paper_path: RepoPath
     rubric_path: RepoPath

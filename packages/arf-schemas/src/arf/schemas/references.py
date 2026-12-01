@@ -4,7 +4,7 @@ from typing import Annotated, Literal
 
 from pydantic import Field
 
-from arf.schemas.base import Identifier, NonEmptyText, PositiveCount, RelativePath, SchemaModel
+from arf.schemas.base import Identifier, NonEmptyText, RelativePath, SchemaModel
 
 RepoPath = RelativePath
 
@@ -13,7 +13,7 @@ class PaperRef(SchemaModel):
     """A published paper; `identifier` is a DOI, an arXiv id or a URL."""
 
     title: NonEmptyText
-    year: PositiveCount
+    year: Annotated[int, Field(gt=0, le=9999)]
     identifier: NonEmptyText
 
 

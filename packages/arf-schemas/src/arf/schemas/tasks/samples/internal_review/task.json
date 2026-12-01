@@ -6,7 +6,7 @@
   "fidelity_level": null,
   "role": "internal_reviewer",
   "input_files": [
-    "paper/main.tex",
+    "paper/main.pdf",
     "venue/rubric.md"
   ],
   "limits": {
@@ -22,7 +22,7 @@
     "effort": "medium"
   },
   "input": {
-    "paper_path": "paper/main.tex",
+    "paper_path": "paper/main.pdf",
     "rubric_path": "venue/rubric.md",
     "revision_round": 0,
     "score_scale_max": 10.0,

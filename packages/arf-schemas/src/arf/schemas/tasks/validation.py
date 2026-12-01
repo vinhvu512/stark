@@ -151,7 +151,7 @@ def _find_content_mismatches(task: Task, task_result: TaskResult) -> tuple[str, 
     measurements = task_result.measurements
     match task.input, task_result.output:
         case AuditInput() as task_input, AuditOutput() as output:
-            return find_audit_mismatches(task_input, output)
+            return find_audit_mismatches(task_input, output, measurements)
         case FrontierScanInput() as task_input, FrontierScanOutput() as output:
             return find_frontier_scan_mismatches(task_input, output)
         case HyperparameterTuningInput() as task_input, HyperparameterTuningOutput() as output:

@@ -25,7 +25,12 @@ def test_broken_audit_task_is_rejected(
 @pytest.mark.parametrize(
     ("edits", "broken_field"),
     [
-        ({"output.findings.0.severity": "blocking"}, "has_passed"),
+        (
+            {"output.findings.0.severity": "blocking", "output.findings.0.remedy": "rerun"},
+            "has_passed",
+        ),
+        ({"output.findings.0.severity": "blocking", "output.has_passed": False}, "remedy"),
+        ({"output.findings.0.remedy": "rewrite"}, "remedy"),
         ({"output.has_passed": False}, "has_passed"),
         ({"output.findings.0.evidence": []}, "evidence"),
     ],
@@ -37,13 +42,45 @@ def test_verdict_must_match_findings(
         check_result("audit", edits)
 
 
-def test_failed_audit_with_a_blocking_finding_is_accepted(
-    check_result: Callable[..., TaskResult],
+BLOCKING = {
+    "output.has_passed": False,
+    "output.findings.0.severity": "blocking",
+    "output.findings.0.remedy": "rerun",
+}
+
+
+@pytest.mark.parametrize("remedy", ["rewrite", "rerun", "unfixable"])
+def test_failed_audit_says_what_it_needs(
+    check_result: Callable[..., TaskResult], remedy: str
 ) -> None:
-    accepted = check_result(
-        "audit", {"output.has_passed": False, "output.findings.0.severity": "blocking"}
-    ).model_dump(mode="json")
-    assert accepted["output"]["has_passed"] is False
+    accepted = check_result("audit", {**BLOCKING, "output.findings.0.remedy": remedy})
+    assert accepted.model_dump(mode="json")["output"]["findings"][0]["remedy"] == remedy
+
+
+@pytest.mark.parametrize("edits", [{}, BLOCKING, {"output.findings.0.check": "rerun_numbers"}])
+def test_rerun_without_a_score_is_rejected(
+    check_result: Callable[..., TaskResult], edits: dict[str, Any]
+) -> None:
+    with pytest.raises(SchemaViolation, match="rerun_numbers"):
+        check_result("audit", {**edits, "measurements": []})
+
+
+def test_rerun_that_failed_needs_no_score(check_result: Callable[..., TaskResult]) -> None:
+    edits: dict[str, Any] = {
+        **BLOCKING,
+        "output.findings.0.check": "rerun_numbers",
+        "measurements": [],
+    }
+    assert check_result("audit", edits).status == "success"
+
+
+def test_audit_without_rerun_needs_no_score(check_result: Callable[..., TaskResult]) -> None:
+    edits: dict[str, Any] = {
+        "measurements": [],
+        "output.completed_checks": ["method_vs_code"],
+    }
+    accepted = check_result("audit", edits, task_edits={"input.checks": ["method_vs_code"]})
+    assert accepted.status == "success"
 
 
 def test_pass_that_skipped_a_check_is_rejected(check_result: Callable[..., TaskResult]) -> None:

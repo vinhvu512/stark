@@ -7,6 +7,8 @@ from arf.schemas.base import (
     IsoDate,
     NonNegativeCount,
     NonNegativeNumber,
+    PositiveCount,
+    PositiveNumber,
     RelativePath,
     SchemaModel,
     Sha256,
@@ -86,6 +88,12 @@ def test_numbers_are_bounded() -> None:
         TypeAdapter(NonNegativeCount).validate_python(2**53)
     with pytest.raises(ValidationError):
         TypeAdapter(NonNegativeNumber).validate_python(1.7e308)
+    with pytest.raises(ValidationError):
+        TypeAdapter(PositiveNumber).validate_python(1.7e308)
+    with pytest.raises(ValidationError):
+        TypeAdapter(PositiveCount).validate_python(2**53)
+    with pytest.raises(ValidationError):
+        TypeAdapter(NonNegativeCount).validate_python(-1)
 
 
 def test_models_cannot_be_changed() -> None:

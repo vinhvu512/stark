@@ -40,14 +40,14 @@ the models in `packages/arf-schemas/src/arf/schemas/tasks/`; this page says what
 | `refutation_scan` | Idea and its delta statement | `refuted` or `not_refuted`, prior work |
 | `tournament` | Two ideas, target level, venue | Winner and why |
 | `resource_estimation` | What to estimate, probe runs | Estimate per fidelity level, basis, assumptions, cheaper alternatives |
-| `search_step` | Step kind, parent version, mechanism metric | New version, code path, what changed, why its run crashed (null if it finished) |
-| `hyperparameter_tuning` | Version, search space, trial budget, metric and whether to maximize it, optimizer | Best parameters and score, trials used |
+| `search_step` | Step kind, parent version, main metric, mechanism metric | New version, code path, what changed, why its run crashed (null if it finished) |
+| `hyperparameter_tuning` | Version, search space, trial budget, metric and whether to maximize it, optimizer | Best parameters, run and score, trials used |
 | `kill_review` | Why the direction is under review | `kill` or `keep`, reason, evidence |
 | `contribution_scoring` | Idea, claimed level, ablation and baseline runs | Level on real results, with evidence |
 | `writing` | Sections, revision round, claim list path | Sections with their paths, claims with evidence |
-| `internal_review` | Paper, rubric, score scale, criteria, revision round | Scores and comments |
-| `holdout_review` | Paper, rubric, score scale, criteria | Scores and rationale |
-| `audit` | Frozen commit, checks to run | Pass or fail, checks that ran, findings with evidence |
+| `internal_review` | Compiled paper, rubric, score scale, criteria, revision round | Scores and comments |
+| `holdout_review` | Compiled paper, rubric, score scale, criteria | Scores and rationale |
+| `audit` | Frozen commit, checks to run | Pass or fail, checks that ran, findings with evidence and what a blocking one needs: `rewrite`, `rerun` or `unfixable` |
 
 Contribution levels run from L0 to L5. Targets are L1 to L4, but a score may be any level.
 
@@ -86,19 +86,22 @@ nothing. **`to_result` rejects more**:
 - Ids, names and choices in a list do not repeat. A run has one seed, one fidelity level, and one score per
   metric and evaluator hash.
 - Measurements of a search step or tuning task are at the task's fidelity level.
-- Intake asks nothing once the user has answered; scans and idea generation stay within their limits.
+- Intake asks nothing once the user has answered. A scan lists each paper once, up to its paper limit, and
+  idea generation stays within its idea limit; paper years are not compared with `published_after`.
   Ideas use the operators and archive cells the task asked for.
 - A `refuted` verdict cites prior work. The tournament winner is one of the two ideas.
 - A `measured` estimate has probe runs. A search step keeps the parent the task named.
-- A search step's version is not its own parent. Unless its run crashed it has a score, and one for the
-  mechanism metric when the task names it. A crashed version is a `success` with a `crash_reason`, so its
+- A search step's version is not its own parent. Unless its run crashed it has a score for
+  the main metric, and for the mechanism metric when the task names it. A crashed version is a `success` with a `crash_reason`, so its
   code is kept and a `fix` step can build on it.
-- Tuning stays within its trial budget and returns the parameters it searched. Its best score is a score
-  some run measured for the task's metric.
+- Tuning stays within its trial budget and returns the parameters it searched. Its best score is
+  what the best run measured for the task's metric, and no run with the same evaluator hash did better.
 - A review scores every criterion the task named, within the task's scale.
 - A rating of L3 or above has an isolated mechanism, a gain kept after tuning and a confirmed holdout.
 - Writing returns exactly the sections requested.
-- An audit ran exactly the checks requested, and fails exactly when a finding is blocking.
+- An audit ran exactly the checks requested, and fails exactly when a finding is blocking. Only blocking
+  findings have a remedy; with several, the worst decides. `rerun_numbers` needs a measurement or a
+  blocking finding.
 
 `to_task` has similar rules for tasks: the direction and fidelity level a type needs, model settings that
 fit the harness, an LLM for the types that need one and none for tuning, and search ranges the optimizer can

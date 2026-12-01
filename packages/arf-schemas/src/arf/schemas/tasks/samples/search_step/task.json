@@ -28,6 +28,7 @@
   "input": {
     "step_kind": "draft",
     "parent_version_id": null,
+    "main_metric": "accuracy",
     "mechanism_metric": "mean_kept_tokens"
   }
 }

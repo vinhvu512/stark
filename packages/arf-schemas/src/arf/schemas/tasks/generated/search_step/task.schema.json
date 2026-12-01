@@ -142,8 +142,13 @@
     },
     "SearchStepInput": {
       "additionalProperties": false,
-      "description": "`mechanism_metric` is the quantity the idea claims to change, when there is one.",
+      "description": "`main_metric` ranks the directions.\n\n`mechanism_metric` is the quantity the idea claims to change, when there is one.",
       "properties": {
+        "main_metric": {
+          "pattern": "\\S",
+          "title": "Main Metric",
+          "type": "string"
+        },
         "mechanism_metric": {
           "anyOf": [
             {
@@ -175,7 +180,8 @@
         }
       },
       "required": [
-        "step_kind"
+        "step_kind",
+        "main_metric"
       ],
       "title": "SearchStepInput",
       "type": "object"

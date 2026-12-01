@@ -39,3 +39,17 @@ def test_exactly_the_paper_limit_is_accepted(check_result: Callable[..., TaskRes
 def test_summary_must_be_a_file_not_its_folder(check_result: Callable[..., TaskResult]) -> None:
     with pytest.raises(SchemaViolation, match="files"):
         check_result("frontier_scan", {"output.summary_path": "frontier"})
+
+
+@pytest.mark.parametrize("year", [0, 10_000])
+def test_impossible_paper_year_is_rejected(
+    check_result: Callable[..., TaskResult], year: int
+) -> None:
+    with pytest.raises(SchemaViolation, match="year"):
+        check_result("frontier_scan", {"output.papers.0.year": year})
+
+
+def test_repeated_paper_is_rejected(check_result: Callable[..., TaskResult]) -> None:
+    paper = {"title": "t", "year": 2025, "identifier": "example:t"}
+    with pytest.raises(SchemaViolation, match="papers: .* more than once"):
+        check_result("frontier_scan", {"output.papers": [paper, paper]})

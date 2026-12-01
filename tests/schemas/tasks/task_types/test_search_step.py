@@ -12,10 +12,11 @@ from arf.schemas.tasks.validation import SchemaViolation
     [
         ({"input.parent_version_id": "v000"}, "parent_version_id"),
         ({"input.step_kind": "fix"}, "parent_version_id"),
+        ({"input.main_metric": ...}, "main_metric"),
         ({"input.step_kind": "improve"}, "parent_version_id"),
     ],
 )
-def test_parent_must_match_step_kind(
+def test_broken_search_step_task_is_rejected(
     check_task: Callable[..., Task], edits: dict[str, Any], broken_field: str
 ) -> None:
     with pytest.raises(SchemaViolation, match=broken_field):
@@ -29,6 +30,7 @@ def test_parent_must_match_step_kind(
         ({"files": []}, "versions/v001"),
         ({"output.code_path": "directions/dir-01/versions/v00"}, "nothing is proposed"),
         ({"measurements": []}, "measurements"),
+        ({"measurements.0.metric": "x", "measurements.1.metric": "x"}, "accuracy"),
         ({"measurements.2.metric": "x", "measurements.3.metric": "x"}, "mean_kept_tokens"),
         ({"output.crash_reason": ...}, "crash_reason"),
     ],
@@ -65,7 +67,7 @@ def test_version_without_a_mechanism_metric_needs_only_a_score(
 
 
 def test_version_that_did_not_crash_needs_a_score(check_result: Callable[..., TaskResult]) -> None:
-    with pytest.raises(SchemaViolation, match="measurements: required"):
+    with pytest.raises(SchemaViolation, match="'accuracy' was not measured"):
         check_result(
             "search_step", {"measurements": []}, task_edits={"input.mechanism_metric": None}
         )

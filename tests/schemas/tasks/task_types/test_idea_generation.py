@@ -12,6 +12,7 @@ from arf.schemas.tasks.validation import SchemaViolation
     [
         ({"input.target_cells.0.contribution_level": "L0"}, "contribution_level"),
         ({"input.operators": []}, "operators"),
+        ({"input.target_cells": []}, "target_cells"),
         ({"input.operators": ["merge_lines", "merge_lines"]}, "operators"),
         (
             {"input.target_cells": [{"contribution_level": "L2", "mechanism_type": "data"}] * 2},

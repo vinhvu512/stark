@@ -78,6 +78,17 @@
           "title": "Evidence",
           "type": "array"
         },
+        "remedy": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AuditRemedy"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "severity": {
           "$ref": "#/$defs/FindingSeverity"
         }
@@ -120,6 +131,16 @@
       ],
       "title": "AuditOutput",
       "type": "object"
+    },
+    "AuditRemedy": {
+      "description": "What a blocking finding needs, mildest first; the worst one decides what happens next.",
+      "enum": [
+        "rewrite",
+        "rerun",
+        "unfixable"
+      ],
+      "title": "AuditRemedy",
+      "type": "string"
     },
     "CitationEvidence": {
       "additionalProperties": false,
@@ -319,7 +340,7 @@
         },
         "year": {
           "exclusiveMinimum": 0,
-          "maximum": 9007199254740991,
+          "maximum": 9999,
           "title": "Year",
           "type": "integer"
         }

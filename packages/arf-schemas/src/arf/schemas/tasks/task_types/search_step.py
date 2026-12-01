@@ -21,10 +21,14 @@ class SearchStepKind(StrEnum):
 
 
 class SearchStepInput(SchemaModel):
-    """`mechanism_metric` is the quantity the idea claims to change, when there is one."""
+    """`main_metric` ranks the directions.
+
+    `mechanism_metric` is the quantity the idea claims to change, when there is one.
+    """
 
     step_kind: SearchStepKind
     parent_version_id: Identifier | None = None
+    main_metric: NonEmptyText
     mechanism_metric: NonEmptyText | None = None
 
     @model_validator(mode="after")
@@ -84,9 +88,9 @@ def find_search_step_mismatches(
 def _find_missing_measurements(
     task_input: SearchStepInput, measurements: Iterable[Measurement]
 ) -> tuple[str, ...]:
-    metrics = {measured.metric for measured in measurements}
-    if not metrics:
-        return ("measurements: required unless the run crashed",)
-    if task_input.mechanism_metric is not None and task_input.mechanism_metric not in metrics:
-        return (f"measurements: {task_input.mechanism_metric!r} was not measured",)
-    return ()
+    measured_metrics = {measured.metric for measured in measurements}
+    return tuple(
+        f"measurements: {metric!r} was not measured"
+        for metric in (task_input.main_metric, task_input.mechanism_metric)
+        if metric is not None and metric not in measured_metrics
+    )

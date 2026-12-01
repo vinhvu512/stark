@@ -4,7 +4,7 @@ from typing import Literal, Self
 
 from pydantic import model_validator
 
-from arf.schemas.base import IsoDate, NonEmptyText, PositiveCount, SchemaModel
+from arf.schemas.base import IsoDate, NonEmptyText, PositiveCount, SchemaModel, assert_unique
 from arf.schemas.references import PaperRef, RepoPath
 from arf.schemas.tasks.result import UnscoredResultEnvelope, assert_files_proposed
 from arf.schemas.tasks.task import Role, TaskEnvelope, TaskType
@@ -20,6 +20,11 @@ class FrontierScanOutput(SchemaModel):
     papers: tuple[PaperRef, ...]
     open_assumptions: tuple[NonEmptyText, ...]
     summary_path: RepoPath
+
+    @model_validator(mode="after")
+    def assert_papers_unique(self) -> Self:
+        assert_unique((paper.identifier for paper in self.papers), field_name="papers")
+        return self
 
 
 class FrontierScanTask(TaskEnvelope[FrontierScanInput]):

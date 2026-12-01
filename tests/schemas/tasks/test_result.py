@@ -109,8 +109,9 @@ def test_a_result_with_many_files_is_checked_quickly(
 def test_one_run_cannot_have_two_scores_for_a_metric(
     check_result: Callable[..., TaskResult],
 ) -> None:
-    with pytest.raises(SchemaViolation, match="measurements"):
-        check_result("search_step", {"measurements.1.run_id": "run-001"})
+    same_run = {"measurements.1.run_id": "run-001", "measurements.1.seed": 0}
+    with pytest.raises(SchemaViolation, match="more than once"):
+        check_result("search_step", same_run)
 
 
 @pytest.mark.parametrize("edits", [{"seed": 7}, {"fidelity_level": "full"}])

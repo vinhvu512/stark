@@ -14,7 +14,6 @@ from arf.schemas.tasks.validation import SchemaViolation
         ({"output.score": 10.5}, "score_scale_max"),
         ({"output.criterion_scores.0.score": 11.0}, "score_scale_max"),
         ({"output.score": -1.0}, "score"),
-        ({"output.criterion_scores.1.criterion": "novelty"}, "criterion_scores"),
         ({"output.criterion_scores": []}, "criterion_scores"),
         ({"output.criterion_scores.0.criterion": "style"}, "criterion_scores"),
         ({"output.criterion_scores": [{"criterion": "novelty", "score": 1.0}]}, "criterion_scores"),
@@ -44,3 +43,14 @@ def test_broken_criteria_are_rejected(
 ) -> None:
     with pytest.raises(SchemaViolation, match="criteria"):
         check_task(task_type, {"input.criteria": criteria})
+
+
+@pytest.mark.parametrize("task_type", ["internal_review", "holdout_review"])
+def test_criterion_scored_twice_is_rejected(
+    check_result: Callable[..., TaskResult], task_type: str
+) -> None:
+    scores = [
+        {"criterion": criterion, "score": 5.0} for criterion in ("novelty", "soundness", "novelty")
+    ]
+    with pytest.raises(SchemaViolation, match="more than once"):
+        check_result(task_type, {"output.criterion_scores": scores})

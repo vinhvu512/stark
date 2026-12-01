@@ -65,6 +65,15 @@ def test_section_not_requested_is_rejected(check_result: Callable[..., TaskResul
         check_result("writing", {"output.written_sections.0.section": "results"})
 
 
+def test_empty_section_list_is_rejected(
+    check_task: Callable[..., Task], check_result: Callable[..., TaskResult]
+) -> None:
+    with pytest.raises(SchemaViolation, match="sections"):
+        check_task("writing", {"input.sections": []})
+    with pytest.raises(SchemaViolation, match="written_sections: .* at least 1"):
+        check_result("writing", {"output.written_sections": []})
+
+
 def test_repeated_requested_section_is_rejected(check_task: Callable[..., Task]) -> None:
     with pytest.raises(SchemaViolation, match="sections"):
         check_task("writing", {"input.sections": ["method", "method"]})

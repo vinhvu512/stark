@@ -39,6 +39,7 @@
       {
         "check": "method_vs_code",
         "severity": "note",
+        "remedy": null,
         "description": "The paper omits the budget's lower clamp at 4 tokens.",
         "evidence": [
           {
