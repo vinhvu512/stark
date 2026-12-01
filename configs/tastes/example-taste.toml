@@ -1,0 +1,5 @@
+[taste]
+name = "example-taste"
+venue = "example-venue-2027"
+ruled_out = ["Pure hyperparameter tuning", "Gains on a single benchmark only"]
+preferred = ["A simple mechanism with a clear explanation"]

@@ -1,0 +1,513 @@
+{
+  "budgets": {
+    "exploration_share": 0.3,
+    "false_kill_check_share": 0.05,
+    "gpu_hours": 60.0,
+    "llm_tokens": 20000000,
+    "llm_usd": null,
+    "stop_share": 0.8
+  },
+  "contract": {
+    "autonomy": {
+      "can_submit": false,
+      "level": "A1",
+      "stop_at_critical": [
+        "resources",
+        "assumptions"
+      ],
+      "stop_each_phase": true
+    },
+    "contribution_bar": {
+      "minimum_level": "L2",
+      "required_evidence": [
+        "Strong baselines in the target domain",
+        "Why the transfer works"
+      ]
+    },
+    "evaluation": {
+      "benchmarks": [
+        "example-benchmark"
+      ],
+      "datasets": [
+        "example-dataset"
+      ],
+      "holdout_benchmark": null,
+      "main_metric": "accuracy",
+      "mode": "fixed_by_user",
+      "should_maximize": true
+    },
+    "overrides": {
+      "budgets": {
+        "exploration_share": null,
+        "false_kill_check_share": null,
+        "gpu_hours": 60.0,
+        "llm_tokens": 20000000,
+        "llm_usd": null
+      },
+      "ladder": {
+        "probe": {
+          "data_fraction": null,
+          "seeds": 3,
+          "step_budget": null
+        }
+      },
+      "tasks": {
+        "search_step": {
+          "max_cost_usd": 15.0,
+          "max_tokens": null,
+          "max_turns": null,
+          "max_wall_seconds": null
+        }
+      }
+    },
+    "problem": {
+      "assumptions_to_break": [
+        "The same number of tokens matters at every layer."
+      ],
+      "hidden_assumptions": [
+        "The same number of tokens matters at every layer."
+      ],
+      "intake_assumptions": [
+        "The two RTX 3090 cards are the only hardware."
+      ],
+      "lifted_problem": "Attention cost grows with the square of sequence length.",
+      "question": "Can attention skip tokens that do not matter, without losing accuracy?",
+      "scope": "Text classification with transformers of at most 100 million parameters."
+    },
+    "resources": {
+      "estimate": {
+        "rungs": [
+          {
+            "fidelity_level": "probe",
+            "gpu_hours": 0.0,
+            "minimum_gpu_type": null,
+            "tokens": 400000,
+            "usd": 6.0,
+            "wall_hours": 2.0
+          },
+          {
+            "fidelity_level": "subset",
+            "gpu_hours": 10.0,
+            "minimum_gpu_type": "RTX 3090",
+            "tokens": 600000,
+            "usd": 9.0,
+            "wall_hours": 12.0
+          }
+        ]
+      },
+      "gpus": [
+        {
+          "count": 2,
+          "gpu_type": "RTX 3090"
+        }
+      ]
+    },
+    "stop_rules": {
+      "end_project": "No direction is left within the exploration budget.",
+      "escalation_triggers": [
+        "Reviewers disagree strongly."
+      ],
+      "kill_guidance": [
+        "The gain disappears after the baseline is tuned."
+      ]
+    },
+    "target": {
+      "deadline": "2027-02-15",
+      "tier": "B",
+      "venue": "example-venue-2027"
+    },
+    "taste": {
+      "exemplars": [
+        {
+          "identifier": "https://example.org/sparse-attention",
+          "title": "An example paper about sparse attention",
+          "year": 2026
+        }
+      ],
+      "preferred": [
+        "A simple mechanism with a clear explanation"
+      ],
+      "profile": "example-taste",
+      "ruled_out": [
+        "Pure hyperparameter tuning"
+      ]
+    }
+  },
+  "ladder": {
+    "confirm": {
+      "data_fraction": 1.0,
+      "search_strategy": null,
+      "seeds": 5,
+      "step_budget": 0,
+      "tuning_trials": 0
+    },
+    "full": {
+      "data_fraction": 1.0,
+      "search_strategy": "sequential",
+      "seeds": 2,
+      "step_budget": 3,
+      "tuning_trials": 20
+    },
+    "probe": {
+      "data_fraction": 0.05,
+      "search_strategy": "sequential",
+      "seeds": 3,
+      "step_budget": 5,
+      "tuning_trials": 10
+    },
+    "seeds": {
+      "data_fraction": 1.0,
+      "search_strategy": null,
+      "seeds": 5,
+      "step_budget": 0,
+      "tuning_trials": 0
+    },
+    "subset": {
+      "data_fraction": 0.25,
+      "search_strategy": "sequential",
+      "seeds": 2,
+      "step_budget": 5,
+      "tuning_trials": 20
+    }
+  },
+  "model_tiers": {
+    "mid": {
+      "family": "anthropic",
+      "models": [
+        "claude-sonnet-5-5"
+      ]
+    },
+    "strong": {
+      "family": "anthropic",
+      "models": [
+        "claude-opus-5-5"
+      ]
+    }
+  },
+  "provenance": {
+    "contract": "7c3ec0fdc8b0eda32584d2701fedef05948d7d6ce7e11579533fd7fbc3cc526e",
+    "defaults": "91b4e6a18a8085f362e92266269b5a4bfb4fcf8eaee88b4624eabc3a2d3b4231",
+    "taste": "b3de1df45378ae7d8fdb257e290a5c4af9be1c8b684d0e479add703c2b755d3d",
+    "venue": "f19614ce5791b50fd5847a104b2d5bc4c8a13d8c67b90d75af1ae2ac368160ee"
+  },
+  "router": {
+    "require_different_family": false
+  },
+  "schema_version": 1,
+  "system": {
+    "ceilings": {
+      "gpu_hours": 5000.0,
+      "llm_tokens": 1000000000,
+      "llm_usd": null,
+      "max_cost_usd": 50.0,
+      "max_tokens": 5000000,
+      "max_turns": 500,
+      "max_wall_seconds": 86400,
+      "seeds": 50,
+      "step_budget": 100
+    },
+    "minimum_false_kill_check_share": 0.01
+  },
+  "tasks": {
+    "audit": {
+      "escalation": null,
+      "levels": {},
+      "limits": {
+        "allowed_tools": [
+          "Read",
+          "Bash"
+        ],
+        "max_cost_usd": 5.0,
+        "max_tokens": 200000,
+        "max_turns": null,
+        "max_wall_seconds": 1800
+      },
+      "max_retries": 2,
+      "routing": {
+        "effort": "medium",
+        "harness": "claude_code",
+        "model_tier": "mid"
+      }
+    },
+    "contribution_scoring": {
+      "escalation": null,
+      "levels": {},
+      "limits": {
+        "allowed_tools": [
+          "Read"
+        ],
+        "max_cost_usd": 5.0,
+        "max_tokens": 200000,
+        "max_turns": null,
+        "max_wall_seconds": 1800
+      },
+      "max_retries": 2,
+      "routing": {
+        "effort": "high",
+        "harness": "claude_code",
+        "model_tier": "strong"
+      }
+    },
+    "frontier_scan": {
+      "escalation": null,
+      "levels": {},
+      "limits": {
+        "allowed_tools": [
+          "Read",
+          "WebSearch"
+        ],
+        "max_cost_usd": 5.0,
+        "max_tokens": 200000,
+        "max_turns": null,
+        "max_wall_seconds": 1800
+      },
+      "max_retries": 2,
+      "routing": {
+        "effort": "high",
+        "harness": "claude_code",
+        "model_tier": "strong"
+      }
+    },
+    "holdout_review": {
+      "escalation": null,
+      "levels": {},
+      "limits": {
+        "allowed_tools": [],
+        "max_cost_usd": 5.0,
+        "max_tokens": 200000,
+        "max_turns": null,
+        "max_wall_seconds": 1800
+      },
+      "max_retries": 2,
+      "routing": {
+        "effort": "high",
+        "harness": "claude_code",
+        "model_tier": "strong"
+      }
+    },
+    "hyperparameter_tuning": {
+      "escalation": null,
+      "levels": {},
+      "limits": {
+        "allowed_tools": [],
+        "max_cost_usd": 5.0,
+        "max_tokens": null,
+        "max_turns": null,
+        "max_wall_seconds": 14400
+      },
+      "max_retries": 2,
+      "routing": {
+        "effort": null,
+        "harness": "none",
+        "model_tier": null
+      }
+    },
+    "idea_generation": {
+      "escalation": null,
+      "levels": {},
+      "limits": {
+        "allowed_tools": [
+          "Read"
+        ],
+        "max_cost_usd": 5.0,
+        "max_tokens": 200000,
+        "max_turns": null,
+        "max_wall_seconds": 1800
+      },
+      "max_retries": 2,
+      "routing": {
+        "effort": "high",
+        "harness": "claude_code",
+        "model_tier": "strong"
+      }
+    },
+    "intake": {
+      "escalation": null,
+      "levels": {},
+      "limits": {
+        "allowed_tools": [
+          "Read",
+          "WebSearch"
+        ],
+        "max_cost_usd": 5.0,
+        "max_tokens": 200000,
+        "max_turns": null,
+        "max_wall_seconds": 1800
+      },
+      "max_retries": 2,
+      "routing": {
+        "effort": "high",
+        "harness": "claude_code",
+        "model_tier": "strong"
+      }
+    },
+    "internal_review": {
+      "escalation": null,
+      "levels": {},
+      "limits": {
+        "allowed_tools": [],
+        "max_cost_usd": 5.0,
+        "max_tokens": 200000,
+        "max_turns": null,
+        "max_wall_seconds": 1800
+      },
+      "max_retries": 2,
+      "routing": {
+        "effort": "medium",
+        "harness": "claude_code",
+        "model_tier": "strong"
+      }
+    },
+    "kill_review": {
+      "escalation": null,
+      "levels": {},
+      "limits": {
+        "allowed_tools": [
+          "Read",
+          "WebSearch"
+        ],
+        "max_cost_usd": 5.0,
+        "max_tokens": 200000,
+        "max_turns": null,
+        "max_wall_seconds": 1800
+      },
+      "max_retries": 2,
+      "routing": {
+        "effort": "high",
+        "harness": "claude_code",
+        "model_tier": "strong"
+      }
+    },
+    "refutation_scan": {
+      "escalation": null,
+      "levels": {},
+      "limits": {
+        "allowed_tools": [
+          "Read",
+          "WebSearch"
+        ],
+        "max_cost_usd": 5.0,
+        "max_tokens": 200000,
+        "max_turns": null,
+        "max_wall_seconds": 1800
+      },
+      "max_retries": 2,
+      "routing": {
+        "effort": "high",
+        "harness": "claude_code",
+        "model_tier": "strong"
+      }
+    },
+    "resource_estimation": {
+      "escalation": null,
+      "levels": {},
+      "limits": {
+        "allowed_tools": [],
+        "max_cost_usd": 0.5,
+        "max_tokens": 200000,
+        "max_turns": null,
+        "max_wall_seconds": 300
+      },
+      "max_retries": 2,
+      "routing": {
+        "effort": "medium",
+        "harness": "claude_code",
+        "model_tier": "mid"
+      }
+    },
+    "search_step": {
+      "escalation": {
+        "after_failures": 2,
+        "model_tier": "strong"
+      },
+      "levels": {
+        "probe": {
+          "effort": "medium",
+          "model_tier": "mid"
+        }
+      },
+      "limits": {
+        "allowed_tools": [
+          "Read",
+          "Write",
+          "Bash"
+        ],
+        "max_cost_usd": 15.0,
+        "max_tokens": 200000,
+        "max_turns": null,
+        "max_wall_seconds": 7200
+      },
+      "max_retries": 2,
+      "routing": {
+        "effort": "high",
+        "harness": "claude_code",
+        "model_tier": "strong"
+      }
+    },
+    "tournament": {
+      "escalation": null,
+      "levels": {},
+      "limits": {
+        "allowed_tools": [],
+        "max_cost_usd": 0.5,
+        "max_tokens": 200000,
+        "max_turns": null,
+        "max_wall_seconds": 300
+      },
+      "max_retries": 2,
+      "routing": {
+        "effort": "medium",
+        "harness": "claude_code",
+        "model_tier": "mid"
+      }
+    },
+    "writing": {
+      "escalation": null,
+      "levels": {},
+      "limits": {
+        "allowed_tools": [
+          "Read",
+          "Write",
+          "WebSearch"
+        ],
+        "max_cost_usd": 5.0,
+        "max_tokens": 200000,
+        "max_turns": null,
+        "max_wall_seconds": 1800
+      },
+      "max_retries": 2,
+      "routing": {
+        "effort": "high",
+        "harness": "claude_code",
+        "model_tier": "strong"
+      }
+    }
+  },
+  "taste": {
+    "exemplars": [],
+    "name": "example-taste",
+    "preferred": [
+      "A simple mechanism with a clear explanation"
+    ],
+    "ruled_out": [
+      "Pure hyperparameter tuning",
+      "Gains on a single benchmark only"
+    ],
+    "venue": "example-venue-2027"
+  },
+  "venue": {
+    "ai_policy": "Disclose how AI systems were used, in a statement after the conclusion.",
+    "deadline": "2027-03-01",
+    "name": "example-venue-2027",
+    "page_limit": 8,
+    "rubric": {
+      "path": "rubric.md",
+      "sha256": "f62fecc6768715b82caf8fc2f0980b5544e49e600ff5fefa58238e2bb24c6763"
+    },
+    "template": {
+      "path": "template.tex",
+      "sha256": "88b08c87829f7b04be64f75ecd177432b15bf6088b8671c1b126bc229f8889e5"
+    },
+    "tier": "B"
+  }
+}

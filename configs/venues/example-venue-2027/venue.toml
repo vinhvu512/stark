@@ -1,0 +1,8 @@
+[venue]
+name = "example-venue-2027"
+tier = "B"
+deadline = 2027-03-01
+page_limit = 8
+template = "template.tex"
+rubric = "rubric.md"
+ai_policy = "Disclose how AI systems were used, in a statement after the conclusion."
