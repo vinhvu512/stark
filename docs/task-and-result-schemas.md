@@ -34,7 +34,7 @@ the models in `packages/arf-schemas/src/arf/schemas/tasks/`; this page says what
 
 | Task type | Input | Output |
 | --- | --- | --- |
-| `intake` | Answers to the one round of questions | Underlying problem, hidden assumptions, questions, contract draft path, estimate |
+| `intake` | Answers to the one round of questions | Underlying problem, hidden assumptions, questions, contract draft path (TOML, see [configuration](./config.md)), estimate |
 | `frontier_scan` | Topic, start date, paper limit | Papers, open assumptions, summary path |
 | `idea_generation` | Operators, archive cells, idea limit | Idea bundles |
 | `refutation_scan` | Idea and its delta statement | `refuted` or `not_refuted`, prior work |
@@ -61,7 +61,8 @@ Both folders are under `packages/arf-schemas/src/arf/schemas/tasks/` and ship in
   fictional campaign.
 
 One name per task type: Python modules and JSON folders use the value (`kill_review`), skill folders its
-kebab-case form (`kill-review`).
+kebab-case form (`kill-review`). A new task type also needs an entry in `configs/defaults.toml`
+and a new config `schema_version`.
 
 ## Checking a payload
 

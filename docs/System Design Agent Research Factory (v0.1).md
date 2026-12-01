@@ -158,7 +158,7 @@ When a direction wins, the others move to Paused and are kept as backups until G
 
 ### 4.2 Scheduler
 
-The Scheduler decides which task runs and when. It keeps a task queue and two resource pools: GPUs, with as many slots as the contract declares, and an LLM budget in money. A task that trains needs both; a pure LLM task such as idea generation or paper writing needs only LLM budget.
+The Scheduler decides which task runs and when. It keeps a task queue and two resource pools: GPUs, with as many slots as the contract declares, and an LLM budget in tokens, with an optional limit in money. A task that trains needs both; a pure LLM task such as idea generation or paper writing needs only LLM budget.
 
 When there aren't enough resources for every waiting task, the Scheduler picks in this order:
 

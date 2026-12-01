@@ -66,6 +66,11 @@ stark/
 │   │       ├── base.py             exists     base model and shared field types
 │   │       ├── references.py, levels.py, cost.py   exists   shapes every schema may use
 │   │       ├── harness.py          exists     the interface every harness adapter fits
+│   │       ├── violations.py, toml.py             exists   the errors and the TOML check at the file boundary
+│   │       ├── contract.py, contract_text.py      exists   the Research Contract; what its text may hold
+│   │       ├── config.py           exists     the merged config of a campaign
+│   │       ├── contract_json_schema.py, generated/   exists   the contract's JSON Schema; never edited by hand
+│   │       ├── contract_samples/   exists     one valid contract
 │   │       └── tasks/              exists     task and result schemas
 │   │           ├── task.py, result.py         fields every task and every result share
 │   │           ├── task_types/     one module per task type
@@ -82,7 +87,7 @@ stark/
 │   │       ├── router/             Resource Router: task type to harness, model tier, effort, budget
 │   │       ├── repo/               repo writer and campaign repo layout
 │   │       ├── ledger/             Novelty Ledger, idea archive, search-quality metrics
-│   │       ├── config/             load, schema-check, merge by precedence
+│   │       ├── config/             exists     load, schema-check, merge by precedence
 │   │       └── gates/              G0, G1, G2 files and the user's decisions
 │   ├── arf-workers/                exists     execution plane, worker side (SD §5.1, §5.2)
 │   │   └── src/arf/workers/
@@ -105,13 +110,13 @@ stark/
 │   ├── skills/                     exists     one folder per task type; every harness reads these
 │   ├── claude-code/                Claude Code pieces: base CLAUDE.md, rules, settings, hooks, agents
 │   └── pi/                         Pi pieces
-├── configs/                        shipped defaults: the roles table, venue files (SD §4.6)
+├── configs/                        exists     shipped defaults, sample venue and taste files (SD §4.6)
 ├── containers/                     images: one per harness, the training job, the evaluator
 ├── evals/                          checks of the factory itself: planted faults, seeded prior-art set, reviewer calibration, backtests (PRD §8)
 ├── tests/
 │   ├── architecture/               exists     the plane-boundary test
 │   ├── schemas/, control/, workers/, evaluator/, …   unit tests; mirror the packages
-│   └── integration/                tests that cross planes, such as the fake campaign
+│   └── integration/                exists     tests that cross planes, such as the fake campaign
 └── docs/                           exists
 ```
 
@@ -165,7 +170,8 @@ Limits to keep in mind:
 | SD component | Location |
 | --- | --- |
 | Task and result payloads (§3.2) | `arf.schemas.tasks`; see [task and result schemas](./task-and-result-schemas.md) |
-| Event payloads (§7.2); Research Contract and config schemas (§4.6) | `arf.schemas` |
+| Event payloads (§7.2) | `arf.schemas` |
+| Research Contract and config schemas (§4.6) | `arf.schemas.contract`, `arf.schemas.config` |
 | State machine (§4.1) | `arf.control.state_machine` |
 | Step ordering inside a stage (§5.2, "Stage" in §7.3) | `arf.control.stages` |
 | Scheduler and budget control (§4.2) | `arf.control.scheduler` |
@@ -174,7 +180,7 @@ Limits to keep in mind:
 | Resource Router and the two model-family rules (§4.4) | `arf.control.router`; its default table in `configs/` |
 | Repo writer, campaign repo, event log (§4.5, §7.2) | `arf.control.repo` |
 | Novelty Ledger, idea archive, search-quality metrics (§4.5, §5.2, §7.2) | `arf.control.ledger` |
-| Configuration loading (§4.6) | `arf.control.config`; shipped defaults in `configs/` |
+| Configuration loading (§4.6) | `arf.control.config`; shipped defaults in `configs/`; see [configuration](./config.md) |
 | Gates (§4.7) | `arf.control.gates` |
 | CLI (§4.7) | `arf.cli` |
 | Harness adapters (§5.1) | `arf.workers.harness` |
