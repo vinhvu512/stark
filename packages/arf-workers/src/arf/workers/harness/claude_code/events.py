@@ -32,6 +32,14 @@ def _to_valid_or_none(raw: Any, to_valid: ValidatorFunctionWrapHandler) -> Any:
 type OrNone[FieldT] = Annotated[FieldT | None, WrapValidator(_to_valid_or_none)]
 
 
+class TokenCounts(NamedTuple):
+    """Writing to the cache is new input; only reading from it is cached input."""
+
+    new_input: int
+    cached_input: int
+    output: int
+
+
 class SessionReport(NamedTuple):
     """What a session reported; `final` is None when it ended without a final event."""
 
@@ -39,8 +47,7 @@ class SessionReport(NamedTuple):
     was_timed_out: bool
     exit_code: int
     stderr: str
-    input_tokens: int
-    output_tokens: int
+    tokens: TokenCounts
     answering_model: str | None
 
 
@@ -54,9 +61,12 @@ class _Usage(_Event):
     cache_read_input_tokens: Tokens | None = 0
     output_tokens: Tokens = 0
 
-    def calculate_input_tokens(self) -> int:
-        cached_tokens = (self.cache_creation_input_tokens, self.cache_read_input_tokens)
-        return self.input_tokens + sum(tokens or 0 for tokens in cached_tokens)
+    def to_token_counts(self) -> TokenCounts:
+        return TokenCounts(
+            new_input=self.input_tokens + (self.cache_creation_input_tokens or 0),
+            cached_input=self.cache_read_input_tokens or 0,
+            output=self.output_tokens,
+        )
 
 
 class _Message(_Event):
@@ -76,8 +86,12 @@ class _ModelUsage(_Event):
     cache_read_tokens: Tokens = Field(default=0, alias="cacheReadInputTokens")
     output_tokens: Tokens = Field(default=0, alias="outputTokens")
 
-    def calculate_input_tokens(self) -> int:
-        return self.input_tokens + self.cache_creation_tokens + self.cache_read_tokens
+    def to_token_counts(self) -> TokenCounts:
+        return TokenCounts(
+            new_input=self.input_tokens + self.cache_creation_tokens,
+            cached_input=self.cache_read_tokens,
+            output=self.output_tokens,
+        )
 
 
 class FinalEvent(_Event):
@@ -113,14 +127,12 @@ def to_report(
                 messages[message.id] = message
             case _:
                 continue
-    input_tokens, output_tokens = _calculate_tokens(final, list(messages.values()))
     return SessionReport(
         final=final,
         was_timed_out=was_timed_out,
         exit_code=exit_code,
         stderr=stderr,
-        input_tokens=input_tokens,
-        output_tokens=output_tokens,
+        tokens=_calculate_tokens(final, list(messages.values())),
         answering_model=next((message.model for message in reversed(messages.values())), None),
     )
 
@@ -132,12 +144,14 @@ def _find_event(line: str) -> _AssistantEvent | FinalEvent | None:
         return None
 
 
-def _calculate_tokens(final: FinalEvent | None, messages: Sequence[_Message]) -> tuple[int, int]:
+def _calculate_tokens(final: FinalEvent | None, messages: Sequence[_Message]) -> TokenCounts:
     if final is not None and final.model_usage:
         usages: Sequence[_ModelUsage | _Usage] = list(final.model_usage.values())
     else:
         usages = [message.usage for message in messages if message.usage is not None]
-    return (
-        sum(usage.calculate_input_tokens() for usage in usages),
-        sum(usage.output_tokens for usage in usages),
+    counts = [usage.to_token_counts() for usage in usages]
+    return TokenCounts(
+        new_input=sum(count.new_input for count in counts),
+        cached_input=sum(count.cached_input for count in counts),
+        output=sum(count.output for count in counts),
     )

@@ -61,8 +61,14 @@
     },
     "Cost": {
       "additionalProperties": false,
-      "description": "What one task spent; `usd` is `UNKNOWN_USD` when a failed task never reported it.\n\nNever add an unknown `usd` to a total.",
+      "description": "What one task spent; `input_tokens` leaves out what was read from a cache.\n\n`usd` is at list price, whatever the account pays. It is `UNKNOWN_USD` when a failed task never\nreported it: never add that to a total, and take the token counts beside it as a minimum.",
       "properties": {
+        "cached_input_tokens": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "title": "Cached Input Tokens",
+          "type": "integer"
+        },
         "gpu_hours": {
           "maximum": 1000000000000.0,
           "minimum": 0,
@@ -99,6 +105,7 @@
       },
       "required": [
         "input_tokens",
+        "cached_input_tokens",
         "output_tokens",
         "usd",
         "gpu_hours"

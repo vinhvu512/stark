@@ -15,17 +15,17 @@ def read_report(*events: dict[str, Any] | str) -> SessionReport:
 
 def test_tokens_come_from_the_final_event() -> None:
     report = read_report(build_assistant_event(), build_final_event())
-    assert (report.input_tokens, report.output_tokens) == (1202, 50)
+    assert report.tokens == (1002, 200, 50)
 
 
 def test_tokens_of_a_killed_session_come_from_its_messages() -> None:
-    growing_usage = {"input_tokens": 2, "output_tokens": 9}
+    growing_usage = {"input_tokens": 2, "cache_read_input_tokens": 7, "output_tokens": 9}
     report = read_report(
         build_assistant_event(),
         build_assistant_event(usage=growing_usage),
         build_assistant_event(id="message-2"),
     )
-    assert (report.input_tokens, report.output_tokens) == (114, 14)
+    assert report.tokens == (104, 17, 14)
 
 
 def test_answering_model_is_the_last_one_that_spoke() -> None:
@@ -72,7 +72,7 @@ def test_odd_optional_field_keeps_the_event_and_its_cost(edits: dict[str, Any]) 
     report = read_report(build_assistant_event(), build_final_event(**edits))
     assert report.final is not None
     assert report.final.total_cost_usd == 0.01
-    assert report.input_tokens in (112, 1202)
+    assert report.tokens in ((102, 10, 5), (1002, 200, 50))
 
 
 @pytest.mark.parametrize("usd", [-1, "lots", float("nan")])
@@ -92,9 +92,9 @@ def test_final_event_without_an_error_flag_is_no_final_event() -> None:
 def test_odd_usage_keeps_the_answering_model(usage: object) -> None:
     report = read_report(build_assistant_event(usage=usage))
     assert report.answering_model == "claude-sonnet-5-5"
-    assert report.input_tokens == 0
+    assert report.tokens == (0, 0, 0)
 
 
 def test_uncached_message_counts_its_own_tokens() -> None:
     usage = {"input_tokens": 3, "cache_read_input_tokens": None, "output_tokens": 1}
-    assert read_report(build_assistant_event(usage=usage)).input_tokens == 3
+    assert read_report(build_assistant_event(usage=usage)).tokens == (3, 0, 1)
