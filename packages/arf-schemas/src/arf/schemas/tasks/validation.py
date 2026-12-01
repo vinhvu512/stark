@@ -4,6 +4,7 @@ from pydantic import TypeAdapter, ValidationError
 
 from arf.schemas.tasks.catalog import Task, TaskResult
 from arf.schemas.tasks.result import ResultStatus
+from arf.schemas.tasks.review_scores import find_review_mismatches
 from arf.schemas.tasks.task import Harness, LadderTaskEnvelope
 from arf.schemas.tasks.task_types.audit import AuditInput, AuditOutput, find_audit_mismatches
 from arf.schemas.tasks.task_types.contribution_scoring import ContributionScoringInput
@@ -12,7 +13,7 @@ from arf.schemas.tasks.task_types.frontier_scan import (
     FrontierScanOutput,
     find_frontier_scan_mismatches,
 )
-from arf.schemas.tasks.task_types.holdout_review import HoldoutReviewInput
+from arf.schemas.tasks.task_types.holdout_review import HoldoutReviewInput, HoldoutReviewOutput
 from arf.schemas.tasks.task_types.hyperparameter_tuning import (
     HyperparameterTuningInput,
     HyperparameterTuningOutput,
@@ -28,7 +29,7 @@ from arf.schemas.tasks.task_types.intake import (
     IntakeOutput,
     find_intake_mismatches,
 )
-from arf.schemas.tasks.task_types.internal_review import InternalReviewInput
+from arf.schemas.tasks.task_types.internal_review import InternalReviewInput, InternalReviewOutput
 from arf.schemas.tasks.task_types.kill_review import KillReviewInput
 from arf.schemas.tasks.task_types.refutation_scan import RefutationScanInput
 from arf.schemas.tasks.task_types.resource_estimation import (
@@ -46,7 +47,11 @@ from arf.schemas.tasks.task_types.tournament import (
     TournamentOutput,
     find_tournament_mismatches,
 )
-from arf.schemas.tasks.task_types.writing import WritingInput
+from arf.schemas.tasks.task_types.writing import (
+    WritingInput,
+    WritingOutput,
+    find_writing_mismatches,
+)
 
 TASK_ADAPTER: TypeAdapter[Task] = TypeAdapter(Task)
 RESULT_ADAPTER: TypeAdapter[TaskResult] = TypeAdapter(TaskResult)
@@ -155,6 +160,12 @@ def _find_content_mismatches(task: Task, task_result: TaskResult) -> tuple[str, 
             return find_idea_generation_mismatches(task_input, output)
         case IntakeInput() as task_input, IntakeOutput() as output:
             return find_intake_mismatches(task_input, output)
+        case HoldoutReviewInput() as task_input, HoldoutReviewOutput() as output:
+            return find_review_mismatches(task_input, output)
+        case InternalReviewInput() as task_input, InternalReviewOutput() as output:
+            return find_review_mismatches(task_input, output)
+        case WritingInput() as task_input, WritingOutput() as output:
+            return find_writing_mismatches(task_input, output)
         case ResourceEstimationInput() as task_input, ResourceEstimationOutput() as output:
             return find_resource_estimation_mismatches(task_input, output)
         case SearchStepInput() as task_input, SearchStepOutput() as output:
@@ -162,12 +173,7 @@ def _find_content_mismatches(task: Task, task_result: TaskResult) -> tuple[str, 
         case TournamentInput() as task_input, TournamentOutput() as output:
             return find_tournament_mismatches(task_input, output)
         case (
-            ContributionScoringInput()
-            | HoldoutReviewInput()
-            | InternalReviewInput()
-            | KillReviewInput()
-            | RefutationScanInput()
-            | WritingInput(),
+            ContributionScoringInput() | KillReviewInput() | RefutationScanInput(),
             _,
         ):
             return ()

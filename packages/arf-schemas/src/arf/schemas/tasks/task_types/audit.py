@@ -1,14 +1,14 @@
 """Audit: integrity checks on a frozen copy of the code and paper."""
 
 from enum import StrEnum
-from typing import Annotated, Literal, Self
+from typing import Annotated, ClassVar, Literal, Self
 
 from pydantic import Field, model_validator
 
 from arf.schemas.base import GitCommit, NonEmptyText, SchemaModel, assert_unique
 from arf.schemas.references import EvidenceList
 from arf.schemas.tasks.result import ResultEnvelope
-from arf.schemas.tasks.task import DirectionTaskEnvelope, Role, TaskType
+from arf.schemas.tasks.task import DirectionTaskEnvelope, Harness, Role, TaskType
 
 
 class AuditCheck(StrEnum):
@@ -52,6 +52,11 @@ class AuditOutput(SchemaModel):
     findings: tuple[AuditFinding, ...]
 
     @model_validator(mode="after")
+    def assert_checks_unique(self) -> Self:
+        assert_unique(self.completed_checks, field_name="completed_checks")
+        return self
+
+    @model_validator(mode="after")
     def assert_verdict_matches_findings(self) -> Self:
         has_blocking = any(
             finding.severity is FindingSeverity.BLOCKING for finding in self.findings
@@ -62,8 +67,19 @@ class AuditOutput(SchemaModel):
 
 
 class AuditTask(DirectionTaskEnvelope[AuditInput]):
+    """Scripts can run every check except method against code, which needs an LLM."""
+
+    can_skip_llm: ClassVar[bool] = True
+
     task_type: Literal[TaskType.AUDIT]
     role: Literal[Role.INTEGRITY_AUDITOR]
+
+    @model_validator(mode="after")
+    def assert_method_check_has_llm(self) -> Self:
+        needs_llm = AuditCheck.METHOD_VS_CODE in self.input.checks
+        if needs_llm and self.routing.harness is Harness.NONE:
+            raise ValueError("routing.harness: method_vs_code needs an LLM")
+        return self
 
 
 class AuditResult(ResultEnvelope[AuditOutput]):

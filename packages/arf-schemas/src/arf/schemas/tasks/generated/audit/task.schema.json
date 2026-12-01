@@ -180,6 +180,7 @@
   },
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
+  "description": "Scripts can run every check except method against code, which needs an LLM.",
   "properties": {
     "campaign_id": {
       "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*(?![\\s\\S])",

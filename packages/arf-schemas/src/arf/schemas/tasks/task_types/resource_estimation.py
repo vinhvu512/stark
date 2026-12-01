@@ -5,7 +5,7 @@ from typing import Literal, Self
 
 from pydantic import model_validator
 
-from arf.schemas.base import Identifier, NonEmptyText, SchemaModel
+from arf.schemas.base import Identifier, NonEmptyText, SchemaModel, assert_unique
 from arf.schemas.cost import ResourceEstimate
 from arf.schemas.references import RepoPath
 from arf.schemas.tasks.result import UnscoredResultEnvelope
@@ -24,6 +24,11 @@ class ResourceEstimationInput(SchemaModel):
 
     subject_path: RepoPath
     probe_run_ids: tuple[Identifier, ...]
+
+    @model_validator(mode="after")
+    def assert_run_ids_unique(self) -> Self:
+        assert_unique(self.probe_run_ids, field_name="probe_run_ids")
+        return self
 
 
 class ResourceEstimationOutput(SchemaModel):

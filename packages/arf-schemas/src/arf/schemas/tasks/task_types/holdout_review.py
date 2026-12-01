@@ -4,16 +4,14 @@ from typing import Literal, Self
 
 from pydantic import model_validator
 
-from arf.schemas.base import NonEmptyText, SchemaModel
-from arf.schemas.references import RepoPath
+from arf.schemas.base import NonEmptyText
 from arf.schemas.tasks.result import UnscoredResultEnvelope
-from arf.schemas.tasks.review_scores import ReviewScores
-from arf.schemas.tasks.task import DirectionTaskEnvelope, Role, TaskType, assert_paths_readable
+from arf.schemas.tasks.review_scores import ReviewInput, ReviewScores
+from arf.schemas.tasks.task import DirectionTaskEnvelope, Role, TaskType
 
 
-class HoldoutReviewInput(SchemaModel):
-    paper_path: RepoPath
-    rubric_path: RepoPath
+class HoldoutReviewInput(ReviewInput):
+    """Nothing beyond the shared review input: this reviewer never sees how the paper was made."""
 
 
 class HoldoutReviewOutput(ReviewScores):
@@ -25,8 +23,9 @@ class HoldoutReviewTask(DirectionTaskEnvelope[HoldoutReviewInput]):
     role: Literal[Role.HOLDOUT_REVIEWER]
 
     @model_validator(mode="after")
-    def assert_inputs_readable(self) -> Self:
-        assert_paths_readable([self.input.paper_path, self.input.rubric_path], self.input_files)
+    def assert_only_paper_and_rubric_readable(self) -> Self:
+        if set(self.input_files) != {self.input.paper_path, self.input.rubric_path}:
+            raise ValueError("input_files: must be exactly the paper and the rubric")
         return self
 
 

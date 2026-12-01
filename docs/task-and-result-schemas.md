@@ -11,9 +11,9 @@ the models in `packages/arf-schemas/src/arf/schemas/tasks/`; this page says what
 | `task_id`, `task_type` | Which task this is, and what kind of work |
 | `campaign_id`, `direction_id`, `fidelity_level` | Where it belongs. The last two are null when they don't apply |
 | `role` | Who runs it; the sandbox grants permissions per role. Each task type has exactly one |
-| `input_files` | The only campaign repo files the worker may read; includes every file `input` names |
+| `input_files` | The only campaign repo files the worker may read; includes every file `input` names. For a holdout review, exactly the paper and the rubric |
 | `limits` | Wall time, money, turns, tokens and allowed tools. An empty tool list means no tools |
-| `routing` | Harness, model tier and effort, filled by the Resource Router. With harness `none`, the other two are null |
+| `routing` | Harness, model tier and effort, filled by the Resource Router. With harness `none`, the other two are null; only tuning and scripted audits may use it |
 | `input` | What this task type needs (below) |
 
 ## What a result holds
@@ -24,7 +24,7 @@ the models in `packages/arf-schemas/src/arf/schemas/tasks/`; this page says what
 | `status` | `success`, `error`, `schema_mismatch` or `timeout` |
 | `failure_reason` | Required on failure, null on success |
 | `files` | Files to write to the campaign repo: `repo_path`, `workspace_path`, `sha256` |
-| `measurements` | Scores of runs: run, metric, score, seed, fidelity level, evaluator hash |
+| `measurements` | Scores of runs: run, metric, score, seed, fidelity level, evaluator hash. Only from search steps, tuning and audits |
 | `evidence` | Runs, files, figures, tables and citations that back the result |
 | `cost` | Tokens, money and GPU-hours really spent |
 | `actual_model` | The harness and model that really answered. Required on success unless the task uses no LLM. It may differ from the routing, to expose fallbacks |
@@ -40,13 +40,13 @@ the models in `packages/arf-schemas/src/arf/schemas/tasks/`; this page says what
 | `refutation_scan` | Idea and its delta statement | `refuted` or `not_refuted`, prior work |
 | `tournament` | Two ideas, target level, venue | Winner and why |
 | `resource_estimation` | What to estimate, probe runs | Estimate per fidelity level, basis, assumptions, cheaper alternatives |
-| `search_step` | Step kind, parent version, mechanism metric | New version, code path, what changed |
-| `hyperparameter_tuning` | Version, search space, trial budget, metric, optimizer | Best parameters and score, trials used |
+| `search_step` | Step kind, parent version, mechanism metric | New version, code path, what changed, why its run crashed (null if it finished) |
+| `hyperparameter_tuning` | Version, search space, trial budget, metric and whether to maximize it, optimizer | Best parameters and score, trials used |
 | `kill_review` | Why the direction is under review | `kill` or `keep`, reason, evidence |
 | `contribution_scoring` | Idea, claimed level, ablation and baseline runs | Level on real results, with evidence |
-| `writing` | Sections, revision round, claim list path | Section paths, claims with evidence |
-| `internal_review` | Paper, rubric, revision round | Scores and comments |
-| `holdout_review` | Paper, rubric | Scores and rationale |
+| `writing` | Sections, revision round, claim list path | Sections with their paths, claims with evidence |
+| `internal_review` | Paper, rubric, score scale, criteria, revision round | Scores and comments |
+| `holdout_review` | Paper, rubric, score scale, criteria | Scores and rationale |
 | `audit` | Frozen commit, checks to run | Pass or fail, checks that ran, findings with evidence |
 
 Contribution levels run from L0 to L5. Targets are L1 to L4, but a score may be any level.
@@ -75,26 +75,35 @@ task_result = to_result(result_json, task=task)  # raises SchemaViolation; see .
 Use the model `to_result` returns and never re-read the raw JSON: when a key repeats, the last one wins.
 
 Without `arf`, any JSON Schema validator can check a payload against the generated file. That catches
-missing and unknown fields, wrong types, unsafe paths and the wrong `role`. **`to_result` rejects more**:
+missing and unknown fields, wrong types, unsafe paths, the wrong `role` and scores from a role that runs
+nothing. **`to_result` rejects more**:
 
 - A success has an `output` and no `failure_reason`; a failure is the other way round.
 - The ids and task type equal the task's. `actual_model` is present exactly when the task needs a model
   (a failure may leave it out).
 - Every file that an intake, frontier scan or writing output names is in `files`. A search step's
   `code_path` is in `files` or is a folder with files in it. No path repeats or is both file and folder.
-- Ids and names in a list do not repeat, and a run has one score per metric.
+- Ids, names and choices in a list do not repeat. A run has one seed, one fidelity level, and one score per
+  metric and evaluator hash.
 - Measurements of a search step or tuning task are at the task's fidelity level.
 - Intake asks nothing once the user has answered; scans and idea generation stay within their limits.
   Ideas use the operators and archive cells the task asked for.
 - A `refuted` verdict cites prior work. The tournament winner is one of the two ideas.
 - A `measured` estimate has probe runs. A search step keeps the parent the task named.
-- Tuning stays within its trial budget and returns the parameters it searched.
-- Review scores are within the scale.
+- A search step's version is not its own parent. Unless its run crashed it has a score, and one for the
+  mechanism metric when the task names it. A crashed version is a `success` with a `crash_reason`, so its
+  code is kept and a `fix` step can build on it.
+- Tuning stays within its trial budget and returns the parameters it searched. Its best score is a score
+  some run measured for the task's metric.
+- A review scores every criterion the task named, within the task's scale.
+- A rating of L3 or above has an isolated mechanism, a gain kept after tuning and a confirmed holdout.
+- Writing returns exactly the sections requested.
 - An audit ran exactly the checks requested, and fails exactly when a finding is blocking.
 
 `to_task` has similar rules for tasks: the direction and fidelity level a type needs, model settings that
-fit the harness, no LLM for tuning, and usable search ranges. Some JSON Schema validators also accept a
-date that does not exist, `NaN`, `Infinity`, or `1.0` for a whole number; the check rejects them.
+fit the harness, an LLM for the types that need one and none for tuning, and search ranges the optimizer can
+use. Some JSON Schema validators also accept a date that does not exist, `NaN`, `Infinity`, or `1.0` for a
+whole number; the check rejects them.
 
 The check covers shape, not truth. The repo writer still has to check:
 
@@ -110,9 +119,9 @@ A failed result may carry `files` and `measurements`; whether they are kept is t
 1. Add the value to `TaskType` in `tasks/task.py`, and its role to `Role` if it needs a new one.
 2. Add `tasks/task_types/<task_type>.py` with its input, output, task and result.
 3. Add both models to the unions and to `MODELS_BY_TASK_TYPE` in `tasks/catalog.py`.
-4. If a rule compares the input with the output, add a `find_<task_type>_mismatches` function to the
-   module and a case to `_find_content_mismatches` in `tasks/validation.py`.
+4. Add a case to `_find_content_mismatches` in `tasks/validation.py`: a `find_<task_type>_mismatches`
+   function in the module when a rule compares the input with the output, else the list of types without one.
 5. Write `samples/<task_type>/task.json` and `result.json`, and the tests.
 6. Run `uv run python -m arf.schemas.tasks.json_schema`.
 
-The tests fail while the models, samples or generated files are missing.
+The tests fail while the models, samples, generated files or that case are missing.

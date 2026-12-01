@@ -23,8 +23,11 @@
     "model": "claude-opus-5-5"
   },
   "output": {
-    "section_paths": [
-      "paper/sections/method.tex"
+    "written_sections": [
+      {
+        "section": "method",
+        "path": "paper/sections/method.tex"
+      }
     ],
     "claims": [
       {

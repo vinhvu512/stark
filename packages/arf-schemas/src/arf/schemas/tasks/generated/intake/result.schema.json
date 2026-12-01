@@ -301,7 +301,7 @@
     },
     "ResourceEstimate": {
       "additionalProperties": false,
-      "description": "Expected needs, one entry per fidelity level.",
+      "description": "Expected needs, at most one entry per fidelity level.",
       "properties": {
         "rungs": {
           "items": {

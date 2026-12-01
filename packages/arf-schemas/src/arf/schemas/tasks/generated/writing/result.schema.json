@@ -363,21 +363,41 @@
           "title": "Claims",
           "type": "array"
         },
-        "section_paths": {
+        "written_sections": {
           "items": {
-            "pattern": "^(?!(?:[\\s\\S]*/)?(?:\\.{0,2}|\\.[gG][iI][tT])(?:/|$))[^\\\\\\x00-\\x1f\\x7f-\\x9f]+(?![\\s\\S])",
-            "type": "string"
+            "$ref": "#/$defs/WrittenSection"
           },
           "minItems": 1,
-          "title": "Section Paths",
+          "title": "Written Sections",
           "type": "array"
         }
       },
       "required": [
-        "section_paths",
+        "written_sections",
         "claims"
       ],
       "title": "WritingOutput",
+      "type": "object"
+    },
+    "WrittenSection": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "pattern": "^(?!(?:[\\s\\S]*/)?(?:\\.{0,2}|\\.[gG][iI][tT])(?:/|$))[^\\\\\\x00-\\x1f\\x7f-\\x9f]+(?![\\s\\S])",
+          "title": "Path",
+          "type": "string"
+        },
+        "section": {
+          "pattern": "\\S",
+          "title": "Section",
+          "type": "string"
+        }
+      },
+      "required": [
+        "section",
+        "path"
+      ],
+      "title": "WrittenSection",
       "type": "object"
     }
   },

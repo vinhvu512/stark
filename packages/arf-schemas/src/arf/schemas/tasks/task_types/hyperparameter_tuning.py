@@ -2,7 +2,7 @@
 
 from collections.abc import Iterable
 from enum import StrEnum
-from typing import Annotated, Literal, Self
+from typing import Annotated, ClassVar, Literal, Self
 
 from pydantic import Field, model_validator
 
@@ -113,6 +113,7 @@ class HyperparameterTuningOutput(SchemaModel):
 class HyperparameterTuningTask(LadderTaskEnvelope[HyperparameterTuningInput]):
     task_type: Literal[TaskType.HYPERPARAMETER_TUNING]
     role: Literal[Role.EXECUTION]
+    can_skip_llm: ClassVar[bool] = True
 
     @model_validator(mode="after")
     def assert_routed_to_no_llm(self) -> Self:

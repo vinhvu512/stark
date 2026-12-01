@@ -23,6 +23,11 @@
   },
   "input": {
     "paper_path": "paper/main.tex",
-    "rubric_path": "venue/rubric.md"
+    "rubric_path": "venue/rubric.md",
+    "score_scale_max": 10.0,
+    "criteria": [
+      "novelty",
+      "soundness"
+    ]
   }
 }

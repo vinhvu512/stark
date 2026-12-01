@@ -35,7 +35,17 @@
     },
     "HoldoutReviewInput": {
       "additionalProperties": false,
+      "description": "Nothing beyond the shared review input: this reviewer never sees how the paper was made.",
       "properties": {
+        "criteria": {
+          "items": {
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Criteria",
+          "type": "array"
+        },
         "paper_path": {
           "pattern": "^(?!(?:[\\s\\S]*/)?(?:\\.{0,2}|\\.[gG][iI][tT])(?:/|$))[^\\\\\\x00-\\x1f\\x7f-\\x9f]+(?![\\s\\S])",
           "title": "Paper Path",
@@ -45,11 +55,19 @@
           "pattern": "^(?!(?:[\\s\\S]*/)?(?:\\.{0,2}|\\.[gG][iI][tT])(?:/|$))[^\\\\\\x00-\\x1f\\x7f-\\x9f]+(?![\\s\\S])",
           "title": "Rubric Path",
           "type": "string"
+        },
+        "score_scale_max": {
+          "exclusiveMinimum": 0,
+          "maximum": 1000000000000.0,
+          "title": "Score Scale Max",
+          "type": "number"
         }
       },
       "required": [
         "paper_path",
-        "rubric_path"
+        "rubric_path",
+        "score_scale_max",
+        "criteria"
       ],
       "title": "HoldoutReviewInput",
       "type": "object"

@@ -62,3 +62,10 @@ def test_version_without_a_mechanism_metric_needs_only_a_score(
     edits = {"measurements.2.metric": "x", "measurements.3.metric": "x"}
     accepted = check_result("search_step", edits, task_edits={"input.mechanism_metric": None})
     assert accepted.status == "success"
+
+
+def test_version_that_did_not_crash_needs_a_score(check_result: Callable[..., TaskResult]) -> None:
+    with pytest.raises(SchemaViolation, match="measurements: required"):
+        check_result(
+            "search_step", {"measurements": []}, task_edits={"input.mechanism_metric": None}
+        )

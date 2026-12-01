@@ -6,9 +6,8 @@ from typing import Literal, Self
 from pydantic import model_validator
 
 from arf.schemas.base import NonEmptyText, NonNegativeCount, SchemaModel
-from arf.schemas.references import RepoPath
 from arf.schemas.tasks.result import UnscoredResultEnvelope
-from arf.schemas.tasks.review_scores import ReviewScores
+from arf.schemas.tasks.review_scores import ReviewInput, ReviewScores
 from arf.schemas.tasks.task import DirectionTaskEnvelope, Role, TaskType, assert_paths_readable
 
 
@@ -25,9 +24,7 @@ class ReviewComment(SchemaModel):
     severity: CommentSeverity
 
 
-class InternalReviewInput(SchemaModel):
-    paper_path: RepoPath
-    rubric_path: RepoPath
+class InternalReviewInput(ReviewInput):
     revision_round: NonNegativeCount
 
 

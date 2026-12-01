@@ -24,6 +24,11 @@
   "input": {
     "paper_path": "paper/main.tex",
     "rubric_path": "venue/rubric.md",
-    "revision_round": 0
+    "revision_round": 0,
+    "score_scale_max": 10.0,
+    "criteria": [
+      "novelty",
+      "soundness"
+    ]
   }
 }

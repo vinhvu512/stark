@@ -3,7 +3,7 @@ from typing import Any
 
 import pytest
 
-from arf.schemas.tasks.catalog import TaskResult
+from arf.schemas.tasks.catalog import Task, TaskResult
 from arf.schemas.tasks.validation import SchemaViolation
 
 
@@ -31,3 +31,8 @@ def test_predicted_basis_needs_no_probe_runs(check_result: Callable[..., TaskRes
         "resource_estimation", {"output.basis": "predicted"}, task_edits={"input.probe_run_ids": []}
     ).model_dump(mode="json")
     assert accepted["output"]["basis"] == "predicted"
+
+
+def test_repeated_probe_run_is_rejected(check_task: Callable[..., Task]) -> None:
+    with pytest.raises(SchemaViolation, match="probe_run_ids"):
+        check_task("resource_estimation", {"input.probe_run_ids": ["run-001", "run-001"]})

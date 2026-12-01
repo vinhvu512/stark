@@ -35,7 +35,7 @@ class RungEstimate(SchemaModel):
 
 
 class ResourceEstimate(SchemaModel):
-    """Expected needs, one entry per fidelity level."""
+    """Expected needs, at most one entry per fidelity level."""
 
     rungs: Annotated[tuple[RungEstimate, ...], Field(min_length=1)]
 

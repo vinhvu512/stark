@@ -60,3 +60,21 @@ def test_finding_for_a_check_not_requested_is_rejected(
             {"output.completed_checks": ["citations"]},
             task_edits={"input.checks": ["citations"]},
         )
+
+
+def test_repeated_completed_check_is_rejected(check_result: Callable[..., TaskResult]) -> None:
+    with pytest.raises(SchemaViolation, match="completed_checks: .* more than once"):
+        check_result("audit", {"output.completed_checks": ["citations", "citations"]})
+
+
+NO_LLM = {"harness": "none", "model_tier": None, "effort": None}
+
+
+def test_method_check_needs_an_llm(check_task: Callable[..., Task]) -> None:
+    with pytest.raises(SchemaViolation, match="method_vs_code needs an LLM"):
+        check_task("audit", {"routing": NO_LLM})
+
+
+def test_scripted_checks_need_no_llm(check_task: Callable[..., Task]) -> None:
+    accepted = check_task("audit", {"routing": NO_LLM, "input.checks": ["rerun_numbers"]})
+    assert accepted.routing.harness == "none"

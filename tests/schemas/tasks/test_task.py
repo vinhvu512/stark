@@ -4,6 +4,7 @@ from typing import Any
 import pytest
 
 from arf.schemas.tasks.catalog import Task
+from arf.schemas.tasks.task import TaskType
 from arf.schemas.tasks.validation import SchemaViolation
 
 
@@ -21,6 +22,8 @@ from arf.schemas.tasks.validation import SchemaViolation
         ({"input_files": ["/etc/passwd"]}, "input_files"),
         ({"input_files": ["../other-campaign/contract.md"]}, "input_files"),
         ({"fidelity_level": "huge"}, "fidelity_level"),
+        ({"input_files": ["a", "a"]}, "input_files"),
+        ({"limits.allowed_tools": ["Read", "Read"]}, "allowed_tools"),
     ],
 )
 def test_task_with_a_broken_field_is_rejected(
@@ -82,3 +85,12 @@ def test_ladder_task_needs_a_fidelity_level(
 def test_input_paths_must_be_readable(check_task: Callable[..., Task], task_type: str) -> None:
     with pytest.raises(SchemaViolation, match="input_files"):
         check_task(task_type, {"input_files": []})
+
+
+@pytest.mark.parametrize("task_type", sorted(set(TaskType) - {"hyperparameter_tuning", "audit"}))
+def test_task_that_needs_an_llm_cannot_be_routed_to_none(
+    check_task: Callable[..., Task], task_type: str
+) -> None:
+    no_llm = {"harness": "none", "model_tier": None, "effort": None}
+    with pytest.raises(SchemaViolation, match="needs an LLM"):
+        check_task(task_type, {"routing": no_llm})

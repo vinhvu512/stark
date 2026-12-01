@@ -57,10 +57,12 @@ def test_params_outside_the_search_space_are_rejected(
         check_result("hyperparameter_tuning", {"output.best_params.0.name": "evil"})
 
 
-def test_choices_that_only_compare_equal_are_accepted(check_task: Callable[..., Task]) -> None:
-    accepted = check_task("hyperparameter_tuning", {"input.search_space.2.choices": [1, 1.0, True]})
+def test_choices_that_only_look_alike_are_accepted(check_task: Callable[..., Task]) -> None:
+    accepted = check_task(
+        "hyperparameter_tuning", {"input.search_space.2.choices": [1, 1.0, True, "1"]}
+    )
     choices = accepted.model_dump(mode="json")["input"]["search_space"][2]["choices"]
-    assert len(choices) == 3
+    assert len(choices) == 4
 
 
 def test_empty_numeric_range_is_rejected(check_task: Callable[..., Task]) -> None:

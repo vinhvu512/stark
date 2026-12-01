@@ -18,7 +18,6 @@
   },
   "output": {
     "score": 5.5,
-    "score_scale_max": 10.0,
     "criterion_scores": [
       {
         "criterion": "novelty",

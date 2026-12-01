@@ -3,7 +3,7 @@ from typing import Any
 
 import pytest
 
-from arf.schemas.tasks.catalog import TaskResult
+from arf.schemas.tasks.catalog import Task, TaskResult
 from arf.schemas.tasks.validation import SchemaViolation
 
 
@@ -16,6 +16,9 @@ from arf.schemas.tasks.validation import SchemaViolation
         ({"output.score": -1.0}, "score"),
         ({"output.criterion_scores.1.criterion": "novelty"}, "criterion_scores"),
         ({"output.criterion_scores": []}, "criterion_scores"),
+        ({"output.criterion_scores.0.criterion": "style"}, "criterion_scores"),
+        ({"output.criterion_scores": [{"criterion": "novelty", "score": 1.0}]}, "criterion_scores"),
+        ({"output.score_scale_max": 1000.0}, "score_scale_max"),
     ],
 )
 def test_broken_scores_are_rejected(
@@ -32,3 +35,12 @@ def test_broken_scores_are_rejected(
 def test_top_score_is_accepted(check_result: Callable[..., TaskResult], task_type: str) -> None:
     accepted = check_result(task_type, {"output.score": 10.0}).model_dump(mode="json")
     assert accepted["output"]["score"] == 10.0
+
+
+@pytest.mark.parametrize("task_type", ["internal_review", "holdout_review"])
+@pytest.mark.parametrize("criteria", [[], ["novelty", "novelty"]])
+def test_broken_criteria_are_rejected(
+    check_task: Callable[..., Task], task_type: str, criteria: list[str]
+) -> None:
+    with pytest.raises(SchemaViolation, match="criteria"):
+        check_task(task_type, {"input.criteria": criteria})

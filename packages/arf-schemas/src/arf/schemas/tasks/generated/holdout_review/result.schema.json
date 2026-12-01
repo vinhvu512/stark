@@ -191,17 +191,10 @@
           "minimum": 0,
           "title": "Score",
           "type": "number"
-        },
-        "score_scale_max": {
-          "exclusiveMinimum": 0,
-          "maximum": 1000000000000.0,
-          "title": "Score Scale Max",
-          "type": "number"
         }
       },
       "required": [
         "score",
-        "score_scale_max",
         "criterion_scores",
         "rationale"
       ],

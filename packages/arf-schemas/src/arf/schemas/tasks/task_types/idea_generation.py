@@ -61,6 +61,15 @@ class IdeaGenerationInput(SchemaModel):
     target_cells: Annotated[tuple[ArchiveCell, ...], Field(min_length=1)]
     idea_count: PositiveCount
 
+    @model_validator(mode="after")
+    def assert_operators_and_cells_unique(self) -> Self:
+        assert_unique(self.operators, field_name="operators")
+        cell_labels = (
+            f"{cell.contribution_level}/{cell.mechanism_type}" for cell in self.target_cells
+        )
+        assert_unique(cell_labels, field_name="target_cells")
+        return self
+
 
 class IdeaGenerationOutput(SchemaModel):
     ideas: tuple[IdeaBundle, ...]

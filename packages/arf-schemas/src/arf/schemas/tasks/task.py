@@ -2,7 +2,7 @@
 
 from collections.abc import Iterable, Sequence
 from enum import StrEnum
-from typing import Self
+from typing import ClassVar, Self
 
 from pydantic import model_validator
 
@@ -12,6 +12,7 @@ from arf.schemas.base import (
     PositiveCount,
     PositiveNumber,
     SchemaModel,
+    assert_unique,
 )
 from arf.schemas.levels import FidelityLevel
 from arf.schemas.references import RepoPath
@@ -88,6 +89,11 @@ class Limits(SchemaModel):
     max_tokens: PositiveCount | None = None
     allowed_tools: tuple[NonEmptyText, ...]
 
+    @model_validator(mode="after")
+    def assert_tools_unique(self) -> Self:
+        assert_unique(self.allowed_tools, field_name="allowed_tools")
+        return self
+
 
 class Routing(SchemaModel):
     """The Resource Router's choice, recorded as what was requested."""
@@ -109,6 +115,8 @@ class Routing(SchemaModel):
 class TaskEnvelope[InputT: SchemaModel](SchemaModel):
     """What every task says; a task type adds `task_type`, its one `role` and `input`."""
 
+    can_skip_llm: ClassVar[bool] = False
+
     task_id: Identifier
     campaign_id: Identifier
     direction_id: Identifier | None = None
@@ -117,6 +125,17 @@ class TaskEnvelope[InputT: SchemaModel](SchemaModel):
     limits: Limits
     routing: Routing
     input: InputT
+
+    @model_validator(mode="after")
+    def assert_input_files_unique(self) -> Self:
+        assert_unique(self.input_files, field_name="input_files")
+        return self
+
+    @model_validator(mode="after")
+    def assert_has_llm(self) -> Self:
+        if self.routing.harness is Harness.NONE and not self.can_skip_llm:
+            raise ValueError("routing.harness: this task type needs an LLM")
+        return self
 
 
 def assert_paths_readable(paths: Iterable[str], input_files: Sequence[str]) -> None:
