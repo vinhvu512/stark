@@ -6,11 +6,13 @@ from arf.schemas.tasks.catalog import Task, TaskResult
 from arf.schemas.tasks.result import ResultStatus
 from arf.schemas.tasks.task import Harness, LadderTaskEnvelope
 from arf.schemas.tasks.task_types.audit import AuditInput, AuditOutput, find_audit_mismatches
+from arf.schemas.tasks.task_types.contribution_scoring import ContributionScoringInput
 from arf.schemas.tasks.task_types.frontier_scan import (
     FrontierScanInput,
     FrontierScanOutput,
     find_frontier_scan_mismatches,
 )
+from arf.schemas.tasks.task_types.holdout_review import HoldoutReviewInput
 from arf.schemas.tasks.task_types.hyperparameter_tuning import (
     HyperparameterTuningInput,
     HyperparameterTuningOutput,
@@ -26,6 +28,9 @@ from arf.schemas.tasks.task_types.intake import (
     IntakeOutput,
     find_intake_mismatches,
 )
+from arf.schemas.tasks.task_types.internal_review import InternalReviewInput
+from arf.schemas.tasks.task_types.kill_review import KillReviewInput
+from arf.schemas.tasks.task_types.refutation_scan import RefutationScanInput
 from arf.schemas.tasks.task_types.resource_estimation import (
     ResourceEstimationInput,
     ResourceEstimationOutput,
@@ -41,6 +46,7 @@ from arf.schemas.tasks.task_types.tournament import (
     TournamentOutput,
     find_tournament_mismatches,
 )
+from arf.schemas.tasks.task_types.writing import WritingInput
 
 TASK_ADAPTER: TypeAdapter[Task] = TypeAdapter(Task)
 RESULT_ADAPTER: TypeAdapter[TaskResult] = TypeAdapter(TaskResult)
@@ -81,17 +87,20 @@ def to_result(raw_json: str | bytes, *, task: Task) -> TaskResult:
 
 
 def _to_log_line(error: str) -> str:
-    shortened = error[:MAX_ERROR_LENGTH]
-    return "".join(
-        char if char.isprintable() else char.encode("unicode_escape").decode() for char in shortened
+    escaped = "".join(
+        char if char.isprintable() else char.encode("unicode_escape").decode()
+        for char in error[:MAX_ERROR_LENGTH]
     )
+    return escaped[:MAX_ERROR_LENGTH]
 
 
 def _to_validated[PayloadT](adapter: TypeAdapter[PayloadT], raw_json: str | bytes) -> PayloadT:
     try:
         return adapter.validate_json(raw_json)
     except ValidationError as error:
-        raise SchemaViolation(_to_error_lines(error)) from error
+        error_lines = _to_error_lines(error)
+    # Raised outside `except`: a chained pydantic error would print raw worker text in tracebacks.
+    raise SchemaViolation(error_lines)
 
 
 def _to_error_lines(error: ValidationError) -> tuple[str, ...]:
@@ -132,7 +141,8 @@ def _find_level_mismatches(task: Task, task_result: TaskResult) -> tuple[str, ..
 
 
 def _find_content_mismatches(task: Task, task_result: TaskResult) -> tuple[str, ...]:
-    """Types without a rule that compares input and output have no case here."""
+    if task_result.output is None:
+        return ()
     match task.input, task_result.output:
         case AuditInput() as task_input, AuditOutput() as output:
             return find_audit_mismatches(task_input, output)
@@ -150,5 +160,15 @@ def _find_content_mismatches(task: Task, task_result: TaskResult) -> tuple[str, 
             return find_search_step_mismatches(task_input, output)
         case TournamentInput() as task_input, TournamentOutput() as output:
             return find_tournament_mismatches(task_input, output)
-        case _:
+        case (
+            ContributionScoringInput()
+            | HoldoutReviewInput()
+            | InternalReviewInput()
+            | KillReviewInput()
+            | RefutationScanInput()
+            | WritingInput(),
+            _,
+        ):
             return ()
+        case _:
+            raise ValueError(f"no content check for task type {task.task_type!r}")

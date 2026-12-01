@@ -1,3 +1,4 @@
+import traceback
 from collections.abc import Callable
 from typing import Any
 
@@ -77,6 +78,20 @@ def test_error_lines_escape_worker_text(check_task: Callable[..., Task]) -> None
         check_task("kill_review", {"x\n2026 INFO accepted\x1b[31m": 1})
     assert len(str(caught.value).splitlines()) == 1
     assert str(caught.value).isprintable()
+
+
+def test_traceback_holds_no_raw_worker_text(check_task: Callable[..., Task]) -> None:
+    with pytest.raises(SchemaViolation) as caught:
+        check_task("kill_review", {"x\n2026 INFO accepted\x1b[31m": 1})
+    printed = "".join(traceback.format_exception(caught.value))
+    assert "\n2026 INFO accepted" not in printed
+    assert "\x1b" not in printed
+
+
+def test_escaped_text_is_bounded(check_task: Callable[..., Task]) -> None:
+    with pytest.raises(SchemaViolation) as caught:
+        check_task("kill_review", {"\x1b" * 1000: 1})
+    assert len(str(caught.value)) <= MAX_ERROR_LENGTH
 
 
 def test_error_text_is_bounded(

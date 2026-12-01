@@ -1,3 +1,4 @@
+import time
 from collections.abc import Callable
 from typing import Any
 
@@ -68,6 +69,40 @@ def test_a_path_cannot_be_both_a_file_and_a_folder(
     ]
     with pytest.raises(SchemaViolation, match="files"):
         check_result("kill_review", {"files": proposed_files})
+
+
+def test_files_that_only_share_a_prefix_are_accepted(
+    check_result: Callable[..., TaskResult],
+) -> None:
+    proposed_files = [
+        {"repo_path": path, "workspace_path": "a", "sha256": "0" * 64}
+        for path in ("a", "a-b", "a.py", "ab/c", "b/a")
+    ]
+    assert len(check_result("kill_review", {"files": proposed_files}).files) == 5
+
+
+@pytest.mark.parametrize("sibling", ["a-b", "a.py", "a b", "a!"])
+def test_a_sibling_does_not_hide_a_file_that_is_also_a_folder(
+    check_result: Callable[..., TaskResult], sibling: str
+) -> None:
+    proposed_files = [
+        {"repo_path": path, "workspace_path": "a", "sha256": "0" * 64}
+        for path in ("a/b/c", sibling, "a")
+    ]
+    with pytest.raises(SchemaViolation, match="both a file and a folder"):
+        check_result("kill_review", {"files": proposed_files})
+
+
+def test_a_result_with_many_files_is_checked_quickly(
+    check_result: Callable[..., TaskResult],
+) -> None:
+    proposed_files = [
+        {"repo_path": f"d/{number}", "workspace_path": "a", "sha256": "0" * 64}
+        for number in range(20_000)
+    ]
+    started_at = time.perf_counter()
+    check_result("kill_review", {"files": proposed_files})
+    assert time.perf_counter() - started_at < 5
 
 
 def test_one_run_cannot_have_two_scores_for_a_metric(
