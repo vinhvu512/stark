@@ -3,7 +3,10 @@ name = "arf-workers"
 version = "0.1.0"
 description = "Agent Research Factory: the worker side of the execution plane."
 requires-python = ">=3.12"
-dependencies = ["arf-schemas"]
+dependencies = [
+    "arf-schemas",
+    "pydantic>=2.14.4",
+]
 
 [tool.uv.sources]
 arf-schemas = { workspace = true }

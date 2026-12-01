@@ -37,11 +37,13 @@ The system design rests on a few invariants. The layout exists to make each one 
    evaluator (SD §6), so inside `arf-workers` it would make the workers depend on evaluator code.
 4. **Harness adapters are host-side code.** The control plane talks to an adapter, and the adapter starts
    the harness in a container (SD §5.1). So `arf.workers.harness` runs in the controller's process, handed
-   to the scheduler by `arf.cli` through an interface in `arf.schemas`.
+   to the scheduler by `arf.cli` through an interface, `arf.schemas.harness.HarnessAdapter`. Short tasks
+   without tools need no container: they run in Claude Code with tools off, in place of the direct API
+   call the SD names, so they are routed to `claude_code` with no allowed tools.
 5. **The shared package is `arf.schemas`.** "Contract" already means the Research Contract, so the
    package that holds the shapes both planes agree on is not called `contracts`.
 6. **`worker-kit/` sits at the root, outside every package.** It holds what a worker session is set up
-   with (section 6). No `arf` code imports it.
+   with (section 6). No `arf` code imports it; a link ships it inside `arf-workers` as data.
 7. **Python modules use snake_case names.** Package directories, skill folders, docs and config files use
    kebab-case.
 8. **`plans/` is not committed.** Plans are local working files; durable decisions belong in `docs/`.
@@ -63,6 +65,7 @@ stark/
 │   │   └── src/arf/schemas/
 │   │       ├── base.py             exists     base model and shared field types
 │   │       ├── references.py, levels.py, cost.py   exists   shapes every schema may use
+│   │       ├── harness.py          exists     the interface every harness adapter fits
 │   │       └── tasks/              exists     task and result schemas
 │   │           ├── task.py, result.py         fields every task and every result share
 │   │           ├── task_types/     one module per task type
@@ -83,7 +86,12 @@ stark/
 │   │       └── gates/              G0, G1, G2 files and the user's decisions
 │   ├── arf-workers/                exists     execution plane, worker side (SD §5.1, §5.2)
 │   │   └── src/arf/workers/
-│   │       ├── harness/            adapter interface; claude_code, pi, direct_api
+│   │       ├── harness/            exists     adapters; so far the one for short tasks without tools
+│   │       │   ├── no_tool_adapter.py      refuses or answers a task, checks the result
+│   │       │   ├── claude_session.py       one Claude Code session: command, environment, timeout, events
+│   │       │   ├── prompt.py, input_files.py, kit.py   what a session reads
+│   │       │   └── …                      later: claude_code in a container, pi
+│   │       ├── worker_kit              exists     link to `worker-kit/`; ships it in the package
 │   │       ├── sandbox/            role to mounts, network and GPU policy (SD §7.1)
 │   │       ├── tasks/              per task type: build the context, pack the result
 │   │       ├── literature/         Semantic Scholar, OpenAlex, arXiv clients
@@ -205,8 +213,12 @@ It is for ARF's workers, not for the agents developing this repo; those read `AG
   import nothing from it.
 - **Skills say how, not what.** The result shape is defined in `arf.schemas`; a skill refers to it.
 
-The kit sits at the root while it is built. An installed `arf` needs it at run time, so the work that
-builds the first adapter also ships `worker-kit/` inside the `arf-workers` package.
+The kit sits at the root while it is built. An installed `arf` needs it at run time, so the link
+`arf/workers/worker_kit` puts its files inside the `arf-workers` package.
+
+A short task without tools gets a smaller setup: the adapter puts the skill in the system prompt and the
+task's input files in the user message, and starts Claude Code in an empty folder with tools, MCP servers
+and customizations off. It is the only session that does not run in a container.
 
 ## 7. Where each PRD requirement lands
 
@@ -250,6 +262,8 @@ Each answer lands inside an existing or reserved location; none is expected to m
 needs code in two planes at once, or needs the control plane to call an LLM, revisit the plane split first.
 
 - How the scheduler starts and watches a worker container.
+- How a controller that is killed stops its running sessions: one started without a container outlives it,
+  until it finishes or spends its budget.
 - Whether a worker waits for a long training job, or ends at submission and a new task picks up the score.
 - How a worker reaches the job runner, given SD §7.1 lets worker containers reach only package
   registries. An in-container client would become a small package of its own.

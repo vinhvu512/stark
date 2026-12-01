@@ -59,10 +59,14 @@ version = "0.1.0"
 source = { editable = "packages/arf-workers" }
 dependencies = [
     { name = "arf-schemas" },
+    { name = "pydantic" },
 ]
 
 [package.metadata]
-requires-dist = [{ name = "arf-schemas", editable = "packages/arf-schemas" }]
+requires-dist = [
+    { name = "arf-schemas", editable = "packages/arf-schemas" },
+    { name = "pydantic", specifier = ">=2.14.4" },
+]
 
 [[package]]
 name = "arf-workspace"

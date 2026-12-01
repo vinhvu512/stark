@@ -4,8 +4,9 @@ Everything an ARF worker session starts with: skills, base rules, settings, hook
 the workers' equivalent of this repo's own `.claude/` folder, which is for the people developing ARF and
 is not committed.
 
-Nothing in the `arf` packages imports this folder. The harness adapter in `arf.workers.harness` reads it
-when it sets up a worker's container.
+No `arf` module is in this folder; it ships inside the `arf-workers` package as data. The harness adapter
+in `arf.workers.harness` reads it when it sets up a worker's container, or a session without tools, which
+has no container.
 
 ## Layout
 
@@ -27,7 +28,7 @@ Only `skills/` exists so far. Create the other folders when the first file goes 
 
 - **One skill folder per task type**, named in kebab-case after the task types in the Resource Router
   table (system design §4.4): for example `idea-generation`, `kill-review`, `paper-writing`.
-- **Skills are shared by every harness.** Claude Code, Pi and direct API calls all read the same
+- **Skills are shared by every harness.** Claude Code, with tools or without, and Pi all read the same
   `SKILL.md`; the adapter delivers it in its harness's form. Moving a task to another harness moves no
   instructions.
 - **Rules, settings, hooks and subagents live under the harness that has them.**

@@ -26,7 +26,7 @@ the models in `packages/arf-schemas/src/arf/schemas/tasks/`; this page says what
 | `files` | Files to write to the campaign repo: `repo_path`, `workspace_path`, `sha256` |
 | `measurements` | Scores of runs: run, metric, score, seed, fidelity level, evaluator hash. Only from search steps, tuning and audits |
 | `evidence` | Runs, files, figures, tables and citations that back the result |
-| `cost` | Tokens, money and GPU-hours really spent |
+| `cost` | Tokens, money and GPU-hours really spent. `usd` is -1 when a failed task never reported it (its session was killed or crashed); never add that to a total |
 | `actual_model` | The harness and model that really answered. Required on success unless the task uses no LLM. It may differ from the routing, to expose fallbacks |
 | `output` | What this task type returns (below). Required on success, null on failure |
 
