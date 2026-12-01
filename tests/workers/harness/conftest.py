@@ -1,0 +1,22 @@
+from pathlib import Path
+
+import pytest
+
+
+@pytest.fixture
+def campaign_repo(tmp_path: Path) -> Path:
+    repo = tmp_path / "repo"
+    (repo / "archive").mkdir(parents=True)
+    (repo / "archive" / "idea-01.json").write_text('{"delta": "learned budget"}')
+    (repo / "archive" / "idea-02.json").write_text('{"delta": "token pruning"}')
+    (repo / "archive" / "secret.json").write_text("not-for-this-task")
+    return repo
+
+
+@pytest.fixture
+def skills_folder(tmp_path: Path) -> Path:
+    folder = tmp_path / "skills"
+    for name in ("tournament", "kill-review", "refutation-scan"):
+        (folder / name).mkdir(parents=True)
+        (folder / name / "SKILL.md").write_text(f"skill text of {name}")
+    return folder

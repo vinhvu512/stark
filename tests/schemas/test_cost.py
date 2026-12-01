@@ -1,7 +1,7 @@
 import pytest
 from pydantic import ValidationError
 
-from arf.schemas.cost import Cost, ResourceEstimate, RungEstimate
+from arf.schemas.cost import UNKNOWN_USD, Cost, ResourceEstimate, RungEstimate
 from arf.schemas.levels import FidelityLevel
 
 PROBE = RungEstimate(
@@ -24,9 +24,15 @@ def test_estimate_needs_at_least_one_level() -> None:
         ResourceEstimate(rungs=())
 
 
-def test_cost_rejects_negative_spend() -> None:
+@pytest.mark.parametrize("usd", [-0.5, -1.5, -2.0])
+def test_cost_rejects_negative_spend(usd: float) -> None:
     with pytest.raises(ValidationError, match="usd"):
-        Cost(input_tokens=0, output_tokens=0, usd=-1.0, gpu_hours=0.0)
+        Cost(input_tokens=0, output_tokens=0, usd=usd, gpu_hours=0.0)
+
+
+def test_cost_may_be_unknown() -> None:
+    cost = Cost(input_tokens=0, output_tokens=0, usd=UNKNOWN_USD, gpu_hours=0.0)
+    assert cost.usd == -1
 
 
 def test_cost_rejects_nan() -> None:

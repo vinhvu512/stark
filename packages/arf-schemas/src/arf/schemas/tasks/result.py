@@ -17,7 +17,7 @@ from arf.schemas.base import (
     Sha256,
     assert_unique,
 )
-from arf.schemas.cost import Cost
+from arf.schemas.cost import UNKNOWN_USD, Cost
 from arf.schemas.levels import FidelityLevel
 from arf.schemas.references import EvidenceRef, RepoPath
 from arf.schemas.tasks.task import Harness
@@ -78,6 +78,12 @@ class ResultEnvelope[OutputT: SchemaModel](SchemaModel):
             raise ValueError("output: required on success, not allowed on failure")
         if is_success != (self.failure_reason is None):
             raise ValueError("failure_reason: required on failure, not allowed on success")
+        return self
+
+    @model_validator(mode="after")
+    def assert_success_knows_its_cost(self) -> Self:
+        if self.status is ResultStatus.SUCCESS and self.cost.usd == UNKNOWN_USD:
+            raise ValueError("cost.usd: may be unknown only on failure")
         return self
 
     @model_validator(mode="after")

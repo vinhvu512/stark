@@ -48,6 +48,14 @@ def test_status_must_match_content(
         check_result("kill_review", edits)
 
 
+def test_only_a_failure_may_have_an_unknown_cost(check_result: Callable[..., TaskResult]) -> None:
+    unknown_cost = {"cost.usd": -1.0}
+    failure = {"status": "timeout", "output": None, "failure_reason": "broke"}
+    assert check_result("kill_review", {**unknown_cost, **failure}).cost.usd == -1
+    with pytest.raises(SchemaViolation, match="cost.usd: may be unknown"):
+        check_result("kill_review", unknown_cost)
+
+
 @pytest.mark.parametrize("task_type", TaskType)
 @pytest.mark.parametrize("status", ["error", "schema_mismatch", "timeout"])
 def test_failure_with_a_reason_and_no_output_is_accepted(

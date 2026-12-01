@@ -16,7 +16,7 @@
     "allowed_tools": []
   },
   "routing": {
-    "harness": "direct_api",
+    "harness": "claude_code",
     "model_tier": "mid",
     "effort": "medium"
   },

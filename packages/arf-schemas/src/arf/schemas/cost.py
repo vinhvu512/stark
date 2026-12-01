@@ -13,13 +13,20 @@ from arf.schemas.base import (
 )
 from arf.schemas.levels import FidelityLevel
 
+# A number no session can spend: the session was killed before it reported its cost.
+UNKNOWN_USD = -1.0
+UnknownUsd = Annotated[float, Field(ge=UNKNOWN_USD, le=UNKNOWN_USD)]
+
 
 class Cost(SchemaModel):
-    """What one task spent."""
+    """What one task spent; `usd` is `UNKNOWN_USD` when a failed task never reported it.
+
+    Never add an unknown `usd` to a total.
+    """
 
     input_tokens: NonNegativeCount
     output_tokens: NonNegativeCount
-    usd: NonNegativeNumber
+    usd: NonNegativeNumber | UnknownUsd
     gpu_hours: NonNegativeNumber
 
 

@@ -112,7 +112,7 @@
     },
     "Cost": {
       "additionalProperties": false,
-      "description": "What one task spent.",
+      "description": "What one task spent; `usd` is `UNKNOWN_USD` when a failed task never reported it.\n\nNever add an unknown `usd` to a total.",
       "properties": {
         "gpu_hours": {
           "maximum": 1000000000000.0,
@@ -133,10 +133,19 @@
           "type": "integer"
         },
         "usd": {
-          "maximum": 1000000000000.0,
-          "minimum": 0,
-          "title": "Usd",
-          "type": "number"
+          "anyOf": [
+            {
+              "maximum": 1000000000000.0,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "maximum": -1.0,
+              "minimum": -1.0,
+              "type": "number"
+            }
+          ],
+          "title": "Usd"
         }
       },
       "required": [
