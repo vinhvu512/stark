@@ -12,7 +12,7 @@ the models in `packages/arf-schemas/src/arf/schemas/tasks/`; this page says what
 | `campaign_id`, `direction_id`, `fidelity_level` | Where it belongs. The last two are null when they don't apply |
 | `role` | Who runs it; the sandbox grants permissions per role. Each task type has exactly one |
 | `input_files` | The only campaign repo files the worker may read; includes every file `input` names. For a holdout review, exactly the paper and the rubric. An audit also reads everything at its `frozen_commit` |
-| `limits` | Wall time, money, turns, tokens and allowed tools. An empty tool list means no tools |
+| `limits` | Wall time, money, turns, tokens and allowed tools. `max_tokens` leaves out input read from a cache. An empty tool list means no tools |
 | `routing` | Harness, model tier and effort, filled by the Resource Router. With harness `none`, the other two are null; only tuning and scripted audits may use it |
 | `input` | What this task type needs (below) |
 
@@ -26,7 +26,7 @@ the models in `packages/arf-schemas/src/arf/schemas/tasks/`; this page says what
 | `files` | Files to write to the campaign repo: `repo_path`, `workspace_path`, `sha256` |
 | `measurements` | Scores of runs: run, metric, score, seed, fidelity level, evaluator hash. Only from search steps, tuning and audits |
 | `evidence` | Runs, files, figures, tables and citations that back the result |
-| `cost` | Tokens, money and GPU-hours really spent. `usd` is -1 when a failed task never reported it (its session was killed or crashed); never add that to a total |
+| `cost` | Tokens, money and GPU-hours really spent. `input_tokens` leaves out `cached_input_tokens`, which were read from a cache and cost far less. `usd` is at list price, so on a subscription it is not a bill. `usd` is -1 when a failed task never reported it (its session was killed or crashed): never add that to a total, and take the token counts beside it as a minimum |
 | `actual_model` | The harness and model that really answered. Required on success unless the task uses no LLM. It may differ from the routing, to expose fallbacks |
 | `output` | What this task type returns (below). Required on success, null on failure |
 

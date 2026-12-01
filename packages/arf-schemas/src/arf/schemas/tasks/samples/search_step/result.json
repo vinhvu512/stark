@@ -53,6 +53,7 @@
   ],
   "cost": {
     "input_tokens": 90000,
+    "cached_input_tokens": 0,
     "output_tokens": 18000,
     "usd": 1.1,
     "gpu_hours": 1.2

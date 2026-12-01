@@ -17,6 +17,7 @@
   "evidence": [],
   "cost": {
     "input_tokens": 60000,
+    "cached_input_tokens": 0,
     "output_tokens": 7000,
     "usd": 0.4,
     "gpu_hours": 1.1

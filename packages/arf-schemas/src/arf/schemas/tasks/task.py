@@ -81,7 +81,10 @@ class Effort(StrEnum):
 
 
 class Limits(SchemaModel):
-    """What a task may use; a missing turn or token limit means no limit of that kind."""
+    """What a task may use; a missing turn or token limit means no limit of that kind.
+
+    `max_tokens` counts input and output tokens, without input read from a cache.
+    """
 
     max_wall_seconds: PositiveCount
     max_cost_usd: PositiveNumber

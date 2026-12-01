@@ -97,7 +97,13 @@ def assert_supported(task: Task) -> None:
 
 
 def _to_unstarted_result(task: Task, reason: str) -> TaskResult:
-    cost = {"input_tokens": 0, "output_tokens": 0, "usd": 0.0, "gpu_hours": 0.0}
+    cost = {
+        "input_tokens": 0,
+        "cached_input_tokens": 0,
+        "output_tokens": 0,
+        "usd": 0.0,
+        "gpu_hours": 0.0,
+    }
     return _to_failed_result(
         task, status=ResultStatus.ERROR, reason=reason, cost=cost, actual_model=None
     )
@@ -152,7 +158,7 @@ def _find_spend_failure(
         return ResultStatus.ERROR, "the session reported no cost"
     if final.total_cost_usd > limits.max_cost_usd:
         return ResultStatus.ERROR, f"spent {final.total_cost_usd} of {limits.max_cost_usd} usd"
-    spent_tokens = report.input_tokens + report.output_tokens
+    spent_tokens = report.tokens.new_input + report.tokens.output
     if limits.max_tokens is not None and spent_tokens > limits.max_tokens:
         return ResultStatus.ERROR, f"used {spent_tokens} of {limits.max_tokens} tokens"
     return None
@@ -166,8 +172,9 @@ def _to_cost(report: SessionReport) -> dict[str, float]:
     """A session that ended without a final event never said what it cost."""
     usd = report.final.total_cost_usd if report.final is not None else None
     return {
-        "input_tokens": min(report.input_tokens, MAX_COUNT),
-        "output_tokens": min(report.output_tokens, MAX_COUNT),
+        "input_tokens": min(report.tokens.new_input, MAX_COUNT),
+        "cached_input_tokens": min(report.tokens.cached_input, MAX_COUNT),
+        "output_tokens": min(report.tokens.output, MAX_COUNT),
         "usd": UNKNOWN_USD if usd is None else usd,
         "gpu_hours": 0.0,
     }

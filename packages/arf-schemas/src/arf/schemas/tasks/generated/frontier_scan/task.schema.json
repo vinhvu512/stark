@@ -64,7 +64,7 @@
     },
     "Limits": {
       "additionalProperties": false,
-      "description": "What a task may use; a missing turn or token limit means no limit of that kind.",
+      "description": "What a task may use; a missing turn or token limit means no limit of that kind.\n\n`max_tokens` counts input and output tokens, without input read from a cache.",
       "properties": {
         "allowed_tools": {
           "items": {

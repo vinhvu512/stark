@@ -48,7 +48,8 @@ def test_answer_becomes_a_checked_result(answer: Callable[..., TaskResult]) -> N
     assert answered["status"] == "success"
     assert answered["output"] == {"winner_id": "idea-01", "rationale": "Cheaper to refute."}
     assert answered["cost"] == {
-        "input_tokens": 1202,
+        "input_tokens": 1002,
+        "cached_input_tokens": 200,
         "output_tokens": 50,
         "usd": 0.01,
         "gpu_hours": 0.0,
@@ -149,7 +150,8 @@ def test_timeout_is_reported_with_an_unknown_cost(
     assert time.monotonic() - started_at < 10
     assert timed_out.status == "timeout"
     assert timed_out.cost.usd == UNKNOWN_USD
-    assert (timed_out.cost.input_tokens, timed_out.cost.output_tokens) == (112, 5)
+    assert (timed_out.cost.input_tokens, timed_out.cost.output_tokens) == (102, 5)
+    assert timed_out.cost.cached_input_tokens == 10
 
 
 def test_timeout_kills_what_the_session_started(
@@ -242,7 +244,7 @@ def test_exactly_the_budget_is_accepted(
 
 
 @pytest.mark.parametrize(
-    ("max_tokens", "status"), [(1251, "error"), (1252, "success"), (None, "success")]
+    ("max_tokens", "status"), [(1051, "error"), (1052, "success"), (None, "success")]
 )
 def test_tokens_stay_within_the_limit(
     answer: Callable[..., TaskResult], max_tokens: int | None, status: str
@@ -253,11 +255,16 @@ def test_tokens_stay_within_the_limit(
 def test_token_counts_stay_within_the_schema(
     answer: Callable[..., TaskResult], fake_claude: FakeClaude
 ) -> None:
-    usage = {"inputTokens": MAX_COUNT, "outputTokens": MAX_COUNT}
+    usage = {
+        "inputTokens": MAX_COUNT,
+        "cacheReadInputTokens": MAX_COUNT,
+        "outputTokens": MAX_COUNT,
+    }
     final = build_final_event(modelUsage={"a": usage, "b": usage})
     fake_claude.save(build_assistant_event(), final)
     cost = answer(limits={"max_tokens": None}).cost
     assert (cost.input_tokens, cost.output_tokens) == (MAX_COUNT, MAX_COUNT)
+    assert cost.cached_input_tokens == MAX_COUNT
 
 
 def test_crash_is_reported_with_an_unknown_cost(
@@ -354,7 +361,7 @@ def test_process_that_left_the_group_does_not_hold_up_the_result(
     timed_out = answer(limits={"max_wall_seconds": 3})
     assert time.monotonic() - started_at < 12
     assert timed_out.status == "timeout"
-    assert timed_out.cost.input_tokens == 112
+    assert timed_out.cost.input_tokens == 102
 
 
 def test_empty_error_text_still_gives_a_reason(

@@ -19,12 +19,14 @@ UnknownUsd = Annotated[float, Field(ge=UNKNOWN_USD, le=UNKNOWN_USD)]
 
 
 class Cost(SchemaModel):
-    """What one task spent; `usd` is `UNKNOWN_USD` when a failed task never reported it.
+    """What one task spent; `input_tokens` leaves out what was read from a cache.
 
-    Never add an unknown `usd` to a total.
+    `usd` is at list price, whatever the account pays. It is `UNKNOWN_USD` when a failed task never
+    reported it: never add that to a total, and take the token counts beside it as a minimum.
     """
 
     input_tokens: NonNegativeCount
+    cached_input_tokens: NonNegativeCount
     output_tokens: NonNegativeCount
     usd: NonNegativeNumber | UnknownUsd
     gpu_hours: NonNegativeNumber
