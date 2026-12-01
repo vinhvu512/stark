@@ -145,6 +145,7 @@
       "description": "`revision_round` is 0 for the first draft.",
       "properties": {
         "claim_list_path": {
+          "maxLength": 1024,
           "pattern": "^(?!(?:[\\s\\S]*/)?(?:\\.{0,2}|\\.[gG][iI][tT])(?:/|$))[^\\\\\\x00-\\x1f\\x7f-\\x9f]+(?![\\s\\S])",
           "title": "Claim List Path",
           "type": "string"
@@ -211,6 +212,7 @@
     },
     "input_files": {
       "items": {
+        "maxLength": 1024,
         "pattern": "^(?!(?:[\\s\\S]*/)?(?:\\.{0,2}|\\.[gG][iI][tT])(?:/|$))[^\\\\\\x00-\\x1f\\x7f-\\x9f]+(?![\\s\\S])",
         "type": "string"
       },

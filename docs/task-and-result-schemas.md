@@ -75,8 +75,8 @@ task_result = to_result(result_json, task=task)  # raises SchemaViolation; see .
 Use the model `to_result` returns and never re-read the raw JSON: when a key repeats, the last one wins.
 
 Without `arf`, any JSON Schema validator can check a payload against the generated file. That catches
-missing and unknown fields, wrong types, unsafe paths, the wrong `role` and scores from a role that runs
-nothing. **`to_result` rejects more**:
+missing and unknown fields, wrong types, unsafe paths or ones over 1,024 characters, the wrong `role` and
+scores from a role that runs nothing. **`to_result` rejects more**:
 
 - A success has an `output` and no `failure_reason`; a failure is the other way round.
 - The ids and task type equal the task's. `actual_model` is present exactly when the task needs a model

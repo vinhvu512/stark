@@ -35,7 +35,11 @@ GitCommit = Annotated[str, StringConstraints(pattern=re.compile(r"^[0-9a-f]{40}(
 SAFE_PATH_PATTERN = re.compile(
     r"^(?!(?:[\s\S]*/)?(?:\.{0,2}|\.[gG][iI][tT])(?:/|$))[^\\\x00-\x1f\x7f-\x9f]+(?![\s\S])"
 )
-RelativePath = Annotated[str, StringConstraints(pattern=SAFE_PATH_PATTERN)]
+# Normalizing a path costs quadratic time in its combining marks.
+MAX_PATH_LENGTH = 1024
+RelativePath = Annotated[
+    str, StringConstraints(max_length=MAX_PATH_LENGTH, pattern=SAFE_PATH_PATTERN)
+]
 
 
 ISO_DATE_PATTERN = r"^\d{4}-\d{2}-\d{2}(?![\s\S])"

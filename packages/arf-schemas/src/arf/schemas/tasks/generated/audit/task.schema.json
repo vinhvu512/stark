@@ -217,6 +217,7 @@
     },
     "input_files": {
       "items": {
+        "maxLength": 1024,
         "pattern": "^(?!(?:[\\s\\S]*/)?(?:\\.{0,2}|\\.[gG][iI][tT])(?:/|$))[^\\\\\\x00-\\x1f\\x7f-\\x9f]+(?![\\s\\S])",
         "type": "string"
       },

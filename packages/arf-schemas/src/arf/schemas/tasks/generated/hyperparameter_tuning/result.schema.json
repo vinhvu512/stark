@@ -136,6 +136,7 @@
           "title": "Note"
         },
         "path": {
+          "maxLength": 1024,
           "pattern": "^(?!(?:[\\s\\S]*/)?(?:\\.{0,2}|\\.[gG][iI][tT])(?:/|$))[^\\\\\\x00-\\x1f\\x7f-\\x9f]+(?![\\s\\S])",
           "title": "Path",
           "type": "string"
@@ -304,6 +305,7 @@
       "description": "A file the worker wants written to the campaign repo.",
       "properties": {
         "repo_path": {
+          "maxLength": 1024,
           "pattern": "^(?!(?:[\\s\\S]*/)?(?:\\.{0,2}|\\.[gG][iI][tT])(?:/|$))[^\\\\\\x00-\\x1f\\x7f-\\x9f]+(?![\\s\\S])",
           "title": "Repo Path",
           "type": "string"
@@ -314,6 +316,7 @@
           "type": "string"
         },
         "workspace_path": {
+          "maxLength": 1024,
           "pattern": "^(?!(?:[\\s\\S]*/)?(?:\\.{0,2}|\\.[gG][iI][tT])(?:/|$))[^\\\\\\x00-\\x1f\\x7f-\\x9f]+(?![\\s\\S])",
           "title": "Workspace Path",
           "type": "string"

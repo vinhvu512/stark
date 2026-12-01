@@ -47,11 +47,13 @@
           "type": "array"
         },
         "paper_path": {
+          "maxLength": 1024,
           "pattern": "^(?!(?:[\\s\\S]*/)?(?:\\.{0,2}|\\.[gG][iI][tT])(?:/|$))[^\\\\\\x00-\\x1f\\x7f-\\x9f]+(?![\\s\\S])",
           "title": "Paper Path",
           "type": "string"
         },
         "rubric_path": {
+          "maxLength": 1024,
           "pattern": "^(?!(?:[\\s\\S]*/)?(?:\\.{0,2}|\\.[gG][iI][tT])(?:/|$))[^\\\\\\x00-\\x1f\\x7f-\\x9f]+(?![\\s\\S])",
           "title": "Rubric Path",
           "type": "string"
@@ -217,6 +219,7 @@
     },
     "input_files": {
       "items": {
+        "maxLength": 1024,
         "pattern": "^(?!(?:[\\s\\S]*/)?(?:\\.{0,2}|\\.[gG][iI][tT])(?:/|$))[^\\\\\\x00-\\x1f\\x7f-\\x9f]+(?![\\s\\S])",
         "type": "string"
       },

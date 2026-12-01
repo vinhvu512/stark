@@ -128,6 +128,17 @@ def test_a_result_with_many_files_is_checked_quickly(
     assert time.perf_counter() - started_at < 5
 
 
+def test_a_long_path_of_combining_marks_is_rejected_quickly(
+    check_result: Callable[..., TaskResult],
+) -> None:
+    path = "a" + "\u0301\u0323" * 100_000
+    proposed_file = {"repo_path": path, "workspace_path": "a", "sha256": "0" * 64}
+    started_at = time.perf_counter()
+    with pytest.raises(SchemaViolation, match="repo_path"):
+        check_result("kill_review", {"files": [proposed_file]})
+    assert time.perf_counter() - started_at < 2
+
+
 def test_one_run_cannot_have_two_scores_for_a_metric(
     check_result: Callable[..., TaskResult],
 ) -> None:

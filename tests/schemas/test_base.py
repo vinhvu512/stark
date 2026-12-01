@@ -2,6 +2,7 @@ import pytest
 from pydantic import TypeAdapter, ValidationError
 
 from arf.schemas.base import (
+    MAX_PATH_LENGTH,
     SAFE_PATH_PATTERN,
     Identifier,
     IsoDate,
@@ -60,6 +61,13 @@ def test_relative_path_rejects_paths_that_escape_or_are_ambiguous(path: str) -> 
 def test_relative_path_rejects_git_internals(path: str) -> None:
     with pytest.raises(ValidationError):
         PATH_ADAPTER.validate_python(path)
+
+
+def test_path_length_is_bounded() -> None:
+    longest_path = "a" * MAX_PATH_LENGTH
+    assert PATH_ADAPTER.validate_python(longest_path) == longest_path
+    with pytest.raises(ValidationError, match="at most 1024"):
+        PATH_ADAPTER.validate_python(longest_path + "a")
 
 
 def test_path_pattern_reads_the_same_in_javascript() -> None:
