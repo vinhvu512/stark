@@ -65,6 +65,7 @@
     "version_id": "v001",
     "parent_version_id": null,
     "code_path": "directions/dir-01/versions/v001",
-    "change_summary": "First draft: one learned budget per layer."
+    "change_summary": "First draft: one learned budget per layer.",
+    "crash_reason": null
   }
 }

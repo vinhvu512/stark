@@ -5,6 +5,7 @@ from typing import Any
 import pytest
 
 from arf.schemas.tasks.catalog import TaskResult
+from arf.schemas.tasks.task import TaskType
 from arf.schemas.tasks.validation import SchemaViolation
 
 
@@ -110,6 +111,33 @@ def test_one_run_cannot_have_two_scores_for_a_metric(
 ) -> None:
     with pytest.raises(SchemaViolation, match="measurements"):
         check_result("search_step", {"measurements.1.run_id": "run-001"})
+
+
+@pytest.mark.parametrize("edits", [{"seed": 7}, {"fidelity_level": "full"}])
+def test_one_run_cannot_have_two_seeds_or_levels(
+    check_result: Callable[..., TaskResult], edits: dict[str, Any]
+) -> None:
+    (field, conflicting), *_ = edits.items()
+    with pytest.raises(SchemaViolation, match="two seeds or fidelity levels"):
+        check_result("search_step", {f"measurements.2.{field}": conflicting})
+
+
+@pytest.mark.parametrize(
+    "task_type",
+    sorted(set(TaskType) - {"search_step", "hyperparameter_tuning", "audit"}),
+)
+def test_a_role_that_runs_nothing_cannot_report_scores(
+    check_result: Callable[..., TaskResult], task_type: str
+) -> None:
+    measurement = {
+        "run_id": "run-001",
+        "metric": "accuracy",
+        "score": 0.9,
+        "fidelity_level": "probe",
+        "evaluator_hash": "0" * 64,
+    }
+    with pytest.raises(SchemaViolation, match="measurements"):
+        check_result(task_type, {"measurements": [measurement]})
 
 
 def test_no_llm_is_not_a_model_that_answered(check_result: Callable[..., TaskResult]) -> None:

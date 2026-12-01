@@ -7,7 +7,7 @@ from pydantic import model_validator
 
 from arf.schemas.base import Identifier, NonEmptyText, SchemaModel
 from arf.schemas.references import PaperRef
-from arf.schemas.tasks.result import ResultEnvelope
+from arf.schemas.tasks.result import UnscoredResultEnvelope
 from arf.schemas.tasks.task import Role, TaskEnvelope, TaskType
 
 
@@ -46,5 +46,5 @@ class RefutationScanTask(TaskEnvelope[RefutationScanInput]):
     role: Literal[Role.RED_TEAM]
 
 
-class RefutationScanResult(ResultEnvelope[RefutationScanOutput]):
+class RefutationScanResult(UnscoredResultEnvelope[RefutationScanOutput]):
     task_type: Literal[TaskType.REFUTATION_SCAN]

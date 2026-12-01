@@ -6,7 +6,7 @@ from pydantic import model_validator
 
 from arf.schemas.base import IsoDate, NonEmptyText, PositiveCount, SchemaModel
 from arf.schemas.references import PaperRef, RepoPath
-from arf.schemas.tasks.result import ResultEnvelope, assert_files_proposed
+from arf.schemas.tasks.result import UnscoredResultEnvelope, assert_files_proposed
 from arf.schemas.tasks.task import Role, TaskEnvelope, TaskType
 
 
@@ -27,7 +27,7 @@ class FrontierScanTask(TaskEnvelope[FrontierScanInput]):
     role: Literal[Role.FRONTIER_SCANNER]
 
 
-class FrontierScanResult(ResultEnvelope[FrontierScanOutput]):
+class FrontierScanResult(UnscoredResultEnvelope[FrontierScanOutput]):
     task_type: Literal[TaskType.FRONTIER_SCAN]
 
     @model_validator(mode="after")

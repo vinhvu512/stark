@@ -1,5 +1,6 @@
 """Hyperparameter tuning with a classic optimizer; no LLM."""
 
+from collections.abc import Iterable
 from enum import StrEnum
 from typing import Annotated, Literal, Self
 
@@ -12,7 +13,7 @@ from arf.schemas.base import (
     SchemaModel,
     assert_unique,
 )
-from arf.schemas.tasks.result import ResultEnvelope
+from arf.schemas.tasks.result import Measurement, ResultEnvelope
 from arf.schemas.tasks.task import Harness, LadderTaskEnvelope, Role, TaskType
 
 type ParamValue = bool | int | float | str
@@ -23,6 +24,13 @@ class TuningOptimizer(StrEnum):
 
     OPTUNA = "optuna"
     CMA_ES = "cma_es"
+
+
+class MetricGoal(StrEnum):
+    """Whether a higher or a lower score is better."""
+
+    MAXIMIZE = "maximize"
+    MINIMIZE = "minimize"
 
 
 class NumericRange[BoundT: (int, float)](SchemaModel):
@@ -55,13 +63,19 @@ class ChoiceRange(SchemaModel):
     name: NonEmptyText
     choices: Annotated[tuple[ParamValue, ...], Field(min_length=1)]
 
+    @model_validator(mode="after")
+    def assert_choices_unique(self) -> Self:
+        # `repr` keeps 1, 1.0 and True apart; they compare equal.
+        assert_unique((repr(choice) for choice in self.choices), field_name="choices")
+        return self
+
 
 ParamRange = Annotated[FloatRange | IntRange | ChoiceRange, Field(discriminator="kind")]
 
 
 class ParamSetting(SchemaModel):
     name: NonEmptyText
-    value: ParamValue
+    setting: ParamValue
 
 
 class HyperparameterTuningInput(SchemaModel):
@@ -69,11 +83,19 @@ class HyperparameterTuningInput(SchemaModel):
     search_space: Annotated[tuple[ParamRange, ...], Field(min_length=1)]
     trial_budget: PositiveCount
     metric: NonEmptyText
+    metric_goal: MetricGoal
     optimizer: TuningOptimizer
 
     @model_validator(mode="after")
     def assert_param_names_unique(self) -> Self:
         assert_unique((param.name for param in self.search_space), field_name="search_space")
+        return self
+
+    @model_validator(mode="after")
+    def assert_optimizer_handles_search_space(self) -> Self:
+        has_choice = any(isinstance(param, ChoiceRange) for param in self.search_space)
+        if self.optimizer is TuningOptimizer.CMA_ES and has_choice:
+            raise ValueError("search_space: cma_es cannot search a choice")
         return self
 
 
@@ -104,7 +126,9 @@ class HyperparameterTuningResult(ResultEnvelope[HyperparameterTuningOutput]):
 
 
 def find_hyperparameter_tuning_mismatches(
-    task_input: HyperparameterTuningInput, output: HyperparameterTuningOutput
+    task_input: HyperparameterTuningInput,
+    output: HyperparameterTuningOutput,
+    measurements: Iterable[Measurement],
 ) -> tuple[str, ...]:
     """Tuning covers its search space within the budget, so every direction is tuned equally."""
     mismatches: list[str] = []
@@ -113,4 +137,7 @@ def find_hyperparameter_tuning_mismatches(
     searched_names = {param.name for param in task_input.search_space}
     if {param.name for param in output.best_params} != searched_names:
         mismatches.append("output.best_params: differs from the search space's parameters")
+    scores = {measured.score for measured in measurements if measured.metric == task_input.metric}
+    if output.best_score not in scores:
+        mismatches.append(f"output.best_score: no run measured it for {task_input.metric!r}")
     return tuple(mismatches)

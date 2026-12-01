@@ -15,7 +15,7 @@ from arf.schemas.base import (
 from arf.schemas.cost import ResourceEstimate
 from arf.schemas.levels import TargetContributionLevel
 from arf.schemas.references import PaperRef
-from arf.schemas.tasks.result import ResultEnvelope
+from arf.schemas.tasks.result import UnscoredResultEnvelope
 from arf.schemas.tasks.task import Role, TaskEnvelope, TaskType
 
 
@@ -76,7 +76,7 @@ class IdeaGenerationTask(TaskEnvelope[IdeaGenerationInput]):
     role: Literal[Role.IDEA_GENERATOR]
 
 
-class IdeaGenerationResult(ResultEnvelope[IdeaGenerationOutput]):
+class IdeaGenerationResult(UnscoredResultEnvelope[IdeaGenerationOutput]):
     task_type: Literal[TaskType.IDEA_GENERATION]
 
 

@@ -107,6 +107,9 @@
           "title": "Metric",
           "type": "string"
         },
+        "metric_goal": {
+          "$ref": "#/$defs/MetricGoal"
+        },
         "optimizer": {
           "$ref": "#/$defs/TuningOptimizer"
         },
@@ -153,6 +156,7 @@
         "search_space",
         "trial_budget",
         "metric",
+        "metric_goal",
         "optimizer"
       ],
       "title": "HyperparameterTuningInput",
@@ -254,6 +258,15 @@
       ],
       "title": "Limits",
       "type": "object"
+    },
+    "MetricGoal": {
+      "description": "Whether a higher or a lower score is better.",
+      "enum": [
+        "maximize",
+        "minimize"
+      ],
+      "title": "MetricGoal",
+      "type": "string"
     },
     "ModelTier": {
       "description": "Model tiers of the Resource Router; `alt` is a second model family.",

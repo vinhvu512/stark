@@ -8,7 +8,7 @@ from pydantic import model_validator
 from arf.schemas.base import Identifier, NonEmptyText, SchemaModel
 from arf.schemas.cost import ResourceEstimate
 from arf.schemas.references import RepoPath
-from arf.schemas.tasks.result import ResultEnvelope
+from arf.schemas.tasks.result import UnscoredResultEnvelope
 from arf.schemas.tasks.task import Role, TaskEnvelope, TaskType, assert_paths_readable
 
 
@@ -45,7 +45,7 @@ class ResourceEstimationTask(TaskEnvelope[ResourceEstimationInput]):
         return self
 
 
-class ResourceEstimationResult(ResultEnvelope[ResourceEstimationOutput]):
+class ResourceEstimationResult(UnscoredResultEnvelope[ResourceEstimationOutput]):
     task_type: Literal[TaskType.RESOURCE_ESTIMATION]
 
 

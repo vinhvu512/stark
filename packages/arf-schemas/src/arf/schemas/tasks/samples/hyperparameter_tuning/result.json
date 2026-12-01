@@ -26,15 +26,15 @@
     "best_params": [
       {
         "name": "learning_rate",
-        "value": 0.0004
+        "setting": 0.0004
       },
       {
         "name": "initial_budget",
-        "value": 24
+        "setting": 24
       },
       {
         "name": "optimizer",
-        "value": "adamw"
+        "setting": "adamw"
       }
     ],
     "best_score": 0.821,

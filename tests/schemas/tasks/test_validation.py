@@ -69,8 +69,8 @@ def test_task_survives_a_round_trip(check_task: Callable[..., Task]) -> None:
 def test_measurement_at_another_fidelity_level_is_rejected(
     check_result: Callable[..., TaskResult], task_type: str
 ) -> None:
-    with pytest.raises(SchemaViolation, match="fidelity_level"):
-        check_result(task_type, {"measurements.0.fidelity_level": "confirm"})
+    with pytest.raises(SchemaViolation, match="measurements.fidelity_level"):
+        check_result(task_type, {}, task_edits={"fidelity_level": "confirm"})
 
 
 def test_error_lines_escape_worker_text(check_task: Callable[..., Task]) -> None:

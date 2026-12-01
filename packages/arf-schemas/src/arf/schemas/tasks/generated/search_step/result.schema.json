@@ -304,7 +304,7 @@
     },
     "SearchStepOutput": {
       "additionalProperties": false,
-      "description": "`code_path` is a file, or the folder that holds the version.",
+      "description": "`code_path` is a file or the version's folder; `crash_reason` is null when its run finished.\n\nA crashed version is still a success of the task: a `fix` step can build on it.",
       "properties": {
         "change_summary": {
           "pattern": "\\S",
@@ -315,6 +315,18 @@
           "pattern": "^(?!(?:[\\s\\S]*/)?(?:\\.{0,2}|\\.[gG][iI][tT])(?:/|$))[^\\\\\\x00-\\x1f\\x7f-\\x9f]+(?![\\s\\S])",
           "title": "Code Path",
           "type": "string"
+        },
+        "crash_reason": {
+          "anyOf": [
+            {
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Crash Reason"
         },
         "parent_version_id": {
           "anyOf": [
@@ -338,7 +350,8 @@
       "required": [
         "version_id",
         "code_path",
-        "change_summary"
+        "change_summary",
+        "crash_reason"
       ],
       "title": "SearchStepOutput",
       "type": "object"

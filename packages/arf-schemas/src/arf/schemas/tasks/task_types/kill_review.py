@@ -5,7 +5,7 @@ from typing import Literal
 
 from arf.schemas.base import NonEmptyText, SchemaModel
 from arf.schemas.references import EvidenceList
-from arf.schemas.tasks.result import ResultEnvelope
+from arf.schemas.tasks.result import UnscoredResultEnvelope
 from arf.schemas.tasks.task import DirectionTaskEnvelope, Role, TaskType
 
 
@@ -40,5 +40,5 @@ class KillReviewTask(DirectionTaskEnvelope[KillReviewInput]):
     role: Literal[Role.KILL_REVIEWER]
 
 
-class KillReviewResult(ResultEnvelope[KillReviewOutput]):
+class KillReviewResult(UnscoredResultEnvelope[KillReviewOutput]):
     task_type: Literal[TaskType.KILL_REVIEW]

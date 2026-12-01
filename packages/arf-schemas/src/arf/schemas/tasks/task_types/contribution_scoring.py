@@ -7,7 +7,7 @@ from pydantic import Field
 from arf.schemas.base import Identifier, NonEmptyText, SchemaModel
 from arf.schemas.levels import ContributionLevel, TargetContributionLevel
 from arf.schemas.references import EvidenceList
-from arf.schemas.tasks.result import ResultEnvelope
+from arf.schemas.tasks.result import UnscoredResultEnvelope
 from arf.schemas.tasks.task import DirectionTaskEnvelope, Role, TaskType
 
 RunIds = Annotated[tuple[Identifier, ...], Field(min_length=1)]
@@ -36,5 +36,5 @@ class ContributionScoringTask(DirectionTaskEnvelope[ContributionScoringInput]):
     role: Literal[Role.CONTRIBUTION_SCORER]
 
 
-class ContributionScoringResult(ResultEnvelope[ContributionScoringOutput]):
+class ContributionScoringResult(UnscoredResultEnvelope[ContributionScoringOutput]):
     task_type: Literal[TaskType.CONTRIBUTION_SCORING]

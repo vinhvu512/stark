@@ -6,7 +6,7 @@ from pydantic import model_validator
 
 from arf.schemas.base import NonEmptyText, SchemaModel
 from arf.schemas.references import RepoPath
-from arf.schemas.tasks.result import ResultEnvelope
+from arf.schemas.tasks.result import UnscoredResultEnvelope
 from arf.schemas.tasks.review_scores import ReviewScores
 from arf.schemas.tasks.task import DirectionTaskEnvelope, Role, TaskType, assert_paths_readable
 
@@ -30,5 +30,5 @@ class HoldoutReviewTask(DirectionTaskEnvelope[HoldoutReviewInput]):
         return self
 
 
-class HoldoutReviewResult(ResultEnvelope[HoldoutReviewOutput]):
+class HoldoutReviewResult(UnscoredResultEnvelope[HoldoutReviewOutput]):
     task_type: Literal[TaskType.HOLDOUT_REVIEW]

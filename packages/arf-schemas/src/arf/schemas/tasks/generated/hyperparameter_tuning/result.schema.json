@@ -266,13 +266,13 @@
           "title": "Name",
           "type": "string"
         },
-        "value": {
+        "setting": {
           "$ref": "#/$defs/ParamValue"
         }
       },
       "required": [
         "name",
-        "value"
+        "setting"
       ],
       "title": "ParamSetting",
       "type": "object"

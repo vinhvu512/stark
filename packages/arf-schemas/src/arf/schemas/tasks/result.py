@@ -3,9 +3,9 @@
 from collections.abc import Iterable
 from enum import StrEnum
 from itertools import pairwise
-from typing import Literal, Self
+from typing import Annotated, Literal, Self
 
-from pydantic import model_validator
+from pydantic import Field, model_validator
 
 from arf.schemas.base import (
     Identifier,
@@ -97,7 +97,20 @@ class ResultEnvelope[OutputT: SchemaModel](SchemaModel):
             ),
             field_name="measurements",
         )
+        seeds_and_levels: dict[str, tuple[int | None, FidelityLevel]] = {}
+        for measured in self.measurements:
+            seed_and_level = (measured.seed, measured.fidelity_level)
+            if seeds_and_levels.setdefault(measured.run_id, seed_and_level) != seed_and_level:
+                raise ValueError(
+                    f"measurements: {measured.run_id!r} has two seeds or fidelity levels"
+                )
         return self
+
+
+class UnscoredResultEnvelope[OutputT: SchemaModel](ResultEnvelope[OutputT]):
+    """A result of a role that runs nothing, so it has no scores to report."""
+
+    measurements: Annotated[tuple[Measurement, ...], Field(max_length=0)]
 
 
 def assert_files_proposed(paths: Iterable[str], files: Iterable[ProposedFile]) -> None:

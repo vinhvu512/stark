@@ -6,7 +6,7 @@ from pydantic import model_validator
 
 from arf.schemas.base import Identifier, NonEmptyText, SchemaModel
 from arf.schemas.levels import TargetContributionLevel
-from arf.schemas.tasks.result import ResultEnvelope
+from arf.schemas.tasks.result import UnscoredResultEnvelope
 from arf.schemas.tasks.task import Role, TaskEnvelope, TaskType
 
 
@@ -33,7 +33,7 @@ class TournamentTask(TaskEnvelope[TournamentInput]):
     role: Literal[Role.TOURNAMENT_JUDGE]
 
 
-class TournamentResult(ResultEnvelope[TournamentOutput]):
+class TournamentResult(UnscoredResultEnvelope[TournamentOutput]):
     task_type: Literal[TaskType.TOURNAMENT]
 
 

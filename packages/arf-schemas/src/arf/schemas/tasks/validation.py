@@ -143,13 +143,14 @@ def _find_level_mismatches(task: Task, task_result: TaskResult) -> tuple[str, ..
 def _find_content_mismatches(task: Task, task_result: TaskResult) -> tuple[str, ...]:
     if task_result.output is None:
         return ()
+    measurements = task_result.measurements
     match task.input, task_result.output:
         case AuditInput() as task_input, AuditOutput() as output:
             return find_audit_mismatches(task_input, output)
         case FrontierScanInput() as task_input, FrontierScanOutput() as output:
             return find_frontier_scan_mismatches(task_input, output)
         case HyperparameterTuningInput() as task_input, HyperparameterTuningOutput() as output:
-            return find_hyperparameter_tuning_mismatches(task_input, output)
+            return find_hyperparameter_tuning_mismatches(task_input, output, measurements)
         case IdeaGenerationInput() as task_input, IdeaGenerationOutput() as output:
             return find_idea_generation_mismatches(task_input, output)
         case IntakeInput() as task_input, IntakeOutput() as output:
@@ -157,7 +158,7 @@ def _find_content_mismatches(task: Task, task_result: TaskResult) -> tuple[str, 
         case ResourceEstimationInput() as task_input, ResourceEstimationOutput() as output:
             return find_resource_estimation_mismatches(task_input, output)
         case SearchStepInput() as task_input, SearchStepOutput() as output:
-            return find_search_step_mismatches(task_input, output)
+            return find_search_step_mismatches(task_input, output, measurements)
         case TournamentInput() as task_input, TournamentOutput() as output:
             return find_tournament_mismatches(task_input, output)
         case (

@@ -455,6 +455,7 @@
       "items": {
         "$ref": "#/$defs/Measurement"
       },
+      "maxItems": 0,
       "title": "Measurements",
       "type": "array"
     },

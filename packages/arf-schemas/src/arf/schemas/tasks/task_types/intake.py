@@ -7,7 +7,7 @@ from pydantic import model_validator
 from arf.schemas.base import NonEmptyText, SchemaModel
 from arf.schemas.cost import ResourceEstimate
 from arf.schemas.references import RepoPath
-from arf.schemas.tasks.result import ResultEnvelope, assert_files_proposed
+from arf.schemas.tasks.result import UnscoredResultEnvelope, assert_files_proposed
 from arf.schemas.tasks.task import Role, TaskEnvelope, TaskType
 
 
@@ -35,7 +35,7 @@ class IntakeTask(TaskEnvelope[IntakeInput]):
     role: Literal[Role.INTAKE]
 
 
-class IntakeResult(ResultEnvelope[IntakeOutput]):
+class IntakeResult(UnscoredResultEnvelope[IntakeOutput]):
     task_type: Literal[TaskType.INTAKE]
 
     @model_validator(mode="after")

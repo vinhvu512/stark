@@ -12,7 +12,7 @@ from arf.schemas.base import (
     assert_unique,
 )
 from arf.schemas.references import EvidenceList, RepoPath
-from arf.schemas.tasks.result import ResultEnvelope, assert_files_proposed
+from arf.schemas.tasks.result import UnscoredResultEnvelope, assert_files_proposed
 from arf.schemas.tasks.task import DirectionTaskEnvelope, Role, TaskType, assert_paths_readable
 
 
@@ -57,7 +57,7 @@ class WritingTask(DirectionTaskEnvelope[WritingInput]):
         return self
 
 
-class WritingResult(ResultEnvelope[WritingOutput]):
+class WritingResult(UnscoredResultEnvelope[WritingOutput]):
     task_type: Literal[TaskType.WRITING]
 
     @model_validator(mode="after")

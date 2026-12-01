@@ -48,6 +48,7 @@
     ],
     "trial_budget": 20,
     "metric": "accuracy",
+    "metric_goal": "maximize",
     "optimizer": "optuna"
   }
 }
