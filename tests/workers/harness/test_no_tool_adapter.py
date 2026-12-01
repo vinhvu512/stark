@@ -108,6 +108,20 @@ def test_task_it_cannot_answer_fails_without_a_session(
     assert not fake_claude.record_path.exists()
 
 
+def test_second_model_family_cannot_be_configured(skills_folder: Path) -> None:
+    with pytest.raises(ValueError, match="another model family"):
+        NoToolAdapter(skills_folder=skills_folder, models_by_tier={ModelTier.ALT: "claude"})
+
+
+def test_unusable_model_name_is_a_failed_result(
+    skills_folder: Path, campaign_repo: Path, build_task: Callable[..., Task]
+) -> None:
+    adapter = NoToolAdapter(skills_folder=skills_folder, models_by_tier={ModelTier.MID: "a\0b"})
+    failed = adapter.answer_task(build_task(), campaign_repo=campaign_repo)
+    assert failed.status == "error"
+    assert failed.cost.usd == 0
+
+
 def test_missing_executable_is_a_failed_result(
     skills_folder: Path, campaign_repo: Path, build_task: Callable[..., Task]
 ) -> None:

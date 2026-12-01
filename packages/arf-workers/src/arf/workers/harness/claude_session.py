@@ -37,7 +37,11 @@ PASSED_VARIABLES = (
     "CLAUDE_CODE_OAUTH_TOKEN",
 )
 SECONDS_TO_CLOSE = 5
-FIXED_VARIABLES = {"CLAUDE_CODE_DISABLE_FILE_MENTIONS": "1"}
+# Words in a user message that make Claude Code act, even when a file is what holds them.
+FIXED_VARIABLES = {
+    "CLAUDE_CODE_DISABLE_FILE_MENTIONS": "1",
+    "CLAUDE_CODE_DISABLE_ULTRATHINK": "1",
+}
 # The model name of messages the CLI writes itself, such as an API error.
 SYNTHETIC_MODEL = "<synthetic>"
 
@@ -135,12 +139,12 @@ class SessionNotStarted(Exception):
 
 def post_session(request: SessionRequest, *, executable: str) -> SessionReport:
     """Hold one session in an empty folder; raise SessionNotStarted when there was none."""
-    with _build_folder() as folder_name:
+    with _save_empty_folder() as folder_name:
         process = _post_prompt(request, folder=Path(folder_name), executable=executable)
         return _read_report(process, request)
 
 
-def _build_folder() -> tempfile.TemporaryDirectory[str]:
+def _save_empty_folder() -> tempfile.TemporaryDirectory[str]:
     try:
         return tempfile.TemporaryDirectory(prefix="arf-session-", ignore_cleanup_errors=True)
     except OSError as error:
@@ -162,7 +166,7 @@ def _post_prompt(
             stderr=subprocess.PIPE,
             start_new_session=True,
         )
-    except OSError as error:
+    except (OSError, ValueError) as error:
         raise SessionNotStarted(str(error)) from error
 
 

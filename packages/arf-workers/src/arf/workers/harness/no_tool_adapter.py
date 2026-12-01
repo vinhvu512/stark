@@ -51,6 +51,8 @@ class NoToolAdapter:
         models_by_tier: Mapping[ModelTier, str],
         executable: str = "claude",
     ) -> None:
+        if ModelTier.ALT in models_by_tier:
+            raise ValueError("tier alt is another model family; Claude Code cannot serve it")
         self._skills_folder = skills_folder
         self._models_by_tier = models_by_tier
         self._executable = executable

@@ -98,6 +98,7 @@ def test_environment_keeps_what_the_max_login_needs() -> None:
         "HOME": "h",
         "CLAUDE_CODE_OAUTH_TOKEN": "t",
         "CLAUDE_CODE_DISABLE_FILE_MENTIONS": "1",
+        "CLAUDE_CODE_DISABLE_ULTRATHINK": "1",
     }
 
 
