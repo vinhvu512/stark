@@ -262,8 +262,9 @@ Each answer lands inside an existing or reserved location; none is expected to m
 needs code in two planes at once, or needs the control plane to call an LLM, revisit the plane split first.
 
 - How the scheduler starts and watches a worker container.
-- Which account a session without a container runs on. Claude Code tells the model the account's email,
-  and no setting turns that off; a login made only for ARF would keep a person's address out.
+- Which account a session without a container runs on. Claude Code tells the model the account's email
+  and has no documented switch for it. A separate config folder without the account record kept it out
+  against a stub API; a real login is untested. Settle this before holdout reviews run.
 - How a controller that is killed stops its running sessions: one started without a container outlives it,
   until it finishes or spends its budget.
 - Whether a worker waits for a long training job, or ends at submission and a new task picks up the score.
