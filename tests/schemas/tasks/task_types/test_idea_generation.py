@@ -60,3 +60,10 @@ def test_idea_outside_the_target_cells_is_rejected(check_result: Callable[..., T
 def test_exactly_the_idea_count_is_accepted(check_result: Callable[..., TaskResult]) -> None:
     accepted = check_result("idea_generation", {}, task_edits={"input.idea_count": 2})
     assert accepted.status == "success"
+
+
+def test_repeated_neighbor_is_rejected(check_result: Callable[..., TaskResult]) -> None:
+    paper = {"title": "t", "year": 2025, "identifier": "example:t"}
+    neighbors = [{"paper": paper, "difference": difference} for difference in ("a", "b")]
+    with pytest.raises(SchemaViolation, match="nearest_neighbors: .* more than once"):
+        check_result("idea_generation", {"output.ideas.0.nearest_neighbors": neighbors})

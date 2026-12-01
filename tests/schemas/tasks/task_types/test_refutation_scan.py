@@ -26,3 +26,10 @@ def test_refutation_with_prior_work_is_accepted(check_result: Callable[..., Task
         mode="json"
     )
     assert accepted["output"]["verdict"] == "refuted"
+
+
+def test_repeated_prior_work_is_rejected(check_result: Callable[..., TaskResult]) -> None:
+    paper = {"title": "t", "year": 2025, "identifier": "example:t"}
+    prior_work = [{"paper": paper, "overlap": overlap} for overlap in ("a", "b")]
+    with pytest.raises(SchemaViolation, match="prior_work: .* more than once"):
+        check_result("refutation_scan", {"output.prior_work": prior_work})

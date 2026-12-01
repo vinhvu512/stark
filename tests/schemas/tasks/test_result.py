@@ -48,12 +48,34 @@ def test_status_must_match_content(
         check_result("kill_review", edits)
 
 
+@pytest.mark.parametrize("task_type", TaskType)
 @pytest.mark.parametrize("status", ["error", "schema_mismatch", "timeout"])
 def test_failure_with_a_reason_and_no_output_is_accepted(
-    check_result: Callable[..., TaskResult], status: str
+    check_result: Callable[..., TaskResult], task_type: str, status: str
 ) -> None:
-    edits = {"status": status, "output": None, "failure_reason": "broke", "actual_model": None}
-    assert check_result("kill_review", edits).status == status
+    edits: dict[str, Any] = {
+        "status": status,
+        "output": None,
+        "failure_reason": "broke",
+        "actual_model": None,
+        "files": [],
+        "measurements": [],
+    }
+    assert check_result(task_type, edits).status == status
+
+
+@pytest.mark.parametrize(
+    ("first", "second"),
+    [("Paper/x", "paper/x"), ("\u00e9", "e\u0301"), ("\u00c9", "e\u0301"), ("A", "a/b")],
+)
+def test_paths_that_clash_on_disk_are_rejected(
+    check_result: Callable[..., TaskResult], first: str, second: str
+) -> None:
+    proposed_files = [
+        {"repo_path": path, "workspace_path": "a", "sha256": "0" * 64} for path in (first, second)
+    ]
+    with pytest.raises(SchemaViolation, match="files"):
+        check_result("kill_review", {"files": proposed_files})
 
 
 def test_two_files_with_one_path_are_rejected(check_result: Callable[..., TaskResult]) -> None:

@@ -54,6 +54,8 @@ class AuditFinding(SchemaModel):
 
 
 class AuditInput(SchemaModel):
+    """The auditor reads everything at `frozen_commit`, not only `input_files`."""
+
     frozen_commit: GitCommit
     checks: Annotated[tuple[AuditCheck, ...], Field(min_length=1)]
 

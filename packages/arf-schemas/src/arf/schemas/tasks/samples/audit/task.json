@@ -5,10 +5,7 @@
   "direction_id": "dir-01",
   "fidelity_level": null,
   "role": "integrity_auditor",
-  "input_files": [
-    "paper/main.tex",
-    "directions/dir-01/claims.json"
-  ],
+  "input_files": [],
   "limits": {
     "max_wall_seconds": 1800,
     "max_cost_usd": 5.0,

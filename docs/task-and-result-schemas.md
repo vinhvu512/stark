@@ -11,7 +11,7 @@ the models in `packages/arf-schemas/src/arf/schemas/tasks/`; this page says what
 | `task_id`, `task_type` | Which task this is, and what kind of work |
 | `campaign_id`, `direction_id`, `fidelity_level` | Where it belongs. The last two are null when they don't apply |
 | `role` | Who runs it; the sandbox grants permissions per role. Each task type has exactly one |
-| `input_files` | The only campaign repo files the worker may read; includes every file `input` names. For a holdout review, exactly the paper and the rubric |
+| `input_files` | The only campaign repo files the worker may read; includes every file `input` names. For a holdout review, exactly the paper and the rubric. An audit also reads everything at its `frozen_commit` |
 | `limits` | Wall time, money, turns, tokens and allowed tools. An empty tool list means no tools |
 | `routing` | Harness, model tier and effort, filled by the Resource Router. With harness `none`, the other two are null; only tuning and scripted audits may use it |
 | `input` | What this task type needs (below) |
@@ -82,8 +82,10 @@ nothing. **`to_result` rejects more**:
 - The ids and task type equal the task's. `actual_model` is present exactly when the task needs a model
   (a failure may leave it out).
 - Every file that an intake, frontier scan or writing output names is in `files`. A search step's
-  `code_path` is in `files` or is a folder with files in it. No path repeats or is both file and folder.
-- Ids, names and choices in a list do not repeat. A run has one seed, one fidelity level, and one score per
+  `code_path` is in `files` or is a folder with files in it. No path repeats or is both file and
+  folder, also when only case or Unicode spelling differs.
+- Ids, names and choices in a list do not repeat, and a list of papers names each paper once; evidence may
+  cite one run or paper more than once. A run has one seed, one fidelity level, and one score per
   metric and evaluator hash.
 - Measurements of a search step or tuning task are at the task's fidelity level.
 - Intake asks nothing once the user has answered. A scan lists each paper once, up to its paper limit, and
@@ -91,9 +93,9 @@ nothing. **`to_result` rejects more**:
   Ideas use the operators and archive cells the task asked for.
 - A `refuted` verdict cites prior work. The tournament winner is one of the two ideas.
 - A `measured` estimate has probe runs. A search step keeps the parent the task named.
-- A search step's version is not its own parent. Unless its run crashed it has a score for
-  the main metric, and for the mechanism metric when the task names it. A crashed version is a `success` with a `crash_reason`, so its
-  code is kept and a `fix` step can build on it.
+- A search step's version is not its own parent. Unless its run crashed it has a score for the main metric,
+  and for the mechanism metric when the task names it. A crashed version is a `success` with a
+  `crash_reason`, so its code is kept and a `fix` step can build on it.
 - Tuning stays within its trial budget and returns the parameters it searched. Its best score is
   what the best run measured for the task's metric, and no run with the same evaluator hash did better.
 - A review scores every criterion the task named, within the task's scale.
@@ -112,6 +114,7 @@ The check covers shape, not truth. The repo writer still has to check:
 
 - that a file exists, matches its hash, and is not a symlink out of the workspace;
 - that git accepts the name (such as `git~1`) and the file system its length;
+- that a path does not differ only in case or Unicode spelling from a file already in the repo;
 - that the role may write there; the schema lets any role propose any path;
 - that runs are real. Tuned values are not compared with the search range either.
 

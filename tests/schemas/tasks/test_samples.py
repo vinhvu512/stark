@@ -1,6 +1,7 @@
 import json
+from collections.abc import Iterator
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import pytest
 from jsonschema import Draft202012Validator, ValidationError, validate
@@ -40,3 +41,23 @@ def test_schema_files_alone_accept_the_samples(task_type: TaskType, payload_name
     validate(sample, schema, cls=Draft202012Validator)
     with pytest.raises(ValidationError, match="surprise"):
         validate({**sample, "surprise": 1}, schema, cls=Draft202012Validator)
+
+
+def find_cited_paths(node: Any) -> Iterator[str]:
+    if isinstance(node, list):
+        for child in cast("list[Any]", node):
+            yield from find_cited_paths(child)
+    if isinstance(node, dict):
+        for name, child in cast("dict[str, Any]", node).items():
+            if name == "path":
+                yield child
+            yield from find_cited_paths(child)
+
+
+@pytest.mark.parametrize("task_type", sorted(set(TaskType) - {"audit"}))
+def test_samples_cite_only_files_they_read_or_propose(task_type: TaskType) -> None:
+    task = read_json(SAMPLES_FOLDER / task_type / "task.json")
+    task_result = read_json(SAMPLES_FOLDER / task_type / "result.json")
+    proposed_paths = {file["repo_path"] for file in task_result["files"]}
+    cited_paths = set(find_cited_paths([task_result["output"], task_result["evidence"]]))
+    assert cited_paths <= proposed_paths | set(task["input_files"])

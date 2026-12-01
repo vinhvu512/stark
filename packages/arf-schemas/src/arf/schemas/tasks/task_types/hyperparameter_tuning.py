@@ -149,27 +149,23 @@ def _find_best_run_mismatches(
     measurements: Sequence[Measurement],
 ) -> tuple[str, ...]:
     """Scores compare only within one evaluator version."""
-    candidates = [measured for measured in measurements if measured.metric == task_input.metric]
-    best_run = _find_measurement(candidates, output.best_run_id, output.best_score)
-    if best_run is None:
+    scores_by_hash: dict[str, list[float]] = {}
+    claimed_hashes: set[str] = set()
+    for measured in measurements:
+        if measured.metric != task_input.metric:
+            continue
+        scores_by_hash.setdefault(measured.evaluator_hash, []).append(measured.score)
+        if measured.run_id == output.best_run_id and measured.score == output.best_score:
+            claimed_hashes.add(measured.evaluator_hash)
+    if not claimed_hashes:
         return (f"output.best_run_id: did not measure best_score for {task_input.metric!r}",)
-    comparable_scores = [
-        measured.score
-        for measured in candidates
-        if measured.evaluator_hash == best_run.evaluator_hash
-    ]
-    if best_run.score != _calculate_best_score(comparable_scores, task_input.metric_goal):
+    best_scores = {
+        _calculate_best_score(scores_by_hash[claimed_hash], task_input.metric_goal)
+        for claimed_hash in claimed_hashes
+    }
+    if output.best_score not in best_scores:
         return (f"output.best_score: another run is better, the goal is {task_input.metric_goal}",)
     return ()
-
-
-def _find_measurement(
-    measurements: Sequence[Measurement], run_id: str, score: float
-) -> Measurement | None:
-    for measured in measurements:
-        if measured.run_id == run_id and measured.score == score:
-            return measured
-    return None
 
 
 def _calculate_best_score(scores: Sequence[float], metric_goal: MetricGoal) -> float:

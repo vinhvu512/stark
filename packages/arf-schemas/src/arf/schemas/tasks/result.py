@@ -1,5 +1,6 @@
 """The fields every result shares."""
 
+import unicodedata
 from collections.abc import Iterable
 from enum import StrEnum
 from itertools import pairwise
@@ -81,9 +82,9 @@ class ResultEnvelope[OutputT: SchemaModel](SchemaModel):
 
     @model_validator(mode="after")
     def assert_files_are_distinct(self) -> Self:
-        repo_paths = [file.repo_path for file in self.files]
-        assert_unique(repo_paths, field_name="files")
-        clashing_paths = _find_clashing_paths(repo_paths)
+        disk_paths = [_to_disk_path(file.repo_path) for file in self.files]
+        assert_unique(disk_paths, field_name="files")
+        clashing_paths = _find_clashing_paths(disk_paths)
         if clashing_paths:
             raise ValueError(f"files: both a file and a folder: {clashing_paths}")
         return self
@@ -126,6 +127,12 @@ def assert_code_proposed(code_path: str, files: Iterable[ProposedFile]) -> None:
     repo_paths = [file.repo_path for file in files]
     if code_path not in repo_paths and not _has_path_under(code_path, repo_paths):
         raise ValueError(f"files: nothing is proposed at {code_path!r}")
+
+
+def _to_disk_path(path: str) -> str:
+    """Some file systems ignore case and how Unicode spells a character."""
+    folded = unicodedata.normalize("NFD", path).casefold()
+    return unicodedata.normalize("NFC", folded)
 
 
 def _find_clashing_paths(paths: Iterable[str]) -> list[str]:

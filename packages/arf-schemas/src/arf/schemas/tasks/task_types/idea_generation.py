@@ -55,6 +55,14 @@ class IdeaBundle(SchemaModel):
     cheapest_refuting_experiment: NonEmptyText
     resource_estimate: ResourceEstimate
 
+    @model_validator(mode="after")
+    def assert_neighbors_unique(self) -> Self:
+        assert_unique(
+            (neighbor.paper.identifier for neighbor in self.nearest_neighbors),
+            field_name="nearest_neighbors",
+        )
+        return self
+
 
 class IdeaGenerationInput(SchemaModel):
     operators: Annotated[tuple[IdeaOperator, ...], Field(min_length=1)]

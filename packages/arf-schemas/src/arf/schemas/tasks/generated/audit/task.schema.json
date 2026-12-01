@@ -15,6 +15,7 @@
     },
     "AuditInput": {
       "additionalProperties": false,
+      "description": "The auditor reads everything at `frozen_commit`, not only `input_files`.",
       "properties": {
         "checks": {
           "items": {

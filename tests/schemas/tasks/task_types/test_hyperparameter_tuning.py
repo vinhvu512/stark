@@ -1,3 +1,4 @@
+import time
 from collections.abc import Callable
 from typing import Any
 
@@ -134,3 +135,34 @@ def test_another_metric_is_not_compared(check_result: Callable[..., TaskResult])
         "output.best_score": 0.1,
     }
     assert check_result("hyperparameter_tuning", edits).status == "success"
+
+
+@pytest.mark.parametrize("is_reversed", [False, True])
+def test_verdict_does_not_depend_on_the_order_of_measurements(
+    check_result: Callable[..., TaskResult], is_reversed: bool
+) -> None:
+    measurements = build_measurements(tied=0.5, better=0.9)
+    measurements.append({**measurements[0], "evaluator_hash": "a" * 64})
+    if is_reversed:
+        measurements.reverse()
+    edits = {
+        "measurements": measurements,
+        "output.best_run_id": "tied",
+        "output.best_score": 0.5,
+    }
+    assert check_result("hyperparameter_tuning", edits).status == "success"
+
+
+def test_a_result_with_many_evaluators_is_checked_quickly(
+    check_result: Callable[..., TaskResult],
+) -> None:
+    (measurement,) = build_measurements(tied=0.5)
+    measurements = [{**measurement, "evaluator_hash": f"{number:064x}"} for number in range(20_000)]
+    edits = {
+        "measurements": measurements,
+        "output.best_run_id": "tied",
+        "output.best_score": 0.5,
+    }
+    started_at = time.perf_counter()
+    check_result("hyperparameter_tuning", edits)
+    assert time.perf_counter() - started_at < 5
