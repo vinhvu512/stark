@@ -6,7 +6,8 @@ deterministic controller coordinates LLM workers running in containers, and ever
 traces back to a run.
 
 **Status:** the repo holds the package layout, the task, result, contract and config schemas, config
-loading, the adapter for tasks without tools, lint, type check, tests and CI. No campaign can run yet.
+loading, the Claude Code adapters (tasks without tools, and tasks with tools in a container), lint, type
+check, tests and CI. No campaign can run yet.
 
 ## Prerequisites
 
@@ -31,6 +32,19 @@ uv run pyright               # type check, strict mode
 
 `uv run ruff format .` fixes formatting.
 
+Tests that start real containers or spend money skip by default. With Docker running and the worker image
+built (`docker build -t arf-claude-code:dev containers/claude-code`):
+
+```bash
+ARF_DOCKER_TESTS=1 uv run pytest tests/workers   # real containers, a stand-in model API, no login
+ARF_LIVE_TESTS=1 uv run pytest tests/workers     # a real Claude login; uses your subscription
+```
+
+Container live tests read the token `claude setup-token` prints from `ARF_CLAUDE_OAUTH_TOKEN`; export it without
+echo (`read -rs ARF_CLAUDE_OAUTH_TOKEN && export ARF_CLAUDE_OAUTH_TOKEN`), never in a file or command line.
+[containers/claude-code/README.md](./containers/claude-code/README.md) covers the image and both sign-in
+modes, a Claude subscription and a LiteLLM gateway.
+
 Enable the commit-message check once per clone:
 
 ```bash
@@ -50,6 +64,7 @@ squash-merged pull request once CI passes; [AGENTS.md](./AGENTS.md) has the full
 | `packages/arf-workers/` | The worker side: harness adapters, sandbox policy, task types |
 | `packages/arf-evaluator/` | The evaluator: scores runs; workers can never see or change it |
 | `worker-kit/` | What a worker session starts with: skills, rules, settings, hooks |
+| `containers/` | Images workers run in, with the egress proxy beside them |
 | `configs/` | Shipped defaults and sample venue and taste files |
 | `tests/` | Tests for every package; `tests/architecture/` checks the boundaries between them |
 | `docs/` | Product requirements, system design and codebase architecture |
