@@ -21,6 +21,10 @@
     "model_tier": "mid",
     "effort": "medium"
   },
+  "model_choice": {
+    "family": "anthropic",
+    "model": "claude-sonnet-5-5"
+  },
   "input": {
     "frozen_commit": "c405fd1117e8f4f85f4c194257fc9ca62d7dffd3",
     "checks": [

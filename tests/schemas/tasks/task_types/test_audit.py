@@ -109,9 +109,11 @@ NO_LLM = {"harness": "none", "model_tier": None, "effort": None}
 
 def test_method_check_needs_an_llm(check_task: Callable[..., Task]) -> None:
     with pytest.raises(SchemaViolation, match="method_vs_code needs an LLM"):
-        check_task("audit", {"routing": NO_LLM})
+        check_task("audit", {"routing": NO_LLM, "model_choice": ...})
 
 
 def test_scripted_checks_need_no_llm(check_task: Callable[..., Task]) -> None:
-    accepted = check_task("audit", {"routing": NO_LLM, "input.checks": ["rerun_numbers"]})
+    accepted = check_task(
+        "audit", {"routing": NO_LLM, "model_choice": ..., "input.checks": ["rerun_numbers"]}
+    )
     assert accepted.routing.harness == "none"

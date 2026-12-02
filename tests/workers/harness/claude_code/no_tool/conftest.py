@@ -8,7 +8,6 @@ from typing import Any
 import pytest
 
 from arf.schemas.tasks.catalog import Task
-from arf.schemas.tasks.task import ModelTier
 from arf.schemas.tasks.validation import to_task
 from arf.workers.harness.claude_code.no_tool.adapter import NoToolAdapter
 
@@ -61,7 +60,6 @@ def fake_claude(tmp_path: Path) -> FakeClaude:
 def adapter(fake_claude: FakeClaude, skills_folder: Path) -> NoToolAdapter:
     return NoToolAdapter(
         skills_folder=skills_folder,
-        models_by_tier={ModelTier.MID: "claude-sonnet-5-5"},
         executable=str(fake_claude.executable),
     )
 

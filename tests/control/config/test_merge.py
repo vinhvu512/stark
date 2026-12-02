@@ -77,13 +77,31 @@ def test_roles_can_remove_level_routing(defaults_only: ConfigFiles, tmp_path: Pa
 
 
 def test_model_tier_is_replaced_whole(defaults_only: ConfigFiles, tmp_path: Path) -> None:
-    roles = write(tmp_path, "roles.toml", '[model_tiers.strong]\nfamily = "other"\n')
+    roles = write(tmp_path, "roles.toml", '[model_tiers.strong]\nfamily = "anthropic"\n')
     with pytest.raises(ConfigError, match=r"roles\.toml: model_tiers\.strong\.models"):
         load(defaults_only._replace(roles=roles))
-    roles.write_text('[model_tiers.strong]\nfamily = "other"\nmodels = ["other-1"]\n')
+    roles.write_text('[model_tiers.strong]\nfamily = "anthropic"\nmodels = ["claude-fable-5-2"]\n')
     config = load(defaults_only._replace(roles=roles))
-    assert config.model_tiers[ModelTier.STRONG].models == ("other-1",)
+    assert config.model_tiers[ModelTier.STRONG].models == ("claude-fable-5-2",)
     assert ModelTier.MID in config.model_tiers
+
+
+def test_tier_holds_one_model(defaults_only: ConfigFiles, tmp_path: Path) -> None:
+    roles = write(
+        tmp_path, "roles.toml", '[model_tiers.mid]\nfamily = "anthropic"\nmodels = ["a", "b"]\n'
+    )
+    with pytest.raises(ConfigError, match=r"roles\.toml: model_tiers\.mid\.models"):
+        load(defaults_only._replace(roles=roles))
+
+
+def test_harness_that_cannot_serve_a_family_is_refused(
+    defaults_only: ConfigFiles, tmp_path: Path
+) -> None:
+    roles = write(
+        tmp_path, "roles.toml", '[model_tiers.mid]\nfamily = "openai"\nmodels = ["gpt-x"]\n'
+    )
+    with pytest.raises(ConfigError, match=r"roles\.toml: tasks\.tournament and "):
+        load(defaults_only._replace(roles=roles))
 
 
 def test_bad_value_cannot_hide_under_a_higher_layer(

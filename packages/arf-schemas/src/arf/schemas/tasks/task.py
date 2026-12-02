@@ -1,13 +1,15 @@
 """The fields every task shares."""
 
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from enum import StrEnum
+from types import MappingProxyType
 from typing import ClassVar, Self
 
 from pydantic import model_validator
 
 from arf.schemas.base import (
     Identifier,
+    ModelName,
     NonEmptyText,
     PositiveCount,
     PositiveNumber,
@@ -72,6 +74,12 @@ class ModelTier(StrEnum):
     ALT = "alt"
 
 
+# A harness missing here may serve any family.
+HARNESS_FAMILIES: Mapping[Harness, frozenset[str]] = MappingProxyType(
+    {Harness.CLAUDE_CODE: frozenset({"anthropic"})}
+)
+
+
 class Effort(StrEnum):
     """How much reasoning the model is asked for."""
 
@@ -115,6 +123,13 @@ class Routing(SchemaModel):
         return self
 
 
+class ModelChoice(SchemaModel):
+    """The model the Resource Router picked for a task and the family it belongs to."""
+
+    family: Identifier
+    model: ModelName
+
+
 class TaskEnvelope[InputT: SchemaModel](SchemaModel):
     """What every task says; a task type adds `task_type`, its one `role` and `input`."""
 
@@ -127,6 +142,7 @@ class TaskEnvelope[InputT: SchemaModel](SchemaModel):
     input_files: tuple[RepoPath, ...]
     limits: Limits
     routing: Routing
+    model_choice: ModelChoice | None = None
     input: InputT
 
     @model_validator(mode="after")
@@ -138,6 +154,13 @@ class TaskEnvelope[InputT: SchemaModel](SchemaModel):
     def assert_has_llm(self) -> Self:
         if self.routing.harness is Harness.NONE and not self.can_skip_llm:
             raise ValueError("routing.harness: this task type needs an LLM")
+        return self
+
+    @model_validator(mode="after")
+    def assert_model_choice_matches_harness(self) -> Self:
+        needs_model = self.routing.harness is not Harness.NONE
+        if needs_model != (self.model_choice is not None):
+            raise ValueError("model_choice: required unless harness is 'none', then not allowed")
         return self
 
 

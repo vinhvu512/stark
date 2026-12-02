@@ -52,7 +52,7 @@ class Measurement(SchemaModel):
 
 
 class ActualModel(SchemaModel):
-    """The harness and model that answered, which may differ from the requested ones."""
+    """The harness and model that answered; on success they must be the requested ones."""
 
     harness: Literal[Harness.CLAUDE_CODE, Harness.PI, Harness.DIRECT_API]
     model: NonEmptyText

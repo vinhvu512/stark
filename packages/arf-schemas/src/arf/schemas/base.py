@@ -28,6 +28,13 @@ PositiveCount = Annotated[int, Field(gt=0, le=MAX_COUNT)]
 Identifier = Annotated[
     str, StringConstraints(pattern=re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]*(?![\s\S])"))
 ]
+# A model name reaches a command line, so it holds no space or control character.
+ModelName = Annotated[
+    str,
+    StringConstraints(
+        max_length=128, pattern=re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/-]*(?![\s\S])")
+    ),
+]
 Sha256 = Annotated[str, StringConstraints(pattern=re.compile(r"^[0-9a-f]{64}(?![\s\S])"))]
 GitCommit = Annotated[str, StringConstraints(pattern=re.compile(r"^[0-9a-f]{40}(?![\s\S])"))]
 

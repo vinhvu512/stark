@@ -12,7 +12,10 @@ from arf.schemas.tasks.validation import SchemaViolation
     ("edits", "broken_field"),
     [
         (
-            {"routing": {"harness": "claude_code", "model_tier": "strong", "effort": "high"}},
+            {
+                "routing": {"harness": "claude_code", "model_tier": "strong", "effort": "high"},
+                "model_choice": {"family": "anthropic", "model": "claude-opus-5-5"},
+            },
             "routing.harness",
         ),
         ({"input.search_space.0.low": 0.5}, "below high"),

@@ -21,6 +21,10 @@
     "model_tier": "mid",
     "effort": "medium"
   },
+  "model_choice": {
+    "family": "anthropic",
+    "model": "claude-sonnet-5-5"
+  },
   "input": {
     "idea_a_id": "idea-01",
     "idea_b_id": "idea-02",

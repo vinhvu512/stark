@@ -13,7 +13,6 @@ from arf.schemas.base import MAX_COUNT
 from arf.schemas.cost import UNKNOWN_USD
 from arf.schemas.harness import HarnessAdapter
 from arf.schemas.tasks.catalog import Task, TaskResult
-from arf.schemas.tasks.task import ModelTier
 from arf.schemas.tasks.validation import to_result
 from arf.workers.harness.claude_code.no_tool import session
 from arf.workers.harness.claude_code.no_tool.adapter import (
@@ -77,17 +76,20 @@ def test_every_accepted_task_type_gives_a_valid_answer(
         task_type=task_type,
         limits={"allowed_tools": []},
         routing={"harness": "claude_code", "model_tier": "mid"},
+        model_choice={"family": "anthropic", "model": "claude-sonnet-5-5"},
     )
     assert answered.status == "success", answered.failure_reason
 
 
-def test_actual_model_is_reported_even_when_it_was_not_requested(
+def test_answer_from_another_model_fails_and_keeps_that_model(
     answer: Callable[..., TaskResult], fake_claude: FakeClaude
 ) -> None:
     fake_claude.save(build_assistant_event(model="claude-haiku-5-5"), build_final_event())
-    actual_model = answer().actual_model
-    assert actual_model is not None
-    assert actual_model.model == "claude-haiku-5-5"
+    answered = answer()
+    assert answered.status == "schema_mismatch"
+    assert answered.actual_model is not None
+    assert answered.actual_model.model == "claude-haiku-5-5"
+    assert answered.cost.usd == 0.01
 
 
 @pytest.mark.parametrize(
@@ -98,7 +100,10 @@ def test_actual_model_is_reported_even_when_it_was_not_requested(
         ({"limits": {"allowed_tools": ["Read"]}}, "allows tools"),
         ({"routing": {"harness": "direct_api"}}, "not to claude_code"),
         ({"routing": {"harness": "pi"}}, "not to claude_code"),
-        ({"routing": {"model_tier": "alt"}}, "no model is configured"),
+        (
+            {"model_choice": {"family": "second", "model": "alt-family-model"}},
+            "cannot serve family 'second'",
+        ),
         ({"limits": {"max_wall_seconds": 86_401}}, "at most 86400 s"),
         ({"input_files": ["archive/missing.json"]}, "missing.json"),
         ({"task_type": "resource_estimation", "input_files": ["archive/idea-01.json"]}, "SKILL.md"),
@@ -114,28 +119,20 @@ def test_task_it_cannot_answer_fails_without_a_session(
     assert not fake_claude.record_path.exists()
 
 
-def test_second_model_family_cannot_be_configured(skills_folder: Path) -> None:
-    with pytest.raises(ValueError, match="another model family"):
-        NoToolAdapter(skills_folder=skills_folder, models_by_tier={ModelTier.ALT: "claude"})
-
-
-def test_unusable_model_name_is_a_failed_result(
-    skills_folder: Path, campaign_repo: Path, build_task: Callable[..., Task]
+def test_session_runs_the_model_the_task_names(
+    answer: Callable[..., TaskResult], fake_claude: FakeClaude
 ) -> None:
-    adapter = NoToolAdapter(skills_folder=skills_folder, models_by_tier={ModelTier.MID: "a\0b"})
-    failed = adapter.answer_task(build_task(), campaign_repo=campaign_repo)
-    assert failed.status == "error"
-    assert failed.cost.usd == 0
+    model_choice = {"family": "anthropic", "model": "claude-opus-5-5"}
+    fake_claude.save(build_assistant_event(model="claude-opus-5-5"), build_final_event())
+    assert answer(model_choice=model_choice).status == "success"
+    argv = fake_claude.read_record()["argv"]
+    assert argv[argv.index("--model") + 1] == "claude-opus-5-5"
 
 
 def test_missing_executable_is_a_failed_result(
     skills_folder: Path, campaign_repo: Path, build_task: Callable[..., Task]
 ) -> None:
-    adapter = NoToolAdapter(
-        skills_folder=skills_folder,
-        models_by_tier={ModelTier.MID: "m"},
-        executable="/nowhere/claude",
-    )
+    adapter = NoToolAdapter(skills_folder=skills_folder, executable="/nowhere/claude")
     failed = adapter.answer_task(build_task(), campaign_repo=campaign_repo)
     assert failed.status == "error"
     assert failed.cost.usd == 0

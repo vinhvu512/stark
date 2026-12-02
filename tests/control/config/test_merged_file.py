@@ -104,7 +104,6 @@ def test_missing_saved_file_is_an_error(tmp_path: Path) -> None:
     [
         ("budgets", "stop_share", 2, "budgets.stop_share"),
         ("system", "ceilings", {}, "ceilings"),
-        ("router", "require_different_family", True, "not supported yet"),
     ],
 )
 def test_edited_saved_file_is_checked_again(

@@ -21,6 +21,10 @@
     "model_tier": "alt",
     "effort": "high"
   },
+  "model_choice": {
+    "family": "second",
+    "model": "alt-family-model"
+  },
   "input": {
     "paper_path": "paper/main.pdf",
     "rubric_path": "venue/rubric.md",

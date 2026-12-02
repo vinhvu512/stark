@@ -112,6 +112,29 @@
       "title": "Limits",
       "type": "object"
     },
+    "ModelChoice": {
+      "additionalProperties": false,
+      "description": "The model the Resource Router picked for a task and the family it belongs to.",
+      "properties": {
+        "family": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*(?![\\s\\S])",
+          "title": "Family",
+          "type": "string"
+        },
+        "model": {
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*(?![\\s\\S])",
+          "title": "Model",
+          "type": "string"
+        }
+      },
+      "required": [
+        "family",
+        "model"
+      ],
+      "title": "ModelChoice",
+      "type": "object"
+    },
     "ModelTier": {
       "description": "Model tiers of the Resource Router; `alt` is a second model family.",
       "enum": [
@@ -226,6 +249,17 @@
     },
     "limits": {
       "$ref": "#/$defs/Limits"
+    },
+    "model_choice": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ModelChoice"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
     },
     "role": {
       "const": "intake",
