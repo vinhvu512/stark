@@ -9,12 +9,13 @@ import pytest
 
 from arf.control.ledger.rules import LedgerRuleError
 from arf.control.repo import writer as writer_module
-from arf.control.repo.campaign import CampaignRepo, open_campaign_repo
+from arf.control.repo.campaign import CampaignRepo, create_campaign_repo, open_campaign_repo
 from arf.control.repo.files import save_readable_file
 from arf.control.repo.logs import to_events
 from arf.control.repo.step import EventDraft, RepoFile, Step, build_result_step, merge_steps
 from arf.control.repo.writer import RepoWriter, ResultConflictError, StepRefusedError
 from arf.schemas.campaign_events import CampaignEventType, OutputFile
+from arf.schemas.config import CampaignConfig
 from arf.schemas.ledger import DirectionOpened, IdeaKey
 from arf.schemas.references import FileEvidence
 
@@ -225,6 +226,17 @@ def test_open_from_inside_the_work_tree_still_cleans_the_whole_repo(
         assert resumed.event_type is CampaignEventType.RESUME
         assert repo.discarded_paths == ("junk.md",)
     assert not (campaign_path / "junk.md").exists()
+
+
+def test_a_campaign_given_by_a_relative_path_opens_and_cleans(
+    tmp_path: Path, config: CampaignConfig, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    create_campaign_repo(Path("camp-1"), campaign_id="camp-1", config=config, now=fixed_now)
+    (tmp_path / "camp-1" / "junk.md").write_bytes(b"left over")
+    with open_campaign_repo(Path("camp-1"), now=fixed_now) as repo:
+        assert repo.discarded_paths == ("junk.md",)
+    assert not (tmp_path / "camp-1" / "junk.md").exists()
 
 
 def test_a_commit_that_fails_before_the_ref_moves_is_rolled_back(

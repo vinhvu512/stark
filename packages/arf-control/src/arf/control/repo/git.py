@@ -53,7 +53,7 @@ class GitRepo:
         self, work_tree: Path, *, lock_fd: int | None = None, executable: str = "git"
     ) -> None:
         self.work_tree = work_tree.absolute()
-        self.git_dir = work_tree / ".git"
+        self.git_dir = self.work_tree / ".git"
         self._lock_fd = lock_fd
         self._executable = executable
         self._is_released = False
