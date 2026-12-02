@@ -86,7 +86,9 @@ as `failure_reason`.
 untouched (`NotACampaignError`). Then it takes the writer lock (`RepoLockedError` while another writer, or
 a git it left running, holds it), recreates a missing quarantine folder, removes stale git locks, rebuilds an
 unreadable index, resets to HEAD and checks HEAD's invariants (`CorruptRepoError`). If anything was
-discarded, it commits a `resume` event naming the HEAD it resumed from and up to 20 discarded paths.
+discarded, it commits a `resume` event naming the HEAD it resumed from and up to 20 discarded paths. Right
+after a crash the lock can stay held for a moment: a killed git finishes a system call such as an fsync
+before it dies, so a controller that restarts should retry on `RepoLockedError`.
 
 `find_repo_problems(git, campaign_id=…)` in `arf.control.repo.consistency` checks the whole history: each
 commit's invariants, logs that only grow, one step per commit, no step saved twice, and outputs whose bytes

@@ -191,6 +191,7 @@ def test_killing_the_group_as_git_commit_starts_leaves_a_repo_that_opens(
         wait_until(marker.exists, "git commit to start")
         os.killpg(child.pid, signal.SIGKILL)
         assert_child_killed(child)
+    wait_until(lambda: can_open_campaign(saved_campaign), "the killed git to let go")
     with open_campaign_repo(saved_campaign, now=fixed_now) as repo:
         events = repo.writer.read_saved_state().events
         assert to_decision_reasons(events) == ["baseline 0"]
@@ -254,10 +255,24 @@ def save_random_kill_round(campaign_path: Path, round_number: int, delay_seconds
         assert_child_killed(child)
 
 
+def find_reopened_campaign(campaign_path: Path) -> tuple[tuple[str, ...], tuple[str, ...]] | None:
+    """Return the history after reopening and the paths it discarded; None while still locked."""
+    try:
+        with open_campaign_repo(campaign_path, now=fixed_now) as repo:
+            return repo.git.read_commit_ids(), repo.discarded_paths
+    except RepoLockedError:
+        return None
+
+
 def read_reopened_campaign(campaign_path: Path) -> tuple[tuple[str, ...], tuple[str, ...]]:
-    """Return the history after reopening, and the paths the reopen discarded."""
-    with open_campaign_repo(campaign_path, now=fixed_now) as repo:
-        return repo.git.read_commit_ids(), repo.discarded_paths
+    """Retry while a killed git still holds the lock: Linux lets it finish an fsync first."""
+    deadline = time.monotonic() + CHILD_TIMEOUT_SECONDS
+    reopened = find_reopened_campaign(campaign_path)
+    while reopened is None:
+        assert time.monotonic() < deadline, "the campaign stayed locked after the kill"
+        time.sleep(0.05)
+        reopened = find_reopened_campaign(campaign_path)
+    return reopened
 
 
 def test_random_group_kills_never_lose_a_committed_step(saved_campaign: Path) -> None:
