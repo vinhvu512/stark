@@ -229,6 +229,8 @@ class _BlobReader:
             header = stdout.readline().decode("ascii", "replace").split()
         except OSError as error:
             raise FrozenCommitSetupError(f"{object_id}: git stopped answering") from error
+        if not header:
+            raise FrozenCommitSetupError(f"{object_id}: git ended before answering")
         if len(header) != 3 or header[0] != object_id or header[1] != "blob":
             raise FrozenCommitError(f"{object_id}: not a readable blob")
         if not header[2].isdigit():
@@ -242,7 +244,7 @@ class _BlobReader:
         while remaining > 0:
             chunk = stdout.read(min(CHUNK_BYTES, remaining))
             if not chunk:
-                raise FrozenCommitError("git ended in the middle of a blob")
+                raise FrozenCommitSetupError("git ended in the middle of a blob")
             remaining -= len(chunk)
             yield chunk
         if stdout.read(1) != b"\n":

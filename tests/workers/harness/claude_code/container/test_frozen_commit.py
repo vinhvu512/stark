@@ -3,13 +3,15 @@ import os
 import shutil
 import stat
 import subprocess
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from pathlib import Path
 
 import pytest
 
+from arf.workers.harness.claude_code.container import frozen_commit
 from arf.workers.harness.claude_code.container.frozen_commit import (
     FrozenCommitError,
+    FrozenCommitSetupError,
     save_frozen_tree,
 )
 from arf.workers.harness.input_files import UnreadableInput
@@ -280,3 +282,22 @@ def test_user_and_global_git_config_is_not_consulted(
     monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(home / ".gitconfig"))
     save_frozen_tree(campaign_repo, commit, tmp_path / "staged")
     assert not marker.exists()
+
+
+def test_git_that_exits_before_answering_is_a_setup_error(
+    campaign_repo: Path,
+    build_commit: CommitBuilder,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    commit = build_commit([("100644", "a", b"x")])
+    build_git_command = frozen_commit._build_git_command  # pyright: ignore[reportPrivateUsage]
+
+    def end_cat_file_at_once(repo: Path, arguments: Sequence[str]) -> list[str]:
+        if arguments[0] == "cat-file":
+            return ["true"]
+        return build_git_command(repo, arguments)
+
+    monkeypatch.setattr(frozen_commit, "_build_git_command", end_cat_file_at_once)
+    with pytest.raises(FrozenCommitSetupError, match="git ended"):
+        save_frozen_tree(campaign_repo, commit, tmp_path / "staged")

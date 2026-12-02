@@ -218,6 +218,7 @@ def test_worker_that_may_still_run_after_a_failed_removal_is_not_read(
     failed = answer()
     assert failed.failure_kind == "session_failed"
     assert "could not be confirmed stopped" in (failed.failure_reason or "")
+    assert failed.cost.usd > 0
     assert failed.files == ()
     assert not (find_session_folder(tmp_path) / "events.jsonl").exists()
 
@@ -229,7 +230,7 @@ def test_docker_engine_older_than_28_starts_nothing(
     fake_docker.save_flag("old_docker")
     failed = answer()
     assert (failed.failure_kind, failed.cost.usd) == ("not_started", 0)
-    assert "older than 28.0" in (failed.failure_reason or "")
+    assert "28.0 or newer is required" in (failed.failure_reason or "")
     assert fake_docker.find_created_names() == set()
 
 

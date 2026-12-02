@@ -167,7 +167,7 @@ class ContainerAdapter:
         if version is None:
             return build_unstarted_result(task, FailureKind.NOT_STARTED, "Docker does not answer")
         if not is_supported_version(version):
-            reason = f"Docker Engine {version or 'of unknown version'} is older than 28.0"
+            reason = f"Docker Engine reports version {version!r}; 28.0 or newer is required"
             return build_unstarted_result(task, FailureKind.NOT_STARTED, reason)
         try:
             self._docker.post_command(
@@ -221,7 +221,7 @@ class ContainerAdapter:
             # It may still write, even the credential: nothing in the folder is read or vouched for.
             reason = f"the worker could not be confirmed stopped; do not read {folder}"
             failure = SessionFailure(ResultStatus.ERROR, FailureKind.SESSION_FAILED, reason)
-            return build_failed_result(task, failure, report=None)
+            return build_failed_result(task, failure, report=_to_session_report(outcome))
         try:
             task_result = _to_task_result(
                 task, outcome, folders=folders, credential=credential, model=model
@@ -380,6 +380,16 @@ class _Answer(NamedTuple):
     evidence: Sequence[Any]
 
 
+def _to_session_report(outcome: ContainerOutcome) -> SessionReport:
+    """Built from the attached stream held in memory, never from the session folder."""
+    return to_report(
+        outcome.transcript_lines,
+        was_timed_out=outcome.stop_reason is StopReason.DEADLINE,
+        exit_code=outcome.exit_code,
+        stderr=outcome.stderr,
+    )
+
+
 def _to_task_result(
     task: Task,
     outcome: ContainerOutcome,
@@ -388,12 +398,7 @@ def _to_task_result(
     credential: SessionCredential,
     model: str,
 ) -> TaskResult:
-    report = to_report(
-        outcome.transcript_lines,
-        was_timed_out=outcome.stop_reason is StopReason.DEADLINE,
-        exit_code=outcome.exit_code,
-        stderr=outcome.stderr,
-    )
+    report = _to_session_report(outcome)
     try:
         _save_events(task, outcome, report, folders=folders, sign_in=credential.mode)
     except OSError as error:
