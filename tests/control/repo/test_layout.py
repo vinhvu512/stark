@@ -37,6 +37,8 @@ def test_workers_may_write_outside_controller_areas(repo_path: str) -> None:
         "gates/g0.md",
         "directions/dir-01/protocol.json",
         "directions/dir-01/State.json",
+        "directions",
+        "Directions/dir-01",
         "contract/contract.toml",
     ],
 )

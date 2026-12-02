@@ -75,5 +75,7 @@ def is_writable_by(task_type: TaskType, repo_path: str) -> bool:
 def _is_controller_owned(parts: list[str]) -> bool:
     if parts[0] in CONTROLLER_FILES or parts[0] in CONTROLLER_FOLDERS:
         return True
-    is_in_direction = parts[0] == DIRECTIONS_FOLDER and len(parts) > 2
-    return is_in_direction and parts[2].startswith(DIRECTION_CONTROLLER_PREFIXES)
+    if parts[0] != DIRECTIONS_FOLDER:
+        return False
+    # A file at `directions` or `directions/<id>` would block the folder the controller writes.
+    return len(parts) <= 2 or parts[2].startswith(DIRECTION_CONTROLLER_PREFIXES)

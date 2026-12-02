@@ -15,7 +15,7 @@ shapes are `arf.schemas.campaign_events` and `arf.schemas.ledger`.
 | `ledger/novelty.jsonl` | the Novelty Ledger, one `LedgerEntry` per line | the writer, appended only |
 | `tasks/<task_id>/task.json`, `result.json` | each answered task and its result | the writer, from a result |
 | `contract/` | the Research Contract | an `intake` result |
-| `state/`, `gates/`, `archive/`, `directions/<id>/protocol*`, `directions/<id>/state*` | controller state | controller steps only |
+| `state/`, `gates/`, `archive/`, `directions/<id>/protocol*`, `directions/<id>/state*`, and a file named `directions` or `directions/<id>` | controller state | controller steps only |
 | anything else | files a result proposes, such as `paper/` | a `success` result |
 
 Beside the repo, never in it, `<repo>.quarantine/` (mode 0700) keeps the raw output of rejected results as
