@@ -2,7 +2,7 @@
   "$defs": {
     "ActualModel": {
       "additionalProperties": false,
-      "description": "The harness and model that answered, which may differ from the requested ones.",
+      "description": "The harness and model that answered; on success they must be the requested ones.",
       "properties": {
         "harness": {
           "enum": [

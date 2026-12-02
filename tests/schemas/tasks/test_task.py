@@ -48,6 +48,30 @@ def test_model_settings_must_match_the_harness(
         check_task("kill_review", edits)
 
 
+@pytest.mark.parametrize(
+    ("edits", "broken_field"),
+    [
+        ({"model_choice": ...}, "model_choice: required"),
+        ({"model_choice.model": "claude opus"}, "model_choice.model"),
+        ({"model_choice.model": "-x"}, "model_choice.model"),
+        ({"model_choice.model": "a\u0000b"}, "model_choice.model"),
+        ({"model_choice.model": "m" * 129}, "model_choice.model"),
+        ({"model_choice.family": "an thropic"}, "model_choice.family"),
+    ],
+)
+def test_model_choice_must_name_one_usable_model(
+    check_task: Callable[..., Task], edits: dict[str, Any], broken_field: str
+) -> None:
+    with pytest.raises(SchemaViolation, match=broken_field):
+        check_task("kill_review", edits)
+
+
+def test_task_without_llm_names_no_model(check_task: Callable[..., Task]) -> None:
+    model_choice = {"family": "anthropic", "model": "claude-opus-5-5"}
+    with pytest.raises(SchemaViolation, match="model_choice: required .* then not allowed"):
+        check_task("hyperparameter_tuning", {"model_choice": model_choice})
+
+
 def test_empty_tool_list_means_no_tools(check_task: Callable[..., Task]) -> None:
     accepted = check_task("kill_review", {"limits.allowed_tools": []})
     assert accepted.model_dump(mode="json")["limits"]["allowed_tools"] == []

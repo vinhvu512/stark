@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any, cast
 
 from arf.control.config.layers import ConfigError, LayerTables, to_file_error_lines
+from arf.control.router.families import find_family_conflicts
 from arf.schemas.config import (
     SCHEMA_VERSION,
     CampaignConfig,
@@ -45,6 +46,11 @@ def build_config_with_contract(
     return _build_checked_config(config.model_dump(mode="json"), [*ordered_layers, contract])
 
 
+def find_campaign_conflicts(config: CampaignConfig) -> tuple[ConfigConflict, ...]:
+    """Return every rule that spans sections, the Router's family rule included."""
+    return (*find_config_conflicts(config), *find_family_conflicts(config))
+
+
 def _to_ordered(layers: Sequence[LayerTables]) -> list[LayerTables]:
     for layer, count in Counter(layer.layer for layer in layers).items():
         if count > 1:
@@ -80,7 +86,7 @@ def _build_checked_config(base_tables: Tables, layers: Sequence[LayerTables]) ->
     if config is None:
         raise ConfigError(["contract: required"])
     final_config = _to_effective(config)
-    conflicts = find_config_conflicts(final_config)
+    conflicts = find_campaign_conflicts(final_config)
     if conflicts:
         raise ConfigError(_to_conflict_lines(conflicts, layers))
     return final_config

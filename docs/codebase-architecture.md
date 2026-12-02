@@ -1,6 +1,6 @@
 # Codebase architecture
 
-Nov 29, 2026
+Dec 2, 2026
 
 This document says where code goes in this repo and which parts may depend on which. It follows the
 [PRD](./PRD%20Agent%20Research%20Factory%20%28v0.2,%20English%29.md) (v0.2) and the
@@ -84,7 +84,7 @@ stark/
 │   │       ├── scheduler/          queue, GPU and LLM-budget pools, retries, spend
 │   │       ├── allocator/          DirectionAllocator: confidence-interval promotion rule
 │   │       ├── search/             which code version a direction builds on next
-│   │       ├── router/             Resource Router: task type to harness, model tier, effort, budget
+│   │       ├── router/             exists     Resource Router: task type to harness, model, effort, limits
 │   │       ├── repo/               repo writer and campaign repo layout
 │   │       ├── ledger/             Novelty Ledger, idea archive, search-quality metrics
 │   │       ├── config/             exists     load, schema-check, merge by precedence
@@ -177,7 +177,7 @@ Limits to keep in mind:
 | Scheduler and budget control (§4.2) | `arf.control.scheduler` |
 | DirectionAllocator (§4.3) | `arf.control.allocator` |
 | Search within a direction (§5.2, §7.3) | `arf.control.search` |
-| Resource Router and the two model-family rules (§4.4) | `arf.control.router`; its default table in `configs/` |
+| Resource Router and the different-family rule (§4.4); no fallback model | `arf.control.router`; its default table in `configs/` |
 | Repo writer, campaign repo, event log (§4.5, §7.2) | `arf.control.repo` |
 | Novelty Ledger, idea archive, search-quality metrics (§4.5, §5.2, §7.2) | `arf.control.ledger` |
 | Configuration loading (§4.6) | `arf.control.config`; shipped defaults in `configs/`; see [configuration](./config.md) |

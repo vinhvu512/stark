@@ -8,7 +8,8 @@ from pathlib import Path
 from typing import Any, cast
 
 from arf.control.config.layers import ConfigError, read_bounded_bytes, to_file_error_lines
-from arf.schemas.config import SCHEMA_VERSION, CampaignConfig, find_config_conflicts
+from arf.control.config.merge import find_campaign_conflicts
+from arf.schemas.config import SCHEMA_VERSION, CampaignConfig
 from arf.schemas.violations import SchemaViolation, to_validated_model
 
 FILE_MODE = 0o644
@@ -55,7 +56,7 @@ def _to_checked_config(raw_json: bytes) -> CampaignConfig:
     if type(version) is not int or version != SCHEMA_VERSION:
         raise SchemaViolation((f"schema_version: {version!r}, this code reads {SCHEMA_VERSION}",))
     config = to_validated_model(CampaignConfig, raw_json)
-    conflict_lines = tuple(conflict.to_line() for conflict in find_config_conflicts(config))
+    conflict_lines = tuple(conflict.to_line() for conflict in find_campaign_conflicts(config))
     if conflict_lines:
         raise SchemaViolation(conflict_lines)
     return config

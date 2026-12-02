@@ -5,7 +5,7 @@ import pytest
 
 from arf.schemas.base import SAFE_PATH_PATTERN
 from arf.schemas.config import CampaignConfig, find_config_conflicts
-from arf.schemas.tasks.task import TaskType
+from arf.schemas.tasks.task import ModelTier, TaskType
 from arf.schemas.toml import to_validated_tables
 from arf.schemas.violations import SchemaViolation
 
@@ -56,9 +56,10 @@ def test_config_without_optional_sections_is_valid(config_tables: Tables, sectio
         ("budgets.stop_share", 1.1, "stop_share"),
         ("budgets.stop_share", 0, "stop_share"),
         ("model_tiers.strong.models", [], "models"),
-        ("model_tiers.strong.models", ["a", "a"], "models"),
+        ("model_tiers.strong.models", ["a", "b"], "models"),
+        ("model_tiers.strong.models", ["claude opus"], "models"),
+        ("model_tiers.strong.models", ["claude-opus\n"], "models"),
         ("model_tiers.mid", ..., "no models for tier"),
-        ("router.require_different_family", True, "not supported yet"),
         ("tasks.audit", ..., "audit"),
         ("tasks.intake.routing", {"harness": "none"}, "needs an LLM|harness is 'none'"),
         ("tasks.hyperparameter_tuning.routing", {"harness": "claude_code"}, "model_tier"),
@@ -114,6 +115,31 @@ def test_scripted_audit_is_allowed(config_tables: Tables, edit: Edit) -> None:
     edited = edit(config_tables, "tasks.audit.routing", {"harness": "none"})
     config = to_validated_tables(CampaignConfig, edited)
     assert config.tasks[TaskType.AUDIT].routing.model_tier is None
+
+
+def test_different_family_switch_is_valid_on_its_own(config_tables: Tables, edit: Edit) -> None:
+    edited = edit(config_tables, "router.require_different_family", True)
+    assert to_validated_tables(CampaignConfig, edited).router.require_different_family
+
+
+def test_tier_gives_its_one_model(config_tables: Tables) -> None:
+    config = to_validated_tables(CampaignConfig, config_tables)
+    model_choice = config.model_tiers[ModelTier.STRONG].to_model_choice()
+    assert (model_choice.family, model_choice.model) == ("anthropic", "claude-opus-5-5")
+
+
+def test_harness_must_serve_the_family_of_its_tier(config_tables: Tables, edit: Edit) -> None:
+    config = to_validated_tables(
+        CampaignConfig, edit(config_tables, "model_tiers.mid.family", "other")
+    )
+    conflicts = find_config_conflicts(config)
+    mid_task_types = {"tournament", "resource_estimation", "search_step", "audit"}
+    assert {conflict.sections for conflict in conflicts} == {
+        (f"tasks.{task_type}", "model_tiers.mid") for task_type in mid_task_types
+    }
+    assert {conflict.problem for conflict in conflicts} == {
+        "claude_code cannot serve family 'other'"
+    }
 
 
 def test_routings_cover_levels_and_escalation(config_tables: Tables) -> None:

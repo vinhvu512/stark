@@ -9,7 +9,7 @@ from arf.schemas.base import MAX_COUNT
 from arf.schemas.cost import UNKNOWN_USD
 from arf.schemas.tasks.catalog import Task, TaskResult
 from arf.schemas.tasks.result import ResultStatus
-from arf.schemas.tasks.task import Harness, ModelTier, TaskType
+from arf.schemas.tasks.task import HARNESS_FAMILIES, Harness, ModelChoice, TaskType
 from arf.schemas.tasks.validation import SchemaViolation, to_result
 from arf.workers.harness.claude_code.events import FinalEvent, SessionReport
 from arf.workers.harness.claude_code.no_tool.prompt import build_output_schema, build_prompt
@@ -43,17 +43,8 @@ class UnsupportedTask(ValueError):
 class NoToolAdapter:
     """A `HarnessAdapter` for tasks that only need the model to read and answer."""
 
-    def __init__(
-        self,
-        *,
-        skills_folder: Path,
-        models_by_tier: Mapping[ModelTier, str],
-        executable: str = "claude",
-    ) -> None:
-        if ModelTier.ALT in models_by_tier:
-            raise ValueError("tier alt is another model family; Claude Code cannot serve it")
+    def __init__(self, *, skills_folder: Path, executable: str = "claude") -> None:
         self._skills_folder = skills_folder
-        self._models_by_tier = models_by_tier
         self._executable = executable
 
     def answer_task(self, task: Task, *, campaign_repo: Path) -> TaskResult:
@@ -67,9 +58,10 @@ class NoToolAdapter:
 
     def _build_request(self, task: Task, campaign_repo: Path) -> SessionRequest:
         assert_supported(task)
-        tier, effort = task.routing.model_tier, task.routing.effort
-        if tier is None or effort is None or tier not in self._models_by_tier:
-            raise UnsupportedTask(f"no model is configured for tier {tier!r}")
+        model_choice = _get_model_choice(task)
+        effort = task.routing.effort
+        if effort is None:
+            raise UnsupportedTask("the task names no effort")
         prompt = build_prompt(
             task,
             skill=read_skill(self._skills_folder, task.task_type),
@@ -78,7 +70,7 @@ class NoToolAdapter:
         return SessionRequest(
             prompt=prompt,
             output_schema=build_output_schema(task.task_type),
-            model=self._models_by_tier[tier],
+            model=model_choice.model,
             effort=effort,
             limits=task.limits,
         )
@@ -94,6 +86,16 @@ def assert_supported(task: Task) -> None:
         raise UnsupportedTask("the task allows tools, this adapter has none")
     if task.limits.max_wall_seconds > MAX_WALL_SECONDS:
         raise UnsupportedTask(f"a short task gets at most {MAX_WALL_SECONDS} s")
+
+
+def _get_model_choice(task: Task) -> ModelChoice:
+    """Config load already refuses another family; a task built by hand may still name one."""
+    model_choice = task.model_choice
+    if model_choice is None:
+        raise UnsupportedTask("the task names no model")
+    if model_choice.family not in HARNESS_FAMILIES[Harness.CLAUDE_CODE]:
+        raise UnsupportedTask(f"claude_code cannot serve family {model_choice.family!r}")
+    return model_choice
 
 
 def _to_unstarted_result(task: Task, reason: str) -> TaskResult:

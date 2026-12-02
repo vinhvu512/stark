@@ -11,6 +11,7 @@ from pydantic import Field, model_validator
 from arf.schemas.base import (
     Identifier,
     IsoDate,
+    ModelName,
     NonEmptyText,
     NonNegativeCount,
     PositiveCount,
@@ -19,17 +20,18 @@ from arf.schemas.base import (
     SchemaModel,
     Sha256,
     Share,
-    assert_unique,
 )
 from arf.schemas.contract import Contract
 from arf.schemas.levels import AutonomyLevel, FidelityLevel, VenueTier
 from arf.schemas.references import PaperRef
 from arf.schemas.tasks.catalog import MODELS_BY_TASK_TYPE
 from arf.schemas.tasks.task import (
+    HARNESS_FAMILIES,
     Effort,
     Harness,
     LadderTaskEnvelope,
     Limits,
+    ModelChoice,
     ModelTier,
     Routing,
     TaskEnvelope,
@@ -95,25 +97,22 @@ class Budgets(SchemaModel):
 
 
 class ModelTierSettings(SchemaModel):
-    """The models of one family, the first choice first, then its fallbacks."""
+    """The one model of a tier and its family; there is no fallback model.
+
+    `models` stays a list so that configs saved before it held one model keep loading.
+    """
 
     family: Identifier
-    models: Annotated[tuple[NonEmptyText, ...], Field(min_length=1)]
+    models: Annotated[tuple[ModelName, ...], Field(min_length=1, max_length=1)]
 
-    @model_validator(mode="after")
-    def assert_models_unique(self) -> Self:
-        assert_unique(self.models, field_name="models")
-        return self
+    def to_model_choice(self) -> ModelChoice:
+        return ModelChoice(family=self.family, model=self.models[0])
 
 
 class RouterSettings(SchemaModel):
-    require_different_family: bool
+    """`require_different_family`: a checking role uses another family than the role it checks."""
 
-    @model_validator(mode="after")
-    def assert_rule_is_enforceable(self) -> Self:
-        if self.require_different_family:
-            raise ValueError("require_different_family: true is not supported yet")
-        return self
+    require_different_family: bool
 
 
 class LevelRouting(SchemaModel):
@@ -315,6 +314,7 @@ def find_config_conflicts(config: CampaignConfig) -> tuple[ConfigConflict, ...]:
         *_find_ceiling_conflicts(config),
         *_find_estimate_conflicts(config),
         *_find_override_conflicts(config),
+        *_find_harness_conflicts(config),
     )
 
 
@@ -417,6 +417,26 @@ def _find_override_conflicts(config: CampaignConfig) -> Iterator[ConfigConflict]
         for name in _find_changed_names(approved, settings):
             yield ConfigConflict(
                 (f"{section}.{name}", "contract.overrides"), "differs from the contract"
+            )
+
+
+def _find_harness_conflicts(config: CampaignConfig) -> Iterator[ConfigConflict]:
+    """Catch at load a route that would fail every task: a harness that cannot run its family.
+
+    The tier may come from `routing`, `levels` or `escalation`, so the whole task section is named.
+    """
+    routes = {
+        (task_type, routing.harness, routing.model_tier)
+        for task_type, settings in config.tasks.items()
+        for routing in settings.build_routings()
+        if routing.model_tier is not None and routing.harness in HARNESS_FAMILIES
+    }
+    for task_type, harness, model_tier in sorted(routes):
+        family = config.model_tiers[model_tier].family
+        if family not in HARNESS_FAMILIES[harness]:
+            yield ConfigConflict(
+                (f"tasks.{task_type}", f"model_tiers.{model_tier}"),
+                f"{harness} cannot serve family {family!r}",
             )
 
 

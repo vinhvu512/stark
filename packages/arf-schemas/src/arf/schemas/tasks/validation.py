@@ -3,7 +3,7 @@
 from pydantic import TypeAdapter
 
 from arf.schemas.tasks.catalog import Task, TaskResult
-from arf.schemas.tasks.result import ResultStatus
+from arf.schemas.tasks.result import ActualModel, ResultStatus
 from arf.schemas.tasks.review_scores import find_review_mismatches
 from arf.schemas.tasks.task import Harness, LadderTaskEnvelope
 from arf.schemas.tasks.task_types.audit import AuditInput, AuditOutput, find_audit_mismatches
@@ -103,9 +103,23 @@ def _find_model_mismatches(task: Task, task_result: TaskResult) -> tuple[str, ..
     has_model = task_result.actual_model is not None
     if has_model and not needs_model:
         return ("actual_model: not allowed, the task was routed to no LLM",)
-    if needs_model and not has_model and task_result.status is ResultStatus.SUCCESS:
+    if task_result.status is not ResultStatus.SUCCESS or not needs_model:
+        return ()
+    if task_result.actual_model is None:
         return ("actual_model: required, the model that answered is always recorded",)
-    return ()
+    return _find_unrequested_model(task, task_result.actual_model)
+
+
+def _find_unrequested_model(task: Task, actual_model: ActualModel) -> tuple[str, ...]:
+    """There is no fallback, so an answer from any other model is a fault."""
+    requested_model = task.model_choice.model if task.model_choice is not None else None
+    requested = (task.routing.harness, requested_model)
+    if (actual_model.harness, actual_model.model) == requested:
+        return ()
+    return (
+        f"actual_model: {actual_model.harness}/{actual_model.model} answered, "
+        f"{task.routing.harness}/{requested_model} was requested",
+    )
 
 
 def _find_level_mismatches(task: Task, task_result: TaskResult) -> tuple[str, ...]:

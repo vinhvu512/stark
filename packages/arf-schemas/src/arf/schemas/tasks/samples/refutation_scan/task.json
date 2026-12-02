@@ -24,6 +24,10 @@
     "model_tier": "alt",
     "effort": "high"
   },
+  "model_choice": {
+    "family": "second",
+    "model": "alt-family-model"
+  },
   "input": {
     "idea_id": "idea-01",
     "delta_statement": "Let each layer learn how many tokens it attends to, instead of one fixed k."

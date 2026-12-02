@@ -28,6 +28,36 @@ def test_result_that_does_not_answer_the_task_is_rejected(
         check_result("kill_review", edits)
 
 
+@pytest.mark.parametrize(
+    "actual_model",
+    [
+        {"harness": "claude_code", "model": "claude-haiku-5-5"},
+        {"harness": "pi", "model": "claude-opus-5-5"},
+    ],
+)
+def test_success_from_another_model_or_harness_is_rejected(
+    check_result: Callable[..., TaskResult], actual_model: dict[str, str]
+) -> None:
+    with pytest.raises(SchemaViolation, match="claude_code/claude-opus-5-5 was requested"):
+        check_result("kill_review", {"actual_model": actual_model})
+
+
+def test_failure_keeps_whichever_model_answered(
+    check_result: Callable[..., TaskResult],
+) -> None:
+    failed = check_result(
+        "kill_review",
+        {
+            "status": "error",
+            "output": ...,
+            "failure_reason": "killed",
+            "actual_model.model": "claude-haiku-5-5",
+        },
+    )
+    assert failed.actual_model is not None
+    assert failed.actual_model.model == "claude-haiku-5-5"
+
+
 def test_model_is_not_allowed_when_the_task_uses_no_llm(
     check_result: Callable[..., TaskResult],
 ) -> None:
