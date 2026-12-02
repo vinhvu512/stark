@@ -100,7 +100,7 @@ scores from a role that runs nothing. **`to_result` rejects more**:
   whichever model answered.
 - Every file that an intake, frontier scan or writing output names is in `files`. A search step's
   `code_path` is in `files` or is a folder with files in it. No path repeats or is both file and
-  folder, also when only case or Unicode spelling differs.
+  folder, also when only case or Unicode spelling differs, and no folder is spelled two ways.
 - Ids, names and choices in a list do not repeat, and a list of papers names each paper once; evidence may
   cite one run or paper more than once. A run has one seed, one fidelity level, and one score per
   metric and evaluator hash.
@@ -129,7 +129,7 @@ whole number; the check rejects them.
 
 The check covers shape, not truth. The repo writer ([campaign-repo.md](./campaign-repo.md)) checks that a
 file exists, matches its hash and is not a link; that git accepts its name and the file system its length;
-that it does not differ only in case or Unicode spelling from a file already in the repo; and that the task
+that neither its name nor a folder differs only in case or Unicode spelling from the repo's; and that the task
 type may write there, since the schema lets any role propose any path. Nothing checks yet that runs are real,
 or compares tuned values with the search range.
 

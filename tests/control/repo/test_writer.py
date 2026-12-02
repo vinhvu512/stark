@@ -199,6 +199,34 @@ def test_a_failed_stage_leaves_head_and_tree_and_the_next_save_works(
     assert read_head_events(repo)[-1] is CampaignEventType.RESULT_ACCEPTED
 
 
+def test_a_path_git_did_not_stage_is_refused_and_rolled_back(
+    repo: CampaignRepo, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    stage_paths = repo.git.stage_paths
+
+    def stage_all_but_the_first(paths: tuple[str, ...]) -> None:
+        stage_paths(paths[1:])
+
+    monkeypatch.setattr(repo.git, "stage_paths", stage_all_but_the_first)
+    with pytest.raises(StepRefusedError, match="did not stage"):
+        repo.writer.save_step(build_writing_step(tmp_path / "s"))
+    assert_unchanged(repo, repo.head)
+
+
+def test_open_from_inside_the_work_tree_still_cleans_the_whole_repo(
+    campaign_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    with open_campaign_repo(campaign_path, now=fixed_now) as repo:
+        repo.writer.save_step(build_decision_step(RepoFile("state/a.json", b"1")))
+    (campaign_path / "junk.md").write_bytes(b"left over")
+    monkeypatch.chdir(campaign_path / "state")
+    with open_campaign_repo(campaign_path, now=fixed_now) as repo:
+        resumed = repo.writer.read_saved_state().events[-1]
+        assert resumed.event_type is CampaignEventType.RESUME
+        assert repo.discarded_paths == ("junk.md",)
+    assert not (campaign_path / "junk.md").exists()
+
+
 def test_a_commit_that_fails_before_the_ref_moves_is_rolled_back(
     repo: CampaignRepo, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -286,7 +314,9 @@ def save_writing_result(repo: CampaignRepo, folder: Path, repo_path: str) -> str
 @pytest.mark.parametrize(
     ("repo_path", "check"),
     [
-        ("Paper/Fig.txt", "spelled unlike"),
+        ("Notes/Fig.txt", "spelled unlike"),
+        ("Notes/new.md", "spelled unlike"),
+        ("notes/Figs/b.txt", "spelled unlike"),
         ("paper/fig.txt/x.txt", "file and a folder"),
         ("paper/figs", "file and a folder"),
     ],
@@ -294,13 +324,19 @@ def save_writing_result(repo: CampaignRepo, folder: Path, repo_path: str) -> str
 def test_a_result_file_clashing_with_a_tracked_one_is_rejected_not_raised(
     repo: CampaignRepo, tmp_path: Path, repo_path: str, check: str
 ) -> None:
-    tracked = (RepoFile("paper/fig.txt", b"1"), RepoFile("paper/figs/a.txt", b"2"))
+    tracked = (
+        RepoFile("paper/fig.txt", b"1"),
+        RepoFile("paper/figs/a.txt", b"2"),
+        RepoFile("notes/fig.txt", b"3"),
+        RepoFile("notes/figs/a.txt", b"4"),
+    )
     head = repo.writer.save_step(build_decision_step(*tracked)).commit
     rejected_head = save_writing_result(repo, tmp_path / "s", repo_path)
     rejected = repo.writer.read_saved_state().events[-1]
     assert rejected.event_type is CampaignEventType.RESULT_REJECTED
     assert check in (rejected.reason or "")
     assert repo.git.read_tracked_paths(rejected_head) == repo.git.read_tracked_paths(head)
+    assert repo.git.read_dirty_paths() == ()
     assert save_writing_result(repo, tmp_path / "s2", repo_path) == rejected_head
 
 

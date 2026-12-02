@@ -189,6 +189,14 @@ def test_a_result_of_another_task_is_a_controller_bug(tmp_path: Path) -> None:
         build_result_step(task, other_result, tmp_path)
 
 
+def test_a_task_id_that_is_not_lowercase_is_a_controller_bug(tmp_path: Path) -> None:
+    task, task_result = read_sample("writing")
+    upper_task = task.model_copy(update={"task_id": "Task-009"})
+    upper_result = task_result.model_copy(update={"task_id": "Task-009"})
+    with pytest.raises(ValueError, match="lowercase"):
+        build_result_step(upper_task, upper_result, tmp_path)
+
+
 def test_the_digest_ignores_ledger_event_ids_but_not_content() -> None:
     def build_step(event_id: int, direction_id: str) -> Step:
         opened = DirectionOpened(

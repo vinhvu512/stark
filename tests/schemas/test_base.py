@@ -17,6 +17,7 @@ from arf.schemas.base import (
     Sha256,
     UtcTimestamp,
     find_clashing_paths,
+    find_respelled_paths,
     to_disk_path,
 )
 
@@ -156,6 +157,17 @@ def test_disk_path_matches_spellings_a_file_system_treats_as_one(first: str, sec
 
 def test_disk_path_keeps_compatibility_forms_apart() -> None:
     assert to_disk_path("\uff32EJECTED/x") != to_disk_path("rejected/x")
+
+
+def test_respelled_paths_finds_a_folder_spelled_unlike_an_earlier_one() -> None:
+    paths = ["paper/a.tex", "Paper/b.tex", "paper/sections/c.tex", "PAPER/sections/d.tex"]
+    assert find_respelled_paths(paths) == ["Paper/b.tex", "PAPER/sections/d.tex"]
+
+
+def test_respelled_paths_compares_with_known_paths_first() -> None:
+    known_paths = ["paper/sections/method.tex"]
+    paths = ["paper/notes.md", "Paper/notes.md", "paper/Sections/x.tex", "paper/sections.md"]
+    assert find_respelled_paths(paths, known_paths) == ["Paper/notes.md", "paper/Sections/x.tex"]
 
 
 def test_clashing_paths_finds_a_file_that_is_also_a_folder() -> None:

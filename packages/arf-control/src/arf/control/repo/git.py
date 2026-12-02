@@ -4,6 +4,7 @@ import os
 import re
 import subprocess
 import unicodedata
+from collections.abc import Sequence
 from pathlib import Path
 
 from arf.control.repo.files import save_readable_file
@@ -51,7 +52,7 @@ class GitRepo:
     def __init__(
         self, work_tree: Path, *, lock_fd: int | None = None, executable: str = "git"
     ) -> None:
-        self.work_tree = work_tree
+        self.work_tree = work_tree.absolute()
         self.git_dir = work_tree / ".git"
         self._lock_fd = lock_fd
         self._executable = executable
@@ -90,6 +91,12 @@ class GitRepo:
         self._read_git_output(
             ("add", "--force", "--pathspec-from-file=-", "--pathspec-file-nul"), stdin=pathspecs
         )
+
+    def find_unstaged_paths(self, paths: Sequence[str]) -> list[str]:
+        """Return each of `paths` the index does not hold under exactly that spelling."""
+        listing = self._read_git_output(("ls-files", "-z", "--full-name"))
+        staged_paths = {_to_path_text(path) for path in listing.split(b"\0") if path}
+        return [path for path in paths if path not in staged_paths]
 
     def save_commit(self, message: str) -> str:
         self._read_git_output(("commit", "--quiet", "--no-verify", "--message", message))
@@ -193,6 +200,8 @@ class GitRepo:
             completed = subprocess.run(
                 command,
                 input=stdin,
+                # From a folder inside the work tree, git reads pathspecs relative to it.
+                cwd=self.work_tree if needs_repo else None,
                 capture_output=True,
                 env=self._build_environment(),
                 timeout=GIT_TIMEOUT_SECONDS,

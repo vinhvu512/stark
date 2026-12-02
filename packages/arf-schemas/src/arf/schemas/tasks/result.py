@@ -15,6 +15,7 @@ from arf.schemas.base import (
     Sha256,
     assert_unique,
     find_clashing_paths,
+    find_respelled_paths,
     to_disk_path,
 )
 from arf.schemas.cost import UNKNOWN_USD, Cost
@@ -109,6 +110,9 @@ class ResultEnvelope[OutputT: SchemaModel](SchemaModel):
         clashing_paths = find_clashing_paths(disk_paths)
         if clashing_paths:
             raise ValueError(f"files: both a file and a folder: {clashing_paths}")
+        respelled_paths = find_respelled_paths(file.repo_path for file in self.files)
+        if respelled_paths:
+            raise ValueError(f"files: a folder spelled two ways: {respelled_paths}")
         return self
 
     @model_validator(mode="after")

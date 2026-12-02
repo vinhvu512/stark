@@ -117,6 +117,34 @@ def find_clashing_paths(paths: Iterable[str]) -> list[str]:
     ]
 
 
+def find_respelled_paths(paths: Iterable[str], known_paths: Iterable[str] = ()) -> list[str]:
+    """Return each of `paths` whose name or a folder is spelled unlike one seen before it.
+
+    `known_paths` are seen first. Spellings `to_disk_path` folds together share one place on disk.
+    """
+    spelling_by_disk_prefix: dict[str, str] = {}
+    for known_path in known_paths:
+        spelling_by_disk_prefix.update(_build_prefix_spellings(known_path))
+    respelled_paths: list[str] = []
+    for path in paths:
+        prefix_spellings = _build_prefix_spellings(path)
+        if _has_other_spelling(prefix_spellings, spelling_by_disk_prefix):
+            respelled_paths.append(path)
+        else:
+            spelling_by_disk_prefix.update(prefix_spellings)
+    return respelled_paths
+
+
+def _build_prefix_spellings(path: str) -> dict[str, str]:
+    parts = path.split("/")
+    prefixes = ["/".join(parts[:length]) for length in range(1, len(parts) + 1)]
+    return {to_disk_path(prefix): prefix for prefix in prefixes}
+
+
+def _has_other_spelling(prefix_spellings: dict[str, str], known: dict[str, str]) -> bool:
+    return any(known.get(disk, spelled) != spelled for disk, spelled in prefix_spellings.items())
+
+
 def assert_unique(labels: Iterable[str], *, field_name: str) -> None:
     """Raise ValueError when a label appears twice."""
     seen_labels: set[str] = set()

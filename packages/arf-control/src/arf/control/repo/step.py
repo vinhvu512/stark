@@ -83,10 +83,13 @@ WRITER_SET_LEDGER_FIELDS = ("event_id",)
 def build_result_step(task: Task, task_result: TaskResult, session_folder: Path) -> Step:
     """Return the step that stores `task_result`; a worker's fault gives a rejection, never raises.
 
-    Raise ValueError only when `task_result` answers another task: a controller bug.
+    Raise ValueError only for a controller bug: `task_result` answers another task, or the task id
+    is not lowercase (`tasks/T1/` and `tasks/t1/` are one folder on macOS).
     """
     if task_result.task_id != task.task_id:
         raise ValueError(f"result of {task_result.task_id!r} given for {task.task_id!r}")
+    if task.task_id != task.task_id.lower():
+        raise ValueError(f"task_id: the controller mints lowercase ids, not {task.task_id!r}")
     if task_result.status is ResultStatus.SCHEMA_MISMATCH:
         return _build_mismatch_step(task, task_result, session_folder)
     try:

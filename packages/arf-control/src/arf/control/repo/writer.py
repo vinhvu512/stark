@@ -21,7 +21,7 @@ from arf.control.repo.step import (
     calculate_step_sha256,
     to_sha256,
 )
-from arf.schemas.base import find_clashing_paths, to_disk_path
+from arf.schemas.base import find_clashing_paths, find_respelled_paths, to_disk_path
 from arf.schemas.campaign_events import RESULT_EVENT_TYPES, CampaignEvent
 from arf.schemas.ledger import LedgerEntry
 from arf.schemas.tasks.catalog import Task, TaskResult
@@ -149,7 +149,13 @@ class RepoWriter:
             _append_lines(work_tree / LEDGER_FILE, ledger_entries)
             staged_paths.append(LEDGER_FILE)
         _append_lines(work_tree / EVENT_LOG, events)
-        self._git.stage_paths((*staged_paths, EVENT_LOG))
+        staged_paths.append(EVENT_LOG)
+        self._git.stage_paths(tuple(staged_paths))
+        unstaged_paths = self._git.find_unstaged_paths(staged_paths)
+        if unstaged_paths:
+            # A spelling the file system folded passes `git add` silently;
+            # committing it would break HEAD's invariants.
+            raise StepRefusedError(f"files: git did not stage {unstaged_paths[:MAX_LISTED_PATHS]}")
         return self._git.save_commit(_build_commit_message(events))
 
     def _save_quarantine(self, raw_payload: bytes) -> None:
@@ -236,15 +242,11 @@ def _find_path_problems(step: Step, tracked_paths: frozenset[str]) -> list[str]:
 def _find_tracked_path_problems(step: Step, tracked_paths: frozenset[str]) -> list[str]:
     step_paths = [repo_file.path for repo_file in step.files]
     disk_paths = [to_disk_path(repo_path) for repo_path in step_paths]
-    tracked_by_disk_path = {to_disk_path(tracked): tracked for tracked in tracked_paths}
-    respelled = [
-        repo_path
-        for repo_path, disk_path in zip(step_paths, disk_paths, strict=True)
-        if tracked_by_disk_path.get(disk_path, repo_path) != repo_path
-    ]
-    clashing_paths = find_clashing_paths({*disk_paths, *tracked_by_disk_path})
+    respelled_paths = find_respelled_paths(step_paths, tracked_paths)
+    tracked_disk_paths = {to_disk_path(tracked) for tracked in tracked_paths}
+    clashing_paths = find_clashing_paths({*disk_paths, *tracked_disk_paths})
     labelled_paths = (
-        ("files: spelled unlike the tracked file", respelled),
+        ("files: a name or folder spelled unlike the tracked one", respelled_paths),
         ("files: both a file and a folder", clashing_paths),
     )
     return [f"{label}: {paths[:MAX_LISTED_PATHS]}" for label, paths in labelled_paths if paths]

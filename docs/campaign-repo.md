@@ -45,9 +45,12 @@ with open_campaign_repo(path, now=utc_clock) as repo:  # holds the writer lock
   `build_rejected_step` and `merge_steps` from `arf.control.repo.step`. A kill review saves its result, the
   `kill` event and the Ledger verdict as one merged step.
 - A step is one commit, or nothing of it. Before writing, the writer refuses a dirty work tree, a step without
-  an event, a path it cannot store, a path spelled unlike the tracked one (case or Unicode), a file where a
+  an event, a path it cannot store, a name or folder spelled unlike the tracked one (case or Unicode), a file where a
   folder is tracked or the reverse, an event pointing to a file that will not exist, and a broken Ledger rule.
-  Each raises `StepRefusedError` or `LedgerRuleError` with nothing written.
+  Each raises `StepRefusedError` or `LedgerRuleError` with nothing written. After `git add`, the writer
+  checks the index holds every path as spelled, and rolls back with `StepRefusedError` if not.
+- Task and direction ids the controller mints must be lowercase: `tasks/T1/` and `tasks/t1/` are one folder
+  on macOS. `build_result_step` raises `ValueError` for a task id that is not.
 - The clock must give UTC times (`ValueError` otherwise); the writer stamps each event's id, time, campaign
   and step digest.
 
@@ -75,10 +78,12 @@ already has one raises `ResultConflictError`; the same result again is a no-op.
 
 A proposed file is refused when the result failed, when it is a link, under a linked folder, not a regular
 file, over 64 MiB (256 MiB and 1000 files per step), in an area the task type may not write, has a part
-starting with `.git` (invisible format characters ignored) or named `git~1`, is not NFC, is longer than 255
-bytes in one part or 512 in all, or when its bytes differ from the declared sha256. The raw output is cut at
-1 MiB. A rejected event's reason holds the refusal and the paths involved, never the worker's own text such
-as `failure_reason`.
+starting with `.git` (invisible format characters ignored) or named `git~1`, spells its name or a folder
+unlike the tracked one, spells a controller folder (`contract/`, `directions/<id>/` and the others) in
+anything but lowercase, is not NFC, is longer than 255 bytes in one part or 512 in all, or when its bytes
+differ from the declared sha256. A result spelling one folder two ways fails the schema check. The raw output
+is cut at 1 MiB. A rejected event's reason holds the refusal and the paths involved, never the worker's own
+text such as `failure_reason`.
 
 ## Opening and recovery
 

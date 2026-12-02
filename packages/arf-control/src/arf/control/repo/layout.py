@@ -17,6 +17,7 @@ CONTRACT_FOLDER = "contract"
 DIRECTIONS_FOLDER = "directions"
 CONTROLLER_FILES = frozenset({CAMPAIGN_FILE, CONFIG_FILE, EVENT_LOG})
 CONTROLLER_FOLDERS = frozenset({"ledger", TASKS_FOLDER, "state", "gates", "archive"})
+RESERVED_FOLDERS = CONTROLLER_FOLDERS | {CONTRACT_FOLDER, DIRECTIONS_FOLDER}
 # Inside directions/<id>/: the locked protocol and the direction's state.
 DIRECTION_CONTROLLER_PREFIXES = ("protocol", "state")
 QUARANTINE_SUFFIX = ".quarantine"
@@ -67,9 +68,17 @@ def is_writable_by(task_type: TaskType, repo_path: str) -> bool:
     if not is_storable_path(repo_path):
         return False
     parts = to_disk_path(repo_path).split("/")
+    if _is_respelled_reserved_folder(repo_path.split("/"), parts):
+        return False
     if parts[0] == CONTRACT_FOLDER:
         return task_type is TaskType.INTAKE
     return not _is_controller_owned(parts)
+
+
+def _is_respelled_reserved_folder(spelled_parts: list[str], parts: list[str]) -> bool:
+    # Once tracked, `Directions/d1/` would refuse the controller's `directions/d1/protocol.json`.
+    reserved_depth = 2 if parts[0] == DIRECTIONS_FOLDER else 1
+    return parts[0] in RESERVED_FOLDERS and spelled_parts[:reserved_depth] != parts[:reserved_depth]
 
 
 def _is_controller_owned(parts: list[str]) -> bool:

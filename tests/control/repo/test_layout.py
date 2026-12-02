@@ -39,6 +39,9 @@ def test_workers_may_write_outside_controller_areas(repo_path: str) -> None:
         "directions/dir-01/State.json",
         "directions",
         "Directions/dir-01",
+        "Directions/dir-01/notes.md",
+        "directions/Dir-01/notes.md",
+        "Contract/contract.toml",
         "contract/contract.toml",
     ],
 )
@@ -65,6 +68,7 @@ def test_paths_that_are_not_plain_relative_paths_are_refused(repo_path: str) -> 
 
 def test_only_intake_writes_the_contract() -> None:
     assert is_writable_by(TaskType.INTAKE, "contract/contract.toml")
+    assert not is_writable_by(TaskType.INTAKE, "Contract/contract.toml")
     assert not is_writable_by(TaskType.INTAKE, "ledger/x")
 
 

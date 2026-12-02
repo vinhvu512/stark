@@ -117,6 +117,14 @@ def test_a_path_cannot_be_both_a_file_and_a_folder(
         check_result("kill_review", {"files": proposed_files})
 
 
+def test_a_folder_spelled_two_ways_is_rejected(check_result: Callable[..., TaskResult]) -> None:
+    proposed_files = [
+        {"repo_path": path, "workspace_path": "a", "sha256": "0" * 64} for path in ("A/x", "a/y")
+    ]
+    with pytest.raises(SchemaViolation, match="a folder spelled two ways"):
+        check_result("kill_review", {"files": proposed_files})
+
+
 def test_files_that_only_share_a_prefix_are_accepted(
     check_result: Callable[..., TaskResult],
 ) -> None:
