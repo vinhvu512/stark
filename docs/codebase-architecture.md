@@ -94,6 +94,7 @@ stark/
 │   │   └── src/arf/workers/
 │   │       ├── harness/            exists     one folder per harness; the files beside them are shared
 │   │       │   ├── kit.py, input_files.py, session_folder.py   the worker kit; what a session reads and leaves
+│   │       │   ├── container/      exists     for any harness: Docker client, session lifecycle, frozen commit, scans
 │   │       │   └── claude_code/    exists     shared by both adapters: stream reading, sign-in, result building
 │   │       │       ├── no_tool/    exists     adapter.py: tasks without tools, run on the host
 │   │       │       └── container/  exists     adapter.py: tasks with tools, one locked-down container per attempt

@@ -12,11 +12,11 @@ import pytest
 from arf.schemas.tasks.catalog import Task, TaskResult
 from arf.schemas.tasks.validation import to_result
 from arf.workers.harness.claude_code.container import adapter as adapter_module
-from arf.workers.harness.claude_code.container import session
 from arf.workers.harness.claude_code.container.adapter import (
     ContainerAdapter,
     ContainerAdapterSettings,
 )
+from arf.workers.harness.container import session
 
 from ..conftest import build_assistant_event, build_final_event
 from .conftest import TOKEN, FakeDocker, build_structured_answer

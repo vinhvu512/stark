@@ -4,8 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from arf.workers.harness.claude_code.container import workspace_files
-from arf.workers.harness.claude_code.container.workspace_files import (
+from arf.workers.harness.container import workspace_files
+from arf.workers.harness.container.workspace_files import (
     CollectedFile,
     UnsafeWorkspace,
     read_workspace_files,

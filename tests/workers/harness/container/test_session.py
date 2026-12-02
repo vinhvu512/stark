@@ -6,9 +6,9 @@ from pathlib import Path
 
 import pytest
 
-from arf.workers.harness.claude_code.container import session
-from arf.workers.harness.claude_code.container.docker_client import DockerClient
-from arf.workers.harness.claude_code.container.session import (
+from arf.workers.harness.container import session
+from arf.workers.harness.container.docker_client import DockerClient
+from arf.workers.harness.container.session import (
     ContainerNotStarted,
     ContainerRequest,
     OutputCaps,
@@ -21,7 +21,7 @@ from arf.workers.harness.claude_code.container.session import (
 )
 from arf.workers.sandbox.container import ContainerSpec, Mount
 
-from .conftest import FakeDocker
+from .fake_docker import FakeDocker
 
 NETWORK = "arf-session-net"
 WORKER = "arf-worker-7"

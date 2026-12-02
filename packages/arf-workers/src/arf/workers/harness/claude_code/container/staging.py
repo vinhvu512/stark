@@ -9,7 +9,7 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import NamedTuple
 
-from arf.workers.harness.claude_code.container.frozen_commit import save_frozen_tree
+from arf.workers.harness.container.frozen_commit import save_frozen_tree
 from arf.workers.harness.input_files import MAX_INPUT_BYTES, UnreadableInput, get_plain_file
 from arf.workers.harness.kit import get_claude_code_folder
 

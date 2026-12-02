@@ -13,7 +13,7 @@ from enum import StrEnum
 from pathlib import Path
 from typing import IO, BinaryIO, NamedTuple, cast
 
-from arf.workers.harness.claude_code.container.docker_client import (
+from arf.workers.harness.container.docker_client import (
     DockerClient,
     DockerError,
     to_short_text,

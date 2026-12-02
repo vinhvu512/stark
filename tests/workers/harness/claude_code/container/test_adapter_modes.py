@@ -12,8 +12,8 @@ from arf.schemas.tasks.catalog import Task, TaskResult
 from arf.schemas.tasks.validation import to_result
 from arf.workers.harness.claude_code.container import staging
 from arf.workers.harness.claude_code.container.adapter import ContainerAdapter
-from arf.workers.harness.claude_code.container.frozen_commit import FrozenCommitSetupError
 from arf.workers.harness.claude_code.gateway_sign_in import GatewaySignIn
+from arf.workers.harness.container.frozen_commit import FrozenCommitSetupError
 
 from ..conftest import build_assistant_event, build_final_event
 from ..gateway_stand_in import ADMIN_KEY, TASK_KEY, StandInGateway

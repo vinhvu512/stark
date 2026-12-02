@@ -4,6 +4,8 @@ from pathlib import Path
 
 import pytest
 
+from .container.fake_docker import FakeDocker
+
 
 @pytest.fixture
 def campaign_repo(tmp_path: Path) -> Path:
@@ -29,3 +31,8 @@ def new_session_folder(tmp_path: Path) -> Callable[[], Path]:
     """Each call names a session folder that does not exist yet."""
     numbers = itertools.count()
     return lambda: tmp_path / f"session-{next(numbers)}"
+
+
+@pytest.fixture
+def fake_docker(tmp_path: Path) -> FakeDocker:
+    return FakeDocker(tmp_path / "docker")

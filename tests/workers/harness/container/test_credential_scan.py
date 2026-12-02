@@ -5,8 +5,8 @@ from urllib.parse import quote
 
 import pytest
 
-from arf.workers.harness.claude_code.container import credential_scan
-from arf.workers.harness.claude_code.container.credential_scan import (
+from arf.workers.harness.container import credential_scan
+from arf.workers.harness.container.credential_scan import (
     assert_scannable_secrets,
     build_secret_patterns,
     has_secret,

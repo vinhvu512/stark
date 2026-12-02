@@ -1,6 +1,6 @@
 import pytest
 
-from arf.workers.harness.claude_code.container.docker_client import is_supported_version
+from arf.workers.harness.container.docker_client import is_supported_version
 
 
 @pytest.mark.parametrize(

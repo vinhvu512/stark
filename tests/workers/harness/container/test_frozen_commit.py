@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from arf.workers.harness.claude_code.container import frozen_commit
-from arf.workers.harness.claude_code.container.frozen_commit import (
+from arf.workers.harness.container import frozen_commit
+from arf.workers.harness.container.frozen_commit import (
     FrozenCommitError,
     FrozenCommitSetupError,
     save_frozen_tree,

@@ -15,38 +15,13 @@ from arf.schemas.tasks.catalog import Task, TaskResult
 from arf.schemas.tasks.result import FailureKind, ResultStatus
 from arf.schemas.tasks.task import Role, TaskType
 from arf.schemas.tasks.task_types.audit import AuditCheck, AuditInput
-from arf.workers.harness.claude_code.container.credential_scan import (
-    assert_scannable_secrets,
-    build_secret_patterns,
-    has_secret,
-)
-from arf.workers.harness.claude_code.container.docker_client import (
-    DockerClient,
-    DockerError,
-    calculate_deadline_label,
-    is_supported_version,
-)
-from arf.workers.harness.claude_code.container.frozen_commit import FrozenCommitSetupError
 from arf.workers.harness.claude_code.container.prompt import build_container_prompt
-from arf.workers.harness.claude_code.container.session import (
-    ContainerNotStarted,
-    ContainerOutcome,
-    ContainerRequest,
-    SessionPaths,
-    StopReason,
-    post_container_session,
-    sweep_expired_objects,
-)
 from arf.workers.harness.claude_code.container.staging import (
     StagedFolders,
     save_staged_folders,
     save_system_prompt,
 )
 from arf.workers.harness.claude_code.container.tool_events import build_tool_call_events
-from arf.workers.harness.claude_code.container.workspace_files import (
-    UnsafeWorkspace,
-    read_workspace_files,
-)
 from arf.workers.harness.claude_code.events import SessionReport, to_report
 from arf.workers.harness.claude_code.output_schema import build_output_schema
 from arf.workers.harness.claude_code.session_record import build_llm_call_event
@@ -65,6 +40,31 @@ from arf.workers.harness.claude_code.session_setup import (
     get_model,
 )
 from arf.workers.harness.claude_code.sign_in import SessionCredential, SignIn, SignInError
+from arf.workers.harness.container.credential_scan import (
+    assert_scannable_secrets,
+    build_secret_patterns,
+    has_secret,
+)
+from arf.workers.harness.container.docker_client import (
+    DockerClient,
+    DockerError,
+    calculate_deadline_label,
+    is_supported_version,
+)
+from arf.workers.harness.container.frozen_commit import FrozenCommitSetupError
+from arf.workers.harness.container.session import (
+    ContainerNotStarted,
+    ContainerOutcome,
+    ContainerRequest,
+    SessionPaths,
+    StopReason,
+    post_container_session,
+    sweep_expired_objects,
+)
+from arf.workers.harness.container.workspace_files import (
+    UnsafeWorkspace,
+    read_workspace_files,
+)
 from arf.workers.harness.input_files import UnreadableInput, read_skill
 from arf.workers.harness.session_folder import (
     EVENTS_NAME,

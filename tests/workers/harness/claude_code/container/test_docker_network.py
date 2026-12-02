@@ -7,11 +7,11 @@ from typing import Any
 
 import pytest
 
-from arf.workers.harness.claude_code.container.docker_client import (
+from arf.workers.harness.container.docker_client import (
     DockerClient,
     calculate_deadline_label,
 )
-from arf.workers.harness.claude_code.container.session import (
+from arf.workers.harness.container.session import (
     ContainerRequest,
     SessionPaths,
     post_container_session,
