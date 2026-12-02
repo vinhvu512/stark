@@ -1,6 +1,6 @@
 """The most each worker role may have (SD §7.1): network, Bash and its file folder; no I/O here."""
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from enum import StrEnum
 from typing import NamedTuple, assert_never
 
@@ -84,3 +84,12 @@ def get_role_policy(role: Role) -> RolePolicy:
             return RolePolicy(NetworkAccess.NONE)
         case _:
             assert_never(role)
+
+
+def find_file_outside_folder(role: Role, repo_paths: Iterable[str]) -> str | None:
+    """Return the first path not inside the role's folder; a role without one has no inside."""
+    folder = get_role_policy(role).file_folder
+    for repo_path in repo_paths:
+        if folder is None or not repo_path.startswith(f"{folder}/"):
+            return repo_path
+    return None

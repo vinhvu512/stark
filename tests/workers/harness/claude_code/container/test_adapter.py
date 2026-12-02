@@ -187,6 +187,25 @@ def test_task_without_web_fetch_opens_only_the_model_host(
     assert "WebFetch" not in argv[argv.index("--tools") + 1]
 
 
+def test_writer_proposing_a_file_outside_paper_fails_as_unsafe_output(
+    answer: Callable[..., TaskResult], fake_docker: FakeDocker
+) -> None:
+    save_writing_scenario(
+        fake_docker,
+        files={
+            "files/paper/sections/method.tex": METHOD_TEXT,
+            "files/contract/contract.toml": "budget = 1",
+        },
+    )
+    failed = answer()
+    assert (failed.status, failed.failure_kind) == ("error", "unsafe_output")
+    assert (
+        failed.failure_reason
+        == "writer may propose files only in paper/, not contract/contract.toml"
+    )
+    assert failed.files == ()
+
+
 def test_holdout_reviewer_is_refused_before_docker(
     answer: Callable[..., TaskResult], fake_docker: FakeDocker
 ) -> None:

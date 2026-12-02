@@ -1,3 +1,6 @@
+import json
+from importlib import resources
+
 import pytest
 
 from arf.schemas.tasks.task import Role
@@ -8,6 +11,7 @@ from arf.workers.sandbox.roles import (
     NETWORK_HOSTS,
     NetworkAccess,
     RolePolicy,
+    find_file_outside_folder,
     get_role_policy,
 )
 
@@ -92,3 +96,40 @@ def test_every_network_has_a_host_list_the_egress_plan_accepts():
 )
 def test_hosts_that_fail_without_a_key_or_redirect_off_the_list_are_left_out(left_out: str):
     assert left_out not in LITERATURE_HOSTS
+
+
+@pytest.mark.parametrize(
+    ("role", "repo_path"),
+    [
+        (Role.INTAKE, "contract/contract.toml"),
+        (Role.FRONTIER_SCANNER, "frontier/2026-11-30/summary.md"),
+        (Role.WRITER, "paper/sections/method.tex"),
+    ],
+)
+def test_file_inside_the_role_folder_passes(role: Role, repo_path: str):
+    assert find_file_outside_folder(role, [repo_path]) is None
+
+
+@pytest.mark.parametrize(
+    "repo_path", ["paperx/a.tex", "paper", "contract/contract.toml", "directions/d/claims.json"]
+)
+def test_file_outside_the_writer_folder_is_found(repo_path: str):
+    assert find_file_outside_folder(Role.WRITER, ["paper/main.tex", repo_path]) == repo_path
+
+
+def test_role_without_a_folder_has_every_file_outside():
+    assert find_file_outside_folder(Role.KILL_REVIEWER, ["paper/main.tex"]) == "paper/main.tex"
+
+
+def test_no_files_is_never_outside():
+    assert find_file_outside_folder(Role.KILL_REVIEWER, []) is None
+
+
+@pytest.mark.parametrize("task_type", ["intake", "frontier_scan", "writing"])
+def test_sample_results_propose_files_inside_their_role_folder(task_type: str):
+    samples = resources.files("arf.schemas.tasks") / "samples" / task_type
+    role = Role(json.loads((samples / "task.json").read_text(encoding="utf-8"))["role"])
+    result = json.loads((samples / "result.json").read_text(encoding="utf-8"))
+    repo_paths = [file["repo_path"] for file in result["files"]]
+    assert repo_paths
+    assert find_file_outside_folder(role, repo_paths) is None
