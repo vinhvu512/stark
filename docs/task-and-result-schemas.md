@@ -14,6 +14,7 @@ the models in `packages/arf-schemas/src/arf/schemas/tasks/`; this page says what
 | `input_files` | The only campaign repo files the worker may read; includes every file `input` names. For a holdout review, exactly the paper and the rubric. An audit also reads everything at its `frozen_commit` |
 | `limits` | Wall time, money, turns, tokens and allowed tools. `max_tokens` leaves out input read from a cache. An empty tool list means no tools |
 | `routing` | Harness, model tier and effort, filled by the Resource Router. With harness `none`, the other two are null; only tuning and scripted audits may use it |
+| `model_choice` | The model the Resource Router picked for the tier, and its family. Null exactly when the harness is `none`; the JSON Schema cannot say so, `to_task` checks it |
 | `input` | What this task type needs (below) |
 
 ## What a result holds
@@ -27,7 +28,7 @@ the models in `packages/arf-schemas/src/arf/schemas/tasks/`; this page says what
 | `measurements` | Scores of runs: run, metric, score, seed, fidelity level, evaluator hash. Only from search steps, tuning and audits |
 | `evidence` | Runs, files, figures, tables and citations that back the result |
 | `cost` | Tokens, money and GPU-hours really spent. `input_tokens` leaves out `cached_input_tokens`, which were read from a cache and cost far less. `usd` is at list price, so on a subscription it is not a bill. `usd` is -1 when a failed task never reported it (its session was killed or crashed): never add that to a total, and take the token counts beside it as a minimum |
-| `actual_model` | The harness and model that really answered. Required on success unless the task uses no LLM. It may differ from the routing, to expose fallbacks |
+| `actual_model` | The harness and model that really answered, as the worker side reports it. Required on success unless the task uses no LLM; on success it must equal the task's harness and `model_choice.model`, since there is no fallback |
 | `output` | What this task type returns (below). Required on success, null on failure |
 
 ## Task types
@@ -81,7 +82,8 @@ scores from a role that runs nothing. **`to_result` rejects more**:
 
 - A success has an `output` and no `failure_reason`; a failure is the other way round.
 - The ids and task type equal the task's. `actual_model` is present exactly when the task needs a model
-  (a failure may leave it out).
+  (a failure may leave it out), and on success it names the task's harness and model; a failure keeps
+  whichever model answered.
 - Every file that an intake, frontier scan or writing output names is in `files`. A search step's
   `code_path` is in `files` or is a folder with files in it. No path repeats or is both file and
   folder, also when only case or Unicode spelling differs.

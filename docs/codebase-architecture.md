@@ -1,6 +1,6 @@
 # Codebase architecture
 
-Nov 29, 2026
+Dec 2, 2026
 
 This document says where code goes in this repo and which parts may depend on which. It follows the
 [PRD](./PRD%20Agent%20Research%20Factory%20%28v0.2,%20English%29.md) (v0.2) and the
@@ -84,7 +84,7 @@ stark/
 │   │       ├── scheduler/          queue, GPU and LLM-budget pools, retries, spend
 │   │       ├── allocator/          DirectionAllocator: confidence-interval promotion rule
 │   │       ├── search/             which code version a direction builds on next
-│   │       ├── router/             Resource Router: task type to harness, model tier, effort, budget
+│   │       ├── router/             exists     Resource Router: task type to harness, model, effort, limits
 │   │       ├── repo/               repo writer and campaign repo layout
 │   │       ├── ledger/             Novelty Ledger, idea archive, search-quality metrics
 │   │       ├── config/             exists     load, schema-check, merge by precedence

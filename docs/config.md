@@ -24,7 +24,8 @@ People write TOML. Later layers override earlier ones:
 - The config is checked after every layer, so a bad value cannot hide under a higher layer. Rules that span
   layers run once at the end: the two shares add up to at most 1, `false_kill_check_share` is at least
   `system.minimum_false_kill_check_share`, amounts stay within `system.ceilings`, the contract's estimate fits
-  the budgets, and what runs is what `overrides` approved.
+  the budgets, what runs is what `overrides` approved, every `claude_code` route has an `anthropic` tier, and
+  the Router's different-family rule (below) holds.
 - A venue file names its `template` and `rubric` as paths beside itself, without symlinks. The merged config
   keeps their SHA-256.
 - A config that breaks a rule raises `ConfigError`, which names the file and the field: its place in the
@@ -58,6 +59,27 @@ approving the contract can see where it differs.
 Contract text is at most 4,000 characters and holds no invisible characters: an LLM writes it and a person
 approves it. That excludes emoji built with joiners or variation selectors, and scripts that need
 joiners, such as Persian.
+
+## Models and the Resource Router
+
+A task names a tier (`strong`, `mid`, `alt`); `model_tiers.<tier>` says which model that is and its family.
+`arf.control.router.routes.resolve_route` returns the tier's model as `model_choice`, which the task carries, and
+the worker must answer with exactly that model: there is no fallback.
+
+- `models` holds exactly one model. It stays a list so that configs saved when it could hold fallbacks keep
+  loading; every one of those held one model, so this rule did not need a new `schema_version`.
+- A model name starts with a letter or digit, then holds only letters, digits and `._:/-`, at most 128
+  characters: it reaches a command line. Saved configs all used such names, so this rule did not need a new
+  `schema_version` either.
+- Claude Code runs only Anthropic models, so a route with harness `claude_code` needs a tier whose family is
+  `anthropic`. No shipped harness runs a second family yet.
+
+`router.require_different_family` turns on the rule that a checking role uses another family than the work it
+checks: `refutation_scan` and `contribution_scoring` against `idea_generation`, and `holdout_review` against
+`internal_review` and `writing`. With it on, a config refuses to load when `model_tiers` has fewer than two
+families, when one model is listed under two families, or when a pair shares a family on any routing it can
+get. The pairs are code (`arf.control.router.families`); only the switch is config, and a contract cannot
+change it. Family names are what the config declares; nothing checks them against the model.
 
 ## Loading
 
