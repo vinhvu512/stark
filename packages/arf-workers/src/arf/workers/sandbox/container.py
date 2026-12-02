@@ -47,7 +47,7 @@ def build_create_command(spec: ContainerSpec, *, docker: str) -> list[str]:
     assert_safe_spec(spec)
     uid, gid = spec.user
     command = [docker, "create", "--pull", "never", "--name", spec.name, "--interactive"]
-    command += [f"--label={LABEL_PREFIX}{key}={value}" for key, value in spec.labels.items()]
+    command += [f"--label={LABEL_PREFIX}{name}={label}" for name, label in spec.labels.items()]
     command += _build_isolation_options(spec.limits, uid=uid, gid=gid)
     command += ["--network", spec.network]
     if spec.network_alias is not None:

@@ -77,10 +77,12 @@ class Flow:
 @dataclass
 class ByteBudget:
     remaining: int
+    was_exceeded: bool = False
 
     def spend(self, size: int) -> bool:
         if size > self.remaining:
             self.remaining = 0
+            self.was_exceeded = True
             return False
         self.remaining -= size
         return True
@@ -318,8 +320,8 @@ async def pump(source: Channel, sink: Channel, flow: Flow, budget: ByteBudget) -
 
 async def relay_channels(
     client: Channel, upstream: Channel, *, max_bytes: int, prefix_bytes: int = 0
-) -> tuple[int, int]:
-    """Copy both ways until a side ends or the byte cap is hit; return (bytes_up, bytes_down)."""
+) -> tuple[int, int, bool]:
+    """Copy both ways until a side ends or the byte cap is hit; return (up, down, was_capped)."""
     bytes_up, bytes_down = Flow(prefix_bytes), Flow()
     budget = ByteBudget(max_bytes - prefix_bytes)
     tasks = [
@@ -332,7 +334,7 @@ async def relay_channels(
         for task in tasks:
             task.cancel()
         await asyncio.gather(*tasks, return_exceptions=True)
-    return bytes_up.bytes_moved, bytes_down.bytes_moved
+    return bytes_up.bytes_moved, bytes_down.bytes_moved, budget.was_exceeded
 
 
 async def post_refusal(client: Channel, error: RequestError) -> None:
@@ -406,11 +408,16 @@ class EgressProxy:
             return
         publish_event("connect", host=target.host, port=target.port, allowed=True, reason="allowed")
         upstream.writer.write(first_record)
-        bytes_up, bytes_down = await relay_channels(
+        bytes_up, bytes_down, was_capped = await relay_channels(
             client, upstream, max_bytes=self.settings.max_bytes, prefix_bytes=len(first_record)
         )
         publish_event(
-            "closed", host=target.host, port=target.port, bytes_up=bytes_up, bytes_down=bytes_down
+            "closed",
+            host=target.host,
+            port=target.port,
+            bytes_up=bytes_up,
+            bytes_down=bytes_down,
+            byte_cap=was_capped,
         )
 
     async def handle_relay_client(
@@ -439,7 +446,7 @@ class EgressProxy:
         except OSError:
             raise RequestError(502, "relay target unreachable") from None
         try:
-            bytes_up, bytes_down = await relay_channels(
+            bytes_up, bytes_down, was_capped = await relay_channels(
                 client, upstream, max_bytes=self.settings.max_bytes
             )
         finally:
@@ -453,6 +460,7 @@ class EgressProxy:
             reason="relay",
             bytes_up=bytes_up,
             bytes_down=bytes_down,
+            byte_cap=was_capped,
         )
 
 
@@ -503,7 +511,8 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--deadline-seconds", type=to_positive_seconds, default=None)
     parser.add_argument("--max-connections", type=to_positive_int, default=32)
-    parser.add_argument("--max-bytes", type=to_positive_int, default=200 * 1024 * 1024)
+    # Each turn resends the whole context on one kept-alive connection; long sessions need room.
+    parser.add_argument("--max-bytes", type=to_positive_int, default=8 * 1024**3)
     return parser
 
 

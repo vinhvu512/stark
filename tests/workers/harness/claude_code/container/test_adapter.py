@@ -209,6 +209,30 @@ def test_failed_cleanup_never_loses_a_finished_result(
     assert answer().status == "success"
 
 
+def test_worker_that_may_still_run_after_a_failed_removal_is_not_read(
+    answer: Callable[..., TaskResult], fake_docker: FakeDocker, tmp_path: Path
+) -> None:
+    save_writing_scenario(fake_docker)
+    fake_docker.save_flag("fail_rm")
+    fake_docker.save_flag("worker_running")
+    failed = answer()
+    assert failed.failure_kind == "session_failed"
+    assert "could not be confirmed stopped" in (failed.failure_reason or "")
+    assert failed.files == ()
+    assert not (find_session_folder(tmp_path) / "events.jsonl").exists()
+
+
+def test_docker_engine_older_than_28_starts_nothing(
+    answer: Callable[..., TaskResult], fake_docker: FakeDocker
+) -> None:
+    save_writing_scenario(fake_docker)
+    fake_docker.save_flag("old_docker")
+    failed = answer()
+    assert (failed.failure_kind, failed.cost.usd) == ("not_started", 0)
+    assert "older than 28.0" in (failed.failure_reason or "")
+    assert fake_docker.find_created_names() == set()
+
+
 @pytest.mark.parametrize(
     ("edits", "reason"),
     [
@@ -216,6 +240,7 @@ def test_failed_cleanup_never_loses_a_finished_result(
         ({"limits": {"allowed_tools": []}}, "no tools"),
         ({"limits": {"allowed_tools": ["Read", "Bash"]}}, "Bash is not enabled for writer"),
         ({"limits": {"allowed_tools": ["Read", "WebFetch"]}}, "WebFetch"),
+        ({"limits": {"allowed_tools": ["Read", "WebSearch"]}}, "not allowed Write"),
         (
             {"model_choice": {"family": "second", "model": "alt-family-model"}},
             "cannot serve family 'second'",

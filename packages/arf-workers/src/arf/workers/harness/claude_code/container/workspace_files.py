@@ -9,7 +9,7 @@ import itertools
 import os
 import stat
 from pathlib import Path
-from typing import NamedTuple
+from typing import BinaryIO, NamedTuple
 
 from arf.schemas.base import MAX_PATH_LENGTH, SAFE_PATH_PATTERN
 
@@ -89,11 +89,15 @@ def _read_digest(path: Path, relative_path: str, max_bytes: int) -> tuple[str, i
         details = os.fstat(opened_file.fileno())
         if not stat.S_ISREG(details.st_mode) or details.st_nlink != 1:
             raise UnsafeWorkspace(f"{relative_path}: not a plain file with one name")
-        digest = hashlib.sha256()
-        size = 0
-        while chunk := opened_file.read(CHUNK_BYTES):
-            size += len(chunk)
-            if size > max_bytes:
-                raise UnsafeWorkspace(f"the files are over {MAX_TOTAL_BYTES} bytes")
-            digest.update(chunk)
+        return _read_stream_digest(opened_file, max_bytes)
+
+
+def _read_stream_digest(opened_file: BinaryIO, max_bytes: int) -> tuple[str, int]:
+    digest = hashlib.sha256()
+    size = 0
+    while chunk := opened_file.read(CHUNK_BYTES):
+        size += len(chunk)
+        if size > max_bytes:
+            raise UnsafeWorkspace(f"the files are over {MAX_TOTAL_BYTES} bytes")
+        digest.update(chunk)
     return digest.hexdigest(), size

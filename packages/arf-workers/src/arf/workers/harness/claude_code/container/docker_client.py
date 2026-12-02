@@ -22,6 +22,9 @@ COMMAND_TIMEOUT_SECONDS = 60
 MAX_ERROR_LENGTH = 300
 
 
+MIN_DOCKER_VERSION = (28, 0)
+
+
 class DockerError(Exception):
     """A Docker command failed or did not answer in time."""
 
@@ -71,12 +74,21 @@ class DockerClient:
             raise DockerError(f"docker {arguments[0]}: {to_short_text(call.stderr)}")
         return call
 
-    def is_available(self) -> bool:
+    def find_server_version(self) -> str | None:
+        """Return the Engine's version text, or None when the daemon does not answer."""
         try:
-            self.post_command(["version", "--format", "{{.Server.Version}}"], timeout=15)
+            call = self.post_command(["version", "--format", "{{.Server.Version}}"], timeout=15)
         except DockerError:
-            return False
-        return True
+            return None
+        return call.stdout.strip()
+
+
+def is_supported_version(version: str) -> bool:
+    """Engine 28.0 added the isolated bridge gateway; an older one may ignore the option."""
+    parts = version.split(".")
+    if len(parts) < 2 or not (parts[0].isdigit() and parts[1].isdigit()):
+        return False
+    return (int(parts[0]), int(parts[1])) >= MIN_DOCKER_VERSION
 
 
 def to_short_text(text: str) -> str:

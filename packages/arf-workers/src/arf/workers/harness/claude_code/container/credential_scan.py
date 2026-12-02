@@ -5,6 +5,7 @@ import os
 import stat
 from collections.abc import Iterable, Sequence
 from pathlib import Path
+from typing import BinaryIO
 from urllib.parse import quote
 
 MIN_SECRET_LENGTH = 20
@@ -77,13 +78,19 @@ def _has_secret_in_file(patterns: frozenset[bytes], path: Path, budget: "_ScanBu
     overlap = max(len(pattern) for pattern in patterns) - 1
     descriptor = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
     with os.fdopen(descriptor, "rb") as opened_file:
-        tail = b""
-        while chunk := opened_file.read(CHUNK_BYTES):
-            budget.count_bytes(len(chunk))
-            window = tail + chunk
-            if _has_pattern(patterns, window):
-                return True
-            tail = window[-overlap:] if overlap else b""
+        return _has_secret_in_stream(patterns, opened_file, budget, overlap=overlap)
+
+
+def _has_secret_in_stream(
+    patterns: frozenset[bytes], opened_file: BinaryIO, budget: "_ScanBudget", *, overlap: int
+) -> bool:
+    tail = b""
+    while chunk := opened_file.read(CHUNK_BYTES):
+        budget.count_bytes(len(chunk))
+        window = tail + chunk
+        if _has_pattern(patterns, window):
+            return True
+        tail = window[-overlap:] if overlap else b""
     return False
 
 

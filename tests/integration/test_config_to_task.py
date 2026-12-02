@@ -12,6 +12,7 @@ from arf.schemas.config import CampaignConfig
 from arf.schemas.levels import FidelityLevel
 from arf.schemas.tasks.task import ModelTier, TaskType
 from arf.schemas.tasks.validation import to_task
+from arf.workers.harness.claude_code.container.adapter import FILE_TASK_TYPES
 
 DEFAULTS = Path(__file__).resolve().parents[2] / "configs" / "defaults.toml"
 
@@ -19,6 +20,11 @@ DEFAULTS = Path(__file__).resolve().parents[2] / "configs" / "defaults.toml"
 @pytest.fixture(scope="module")
 def config() -> CampaignConfig:
     return build_campaign_config(read_layers(ConfigFiles(defaults=DEFAULTS)))
+
+
+def test_every_task_that_returns_files_may_write_them(config: CampaignConfig) -> None:
+    for task_type in FILE_TASK_TYPES:
+        assert "Write" in config.tasks[task_type].limits.allowed_tools, task_type
 
 
 def read_sample_task(task_type: TaskType) -> dict[str, Any]:

@@ -74,6 +74,7 @@ class ContainerOutcome(NamedTuple):
     stderr: str
     stop_reason: StopReason | None
     cleanup_failures: tuple[str, ...]
+    is_worker_stopped: bool = True
 
 
 class ContainerNotStarted(Exception):
@@ -106,7 +107,8 @@ def post_container_session(
             _stop_process(process)
         for thread in log_threads:
             thread.join(SECONDS_TO_STOP)
-    return outcome._replace(cleanup_failures=cleanup_failures)
+    is_worker_stopped = not cleanup_failures or _is_worker_stopped(request.worker.name, docker)
+    return outcome._replace(cleanup_failures=cleanup_failures, is_worker_stopped=is_worker_stopped)
 
 
 def sweep_expired_objects(docker: DockerClient, *, owner: str) -> tuple[str, ...]:
@@ -155,7 +157,7 @@ def _create_network(
     request: ContainerRequest, *, docker: DockerClient, created: list[list[str]]
 ) -> None:
     labels = [
-        f"--label={LABEL_PREFIX}{key}={value}" for key, value in request.network_labels.items()
+        f"--label={LABEL_PREFIX}{name}={label}" for name, label in request.network_labels.items()
     ]
     # Without isolated mode the worker could reach the host through the bridge address.
     docker.post_command(
@@ -425,6 +427,17 @@ def _kill_worker(name: str, process: subprocess.Popen[bytes], *, docker: DockerC
     with contextlib.suppress(DockerError):
         docker.post_command(["kill", name], timeout=SECONDS_TO_STOP)
     _stop_process(process)
+
+
+def _is_worker_stopped(name: str, docker: DockerClient) -> bool:
+    """A removal failed: only a container Docker reports as gone or not running is stopped."""
+    try:
+        call = docker.post_command(
+            ["inspect", "--format", "{{.State.Running}}", name], timeout=SECONDS_TO_STOP
+        )
+    except DockerError as error:
+        return "no such" in str(error).lower()
+    return call.stdout.strip() == "false"
 
 
 def _stop_process(process: subprocess.Popen[bytes]) -> None:

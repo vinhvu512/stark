@@ -21,7 +21,7 @@ def test_https_gateway_is_allowed_through_the_proxy_and_not_relayed():
     assert plan.needs_host_alias is False
 
 
-@pytest.mark.parametrize("local_host", ["localhost", "127.0.0.1", "host.docker.internal"])
+@pytest.mark.parametrize("local_host", ["localhost", "127.0.0.1", "host.docker.internal", "[::1]"])
 def test_local_http_gateway_is_relayed_and_kept_out_of_the_allow_list(local_host: str):
     plan = build_egress_plan(
         frozenset({f"{local_host}:4000", ANTHROPIC_HOST}),

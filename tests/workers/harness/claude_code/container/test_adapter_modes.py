@@ -10,7 +10,9 @@ import pytest
 
 from arf.schemas.tasks.catalog import Task, TaskResult
 from arf.schemas.tasks.validation import to_result
+from arf.workers.harness.claude_code.container import staging
 from arf.workers.harness.claude_code.container.adapter import ContainerAdapter
+from arf.workers.harness.claude_code.container.frozen_commit import FrozenCommitSetupError
 from arf.workers.harness.claude_code.gateway_sign_in import GatewaySignIn
 
 from ..conftest import build_assistant_event, build_final_event
@@ -250,6 +252,28 @@ def test_audit_of_a_commit_that_is_not_there_is_refused(
         input={"frozen_commit": "0" * 40, "checks": ["citations"]},
     )
     assert (refused.failure_kind, refused.cost.usd) == ("refused", 0)
+    assert not fake_docker.find_commands("create")
+
+
+def test_audit_whose_git_fails_to_run_is_not_started_rather_than_refused(
+    build_adapter: Callable[..., ContainerAdapter],
+    answer_with: Callable[..., TaskResult],
+    fake_docker: FakeDocker,
+    audit_repo: tuple[Path, str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def fail_to_run_git(*arguments: Any) -> list[str]:
+        raise FrozenCommitSetupError("git ls-tree did not run: TimeoutExpired")
+
+    monkeypatch.setattr(staging, "save_frozen_tree", fail_to_run_git)
+    repo, commit = audit_repo
+    failed = answer_with(
+        build_adapter(),
+        repo=repo,
+        task_type="audit",
+        input={"frozen_commit": commit, "checks": ["citations"]},
+    )
+    assert (failed.failure_kind, failed.cost.usd) == ("not_started", 0)
     assert not fake_docker.find_commands("create")
 
 

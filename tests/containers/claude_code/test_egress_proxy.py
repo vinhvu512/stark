@@ -232,7 +232,19 @@ def test_relay_reaches_private_target_and_reports_byte_counts(
         assert client.recv(16) == b"hello"
     event = proxy.wait_for_event("relay")
     assert (event["allowed"], event["bytes_up"], event["bytes_down"]) == (True, 5, 5)
+    assert event["byte_cap"] is False
     assert event["port"] == echo_port
+
+
+def test_connection_over_the_byte_cap_is_cut_and_says_so(start_proxy: Any, echo_port: int) -> None:
+    relay_port = pick_free_port()
+    proxy = start_proxy("--relay", f"{relay_port}=127.0.0.1:{echo_port}", "--max-bytes", "8")
+    with socket.create_connection(("127.0.0.1", relay_port), timeout=WAIT_SECONDS) as client:
+        client.sendall(b"0123456789abcdef")
+        client.settimeout(WAIT_SECONDS)
+        while client.recv(64):
+            pass
+    assert proxy.wait_for_event("relay")["byte_cap"] is True
 
 
 def test_logs_never_contain_payload_or_headers(start_proxy: Any, echo_port: int) -> None:

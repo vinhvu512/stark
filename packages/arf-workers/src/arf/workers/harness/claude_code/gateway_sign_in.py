@@ -141,8 +141,8 @@ class GatewaySignIn:
             },
         )
         try:
-            with self._opener.open(request, timeout=self._request_timeout_seconds) as response:
-                return response.read(MAX_REPLY_BYTES)
+            with self._opener.open(request, timeout=self._request_timeout_seconds) as reply:
+                return reply.read(MAX_REPLY_BYTES)
         except HTTPError as error:
             reason = self._to_safe_text(f"{error.code} {error.reason}")
             raise SignInError(

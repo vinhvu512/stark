@@ -37,6 +37,10 @@ class FrozenCommitError(UnreadableInput):
     """The tree of the commit cannot be given to the worker; nothing was spent."""
 
 
+class FrozenCommitSetupError(FrozenCommitError):
+    """Git or the host failed, not the commit; the task may succeed on another try."""
+
+
 @dataclass(frozen=True)
 class _TreeEntry:
     path: str
@@ -63,7 +67,7 @@ def save_frozen_tree(
     try:
         target_folder.mkdir(mode=0o755)
     except OSError as error:
-        raise FrozenCommitError(f"{target_folder.name}: cannot create the folder") from error
+        raise FrozenCommitSetupError(f"{target_folder.name}: cannot create the folder") from error
     try:
         _save_blobs(campaign_repo, entries, target_folder, max_bytes)
     except BaseException:
@@ -115,7 +119,7 @@ def _read_git_output(campaign_repo: Path, *arguments: str) -> bytes:
             check=False,
         )
     except (OSError, subprocess.SubprocessError) as error:
-        raise FrozenCommitError(
+        raise FrozenCommitSetupError(
             f"git {arguments[0]} did not run: {type(error).__name__}"
         ) from error
     if completed.returncode != 0:
@@ -192,7 +196,9 @@ class _BlobReader:
                 stderr=subprocess.DEVNULL,
             )
         except OSError as error:
-            raise FrozenCommitError(f"git cat-file did not run: {type(error).__name__}") from error
+            raise FrozenCommitSetupError(
+                f"git cat-file did not run: {type(error).__name__}"
+            ) from error
         self._timer = threading.Timer(BLOB_STREAM_TIMEOUT_SECONDS, self._process.kill)
         self._timer.daemon = True
         self._timer.start()
@@ -222,7 +228,7 @@ class _BlobReader:
             stdin.flush()
             header = stdout.readline().decode("ascii", "replace").split()
         except OSError as error:
-            raise FrozenCommitError(f"{object_id}: git stopped answering") from error
+            raise FrozenCommitSetupError(f"{object_id}: git stopped answering") from error
         if len(header) != 3 or header[0] != object_id or header[1] != "blob":
             raise FrozenCommitError(f"{object_id}: not a readable blob")
         if not header[2].isdigit():
@@ -244,7 +250,7 @@ class _BlobReader:
 
     def _get_streams(self) -> tuple[IO[bytes], IO[bytes]]:
         if self._process is None or self._process.stdin is None or self._process.stdout is None:
-            raise FrozenCommitError("git cat-file is not running")
+            raise FrozenCommitSetupError("git cat-file is not running")
         return self._process.stdin, self._process.stdout
 
 
@@ -272,7 +278,7 @@ def _save_folders(folder: Path, made_folders: set[Path]) -> None:
         folder.mkdir(mode=0o755)
         folder.chmod(0o755)
     except OSError as error:
-        raise FrozenCommitError(f"{folder.name}: cannot create the folder") from error
+        raise FrozenCommitSetupError(f"{folder.name}: cannot create the folder") from error
     made_folders.add(folder)
 
 
@@ -283,7 +289,6 @@ def _save_file(file_path: Path, chunks: Iterator[bytes], *, is_executable: bool)
         file_descriptor = os.open(file_path, flags, mode)
         with os.fdopen(file_descriptor, "wb") as saved_file:
             os.fchmod(saved_file.fileno(), mode)
-            for chunk in chunks:
-                saved_file.write(chunk)
+            saved_file.writelines(chunks)
     except OSError as error:
-        raise FrozenCommitError(f"{file_path.name}: cannot write the file") from error
+        raise FrozenCommitSetupError(f"{file_path.name}: cannot write the file") from error

@@ -81,7 +81,7 @@ command = arguments[0]
 if command == "version":
     if flag("no_docker"):
         fail("Cannot connect to the Docker daemon")
-    print("27.3.1")
+    print("27.3.1" if flag("old_docker") else "28.5.2")
 elif command == "image":
     if flag("no_image"):
         fail("No such image")
@@ -124,6 +124,8 @@ elif command in ("kill", "rm"):
                 pass
     if command == "rm" and flag("fail_rm"):
         fail("removal failed")
+elif command == "inspect" and "{{{{.State.Running}}}}" in arguments:
+    print("true" if flag("worker_running") else "false")
 elif command == "inspect":
     print("true" if flag("oom") else "false")
 elif command == "ps":

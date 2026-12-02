@@ -35,7 +35,9 @@ def build_egress_plan(
             needs_host_alias=False,
         )
     gateway_port = local_gateway.port or 80
-    remaining_hosts = allowed_hosts - {f"{local_gateway.hostname}:{gateway_port}"}
+    hostname = local_gateway.hostname or ""
+    host_key = f"[{hostname}]" if ":" in hostname else hostname
+    remaining_hosts = allowed_hosts - {f"{host_key}:{gateway_port}"}
     relayed_url = urlunsplit(("http", f"{PROXY_ALIAS}:{RELAY_PORT}", local_gateway.path, "", ""))
     return EgressPlan(
         proxy_arguments=(

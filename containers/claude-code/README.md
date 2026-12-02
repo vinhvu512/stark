@@ -8,6 +8,8 @@ docker build -t arf-claude-code containers/claude-code
 ```
 
 The adapter starts containers with `--pull never`, so build the image on each machine that runs workers.
+Worker hosts need Docker Engine 28.0 or newer: older engines lack the isolated bridge gateway that keeps the
+worker away from host services, so the adapter refuses them before starting anything.
 
 ## Signing in
 

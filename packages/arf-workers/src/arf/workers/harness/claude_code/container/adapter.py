@@ -24,7 +24,9 @@ from arf.workers.harness.claude_code.container.docker_client import (
     DockerClient,
     DockerError,
     calculate_deadline_label,
+    is_supported_version,
 )
+from arf.workers.harness.claude_code.container.frozen_commit import FrozenCommitSetupError
 from arf.workers.harness.claude_code.container.prompt import build_container_prompt
 from arf.workers.harness.claude_code.container.session import (
     ContainerNotStarted,
@@ -149,6 +151,8 @@ class ContainerAdapter:
         )
         if refused_tool is not None:
             raise UnsupportedTask(refused_tool)
+        if task.task_type in FILE_TASK_TYPES and "Write" not in task.limits.allowed_tools:
+            raise UnsupportedTask(f"{task.task_type} must write its files but is not allowed Write")
         if task.limits.max_wall_seconds > MAX_WALL_SECONDS:
             raise UnsupportedTask(f"a task gets at most {MAX_WALL_SECONDS} s")
         _assert_supported_audit(task)
@@ -159,14 +163,20 @@ class ContainerAdapter:
     def _answer_in_folder(
         self, task: Task, model: str, campaign_repo: Path, session_folder: Path
     ) -> TaskResult:
-        if not self._docker.is_available():
+        version = self._docker.find_server_version()
+        if version is None:
             return build_unstarted_result(task, FailureKind.NOT_STARTED, "Docker does not answer")
+        if not is_supported_version(version):
+            reason = f"Docker Engine {version or 'of unknown version'} is older than 28.0"
+            return build_unstarted_result(task, FailureKind.NOT_STARTED, reason)
         try:
             self._docker.post_command(
                 ["image", "inspect", "--format", "{{.Id}}", self._settings.image]
             )
             folder = create_session_folder(session_folder)
             folders = _save_task_folders(task, folder, campaign_repo)
+        except FrozenCommitSetupError as error:
+            return build_unstarted_result(task, FailureKind.NOT_STARTED, str(error))
         except UnreadableInput as error:
             return build_unstarted_result(task, FailureKind.REFUSED, str(error))
         except (DockerError, SessionFolderError, OSError) as error:
@@ -207,6 +217,11 @@ class ContainerAdapter:
             outcome = post_container_session(request, docker=self._docker, paths=paths)
         except ContainerNotStarted as error:
             return build_unstarted_result(task, FailureKind.NOT_STARTED, str(error))
+        if not outcome.is_worker_stopped:
+            # It may still write, even the credential: nothing in the folder is read or vouched for.
+            reason = f"the worker could not be confirmed stopped; do not read {folder}"
+            failure = SessionFailure(ResultStatus.ERROR, FailureKind.SESSION_FAILED, reason)
+            return build_failed_result(task, failure, report=None)
         try:
             task_result = _to_task_result(
                 task, outcome, folders=folders, credential=credential, model=model
@@ -489,7 +504,11 @@ def _unlock_folders(root: Path) -> None:
         os.chmod(root, 0o700)
     for folder, names, _ in os.walk(root):
         for name in names:
-            child = os.path.join(folder, name)
-            if not os.path.islink(child):
-                with contextlib.suppress(OSError):
-                    os.chmod(child, 0o700)
+            _unlock_folder(os.path.join(folder, name))
+
+
+def _unlock_folder(path: str) -> None:
+    if os.path.islink(path):
+        return
+    with contextlib.suppress(OSError):
+        os.chmod(path, 0o700)
