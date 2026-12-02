@@ -8,11 +8,13 @@ from typing import Any
 
 import pytest
 
+from arf.schemas.events import SignInMode
 from arf.schemas.tasks.catalog import Task, TaskResult
 from arf.schemas.tasks.validation import to_result
 from arf.workers.harness.claude_code.container import staging
 from arf.workers.harness.claude_code.container.adapter import ContainerAdapter
 from arf.workers.harness.claude_code.gateway_sign_in import GatewaySignIn
+from arf.workers.harness.claude_code.sign_in import SessionCredential
 from arf.workers.harness.container.frozen_commit import FrozenCommitSetupError
 
 from ..conftest import build_assistant_event, build_final_event
@@ -137,6 +139,25 @@ def test_gateway_that_answers_with_another_model_fails_the_task(
     failed = answer_with(build_adapter(sign_in=gateway_sign_in))
     assert failed.failure_kind == "session_failed"
     assert "cheap-model" in (failed.failure_reason or "")
+
+
+class HostWithoutPortSignIn:
+    def get_credential(self, task: Task, *, model: str) -> SessionCredential:
+        return SessionCredential(SignInMode.GATEWAY, {}, frozenset({"no-port"}), ())
+
+    def revoke_credential(self, credential: SessionCredential) -> None:
+        pass
+
+
+def test_sign_in_whose_hosts_cannot_become_a_proxy_allow_list_starts_nothing(
+    build_adapter: Callable[..., ContainerAdapter],
+    answer_with: Callable[..., TaskResult],
+    fake_docker: FakeDocker,
+) -> None:
+    save_writing_scenario(fake_docker)
+    failed = answer_with(build_adapter(sign_in=HostWithoutPortSignIn()))
+    assert (failed.failure_kind, failed.cost.usd) == ("not_started", 0)
+    assert not fake_docker.find_commands("create")
 
 
 def test_gateway_that_refuses_the_admin_key_starts_nothing(

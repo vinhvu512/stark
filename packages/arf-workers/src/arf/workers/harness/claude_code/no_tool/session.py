@@ -12,7 +12,7 @@ from typing import Any, NamedTuple
 
 from arf.schemas.tasks.task import Effort, Limits
 from arf.workers.harness.claude_code.events import SessionReport, to_report
-from arf.workers.harness.claude_code.no_tool.prompt import Prompt
+from arf.workers.harness.claude_code.prompt import Prompt
 from arf.workers.harness.claude_code.session_setup import FIXED_VARIABLES
 from arf.workers.harness.claude_code.sign_in import SessionCredential
 

@@ -26,8 +26,8 @@ from arf.workers.harness.claude_code.container.tool_events import (
     read_recorded_uses,
 )
 from arf.workers.harness.claude_code.events import SessionReport, to_report
-from arf.workers.harness.claude_code.no_tool.prompt import Prompt
 from arf.workers.harness.claude_code.output_schema import build_output_schema
+from arf.workers.harness.claude_code.prompt import Prompt
 from arf.workers.harness.claude_code.session_record import build_llm_call_event
 from arf.workers.harness.claude_code.session_result import (
     SessionFailure,
@@ -218,16 +218,16 @@ class ContainerAdapter:
                 task, skill=supported.skill, campaign_paths=campaign_paths
             )
             system_prompt_path = save_system_prompt(folders, prompt.system)
+            request = self._build_request(
+                task,
+                supported.model,
+                prompt=prompt,
+                system_prompt_path=system_prompt_path,
+                folders=folders,
+                credential=credential,
+            )
         except (ValueError, OSError) as error:
             return build_unstarted_result(task, FailureKind.NOT_STARTED, str(error))
-        request = self._build_request(
-            task,
-            supported.model,
-            prompt=prompt,
-            system_prompt_path=system_prompt_path,
-            folders=folders,
-            credential=credential,
-        )
         sweep_expired_objects(self._docker, owner=self._settings.owner)
         paths = SessionPaths(
             transcript=folder / TRANSCRIPT_NAME,

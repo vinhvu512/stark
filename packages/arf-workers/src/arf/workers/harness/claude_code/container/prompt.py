@@ -4,7 +4,7 @@ import json
 from collections.abc import Sequence
 
 from arf.schemas.tasks.catalog import Task
-from arf.workers.harness.claude_code.no_tool.prompt import Prompt
+from arf.workers.harness.claude_code.prompt import Prompt
 
 FILES_FOLDER = "/workspace/files"
 BASE_RULES = f"""\

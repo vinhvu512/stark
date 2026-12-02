@@ -147,10 +147,9 @@ class GatewaySignIn:
                 f"gateway unreachable: {reason}", kind=FailureKind.NOT_STARTED
             ) from None
 
-    def _to_safe_text(self, text: str, *secrets: str) -> str:
-        for secret in (self._admin_key, *secrets):
-            text = text.replace(secret, "***")
-        return to_one_line(text, max_length=MAX_REASON_CHARACTERS)
+    def _to_safe_text(self, text: str) -> str:
+        masked_text = text.replace(self._admin_key, "***")
+        return to_one_line(masked_text, max_length=MAX_REASON_CHARACTERS)
 
 
 def to_gateway_address(gateway_url: str) -> tuple[str, str]:
