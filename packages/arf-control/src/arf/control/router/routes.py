@@ -24,11 +24,14 @@ def resolve_route(
 ) -> Route:
     """Return the route of a task: its level's routing, escalated once it has failed often enough.
 
-    Raises ValueError when `failed_attempts` is negative.
+    Raises ValueError when `failed_attempts` is negative, or when the type routes by level and no
+    `fidelity_level` is given.
     """
     if failed_attempts < 0:
         raise ValueError(f"failed_attempts: {failed_attempts} is negative")
     settings = config.tasks[task_type]
+    if settings.levels and fidelity_level is None:
+        raise ValueError(f"fidelity_level: required, {task_type} routes by level")
     routing = _resolve_routing(settings, fidelity_level, failed_attempts)
     if routing.model_tier is None:
         return Route(routing, settings.limits, None)

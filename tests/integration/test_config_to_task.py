@@ -27,12 +27,12 @@ def read_sample_task(task_type: TaskType) -> dict[str, Any]:
 
 
 @pytest.mark.parametrize("task_type", TaskType)
-@pytest.mark.parametrize("fidelity_level", [None, *FidelityLevel])
+@pytest.mark.parametrize("fidelity_level", FidelityLevel)
 @pytest.mark.parametrize("failed_attempts", [0, 2])
 def test_every_route_fits_a_task(
     config: CampaignConfig,
     task_type: TaskType,
-    fidelity_level: FidelityLevel | None,
+    fidelity_level: FidelityLevel,
     failed_attempts: int,
 ) -> None:
     route = resolve_route(

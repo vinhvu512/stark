@@ -6,7 +6,7 @@ from types import MappingProxyType
 from arf.schemas.config import CampaignConfig, ConfigConflict
 from arf.schemas.tasks.task import ModelTier, TaskType
 
-SWITCH = "router.require_different_family"
+SWITCH_SECTION = "router.require_different_family"
 CHECKED_TASK_TYPES: Mapping[TaskType, tuple[TaskType, ...]] = MappingProxyType(
     {
         TaskType.REFUTATION_SCAN: (TaskType.IDEA_GENERATION,),
@@ -23,7 +23,7 @@ def find_family_conflicts(config: CampaignConfig) -> tuple[ConfigConflict, ...]:
     families = {settings.family for settings in config.model_tiers.values()}
     if len(families) < 2:
         problem = f"needs at least two model families, found {len(families)}"
-        return (ConfigConflict((SWITCH, "model_tiers"), problem),)
+        return (ConfigConflict((SWITCH_SECTION, "model_tiers"), problem),)
     return (*_find_shared_models(config), *_find_shared_families(config))
 
 
@@ -34,7 +34,10 @@ def _find_shared_models(config: CampaignConfig) -> Iterator[ConfigConflict]:
         tiers_by_model.setdefault(settings.models[0], []).append(model_tier)
     for model, model_tiers in tiers_by_model.items():
         if len(_build_families(config, model_tiers)) > 1:
-            sections = (SWITCH, *(f"model_tiers.{model_tier}" for model_tier in model_tiers))
+            sections = (
+                SWITCH_SECTION,
+                *(f"model_tiers.{model_tier}" for model_tier in model_tiers),
+            )
             yield ConfigConflict(sections, f"model {model!r} is listed under two families")
 
 
@@ -52,7 +55,7 @@ def _find_shared_families(config: CampaignConfig) -> Iterator[ConfigConflict]:
             tier_sections = (
                 f"model_tiers.{tier}" for tier in sorted(checker_tiers | checked_tiers)
             )
-            sections = (SWITCH, f"tasks.{checker}.routing", f"tasks.{checked}.routing")
+            sections = (SWITCH_SECTION, f"tasks.{checker}.routing", f"tasks.{checked}.routing")
             problem = f"{checker} checks {checked} with the same family {sorted(shared)}"
             yield ConfigConflict((*sections, *tier_sections), problem)
 
