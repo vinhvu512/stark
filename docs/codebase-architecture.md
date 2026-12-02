@@ -177,7 +177,7 @@ Limits to keep in mind:
 | Scheduler and budget control (§4.2) | `arf.control.scheduler` |
 | DirectionAllocator (§4.3) | `arf.control.allocator` |
 | Search within a direction (§5.2, §7.3) | `arf.control.search` |
-| Resource Router and the two model-family rules (§4.4) | `arf.control.router`; its default table in `configs/` |
+| Resource Router and the different-family rule (§4.4); no fallback model | `arf.control.router`; its default table in `configs/` |
 | Repo writer, campaign repo, event log (§4.5, §7.2) | `arf.control.repo` |
 | Novelty Ledger, idea archive, search-quality metrics (§4.5, §5.2, §7.2) | `arf.control.ledger` |
 | Configuration loading (§4.6) | `arf.control.config`; shipped defaults in `configs/`; see [configuration](./config.md) |

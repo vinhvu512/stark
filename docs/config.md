@@ -68,6 +68,8 @@ the worker must answer with exactly that model: there is no fallback.
 
 - `models` holds exactly one model. It stays a list so that configs saved when it could hold fallbacks keep
   loading; every one of those held one model, so this rule did not need a new `schema_version`.
+- Write the full model ID the harness reports, such as `claude-opus-5-5`: an alias such as `opus` loads, but
+  the harness answers with the full ID, so every task fails the model check after the session ran.
 - A model name starts with a letter or digit, then holds only letters, digits and `._:/-`, at most 128
   characters: it reaches a command line. Saved configs all used such names, so this rule did not need a new
   `schema_version` either.
