@@ -240,7 +240,10 @@ def test_docker_engine_older_than_28_starts_nothing(
         ({"task_type": "search_step"}, "not answered by this adapter"),
         ({"limits": {"allowed_tools": []}}, "no tools"),
         ({"limits": {"allowed_tools": ["Read", "Bash"]}}, "Bash is not enabled for writer"),
-        ({"limits": {"allowed_tools": ["Read", "WebFetch"]}}, "WebFetch"),
+        (
+            {"limits": {"allowed_tools": ["Read", "Write", "NotebookEdit"]}},
+            "NotebookEdit is not a tool a worker container offers",
+        ),
         ({"limits": {"allowed_tools": ["Read", "WebSearch"]}}, "not allowed Write"),
         (
             {"model_choice": {"family": "second", "model": "alt-family-model"}},
@@ -264,11 +267,18 @@ def test_task_it_cannot_answer_is_refused_before_docker(
     assert not fake_docker.find_commands("create")
 
 
-def test_web_search_is_refused_to_a_role_without_literature_search(
-    answer: Callable[..., TaskResult], fake_docker: FakeDocker
+@pytest.mark.parametrize("tool", ["WebSearch", "WebFetch"])
+def test_web_tool_is_refused_to_a_role_without_literature_search(
+    answer: Callable[..., TaskResult], fake_docker: FakeDocker, tool: str
 ) -> None:
-    refused = answer(task_type="idea_generation", limits={"allowed_tools": ["Read", "WebSearch"]})
+    refused = answer(
+        task_type="contribution_scoring",
+        routing={"harness": "claude_code", "effort": "high"},
+        model_choice={"family": "anthropic", "model": "claude-opus-5-5"},
+        limits={"allowed_tools": ["Read", tool]},
+    )
     assert refused.failure_kind == "refused"
+    assert refused.failure_reason == f"contribution_scorer has no literature search, so no {tool}"
     assert not fake_docker.find_commands("create")
 
 
