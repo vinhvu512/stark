@@ -6,7 +6,7 @@
   "files": [
     {
       "repo_path": "directions/dir-01/versions/v001/train.py",
-      "workspace_path": "code/train.py",
+      "workspace_path": "files/directions/dir-01/versions/v001/train.py",
       "sha256": "de79ab639c16fc8786369c1e68a2eb8dce4f16b4624f91c3018fbb1987629187"
     }
   ],

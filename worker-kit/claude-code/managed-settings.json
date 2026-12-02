@@ -1,0 +1,33 @@
+{
+  "allowManagedHooksOnly": true,
+  "disableAllHooks": false,
+  "permissions": {
+    "disableBypassPermissionsMode": "disable"
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          { "type": "command", "command": "python3 -I /etc/claude-code/hooks/record_tool_call.py", "timeout": 10 }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          { "type": "command", "command": "python3 -I /etc/claude-code/hooks/record_tool_call.py", "timeout": 10 }
+        ]
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "matcher": "*",
+        "hooks": [
+          { "type": "command", "command": "python3 -I /etc/claude-code/hooks/record_tool_call.py", "timeout": 10 }
+        ]
+      }
+    ]
+  }
+}

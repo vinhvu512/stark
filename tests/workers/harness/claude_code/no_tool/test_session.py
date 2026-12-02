@@ -18,11 +18,14 @@ def record(
     fake_claude: FakeClaude,
     campaign_repo: Path,
     build_task: Callable[..., Task],
+    new_session_folder: Callable[[], Path],
     monkeypatch: pytest.MonkeyPatch,
 ) -> dict[str, Any]:
     monkeypatch.setenv("ANTHROPIC_API_KEY", "key")
     monkeypatch.setenv("CLAUDECODE", "1")
-    adapter.answer_task(build_task(), campaign_repo=campaign_repo)
+    adapter.answer_task(
+        build_task(), campaign_repo=campaign_repo, session_folder=new_session_folder()
+    )
     return fake_claude.read_record()
 
 
@@ -61,8 +64,10 @@ def test_no_turn_limit_passes_no_turn_option(
     fake_claude: FakeClaude,
     campaign_repo: Path,
     build_task: Callable[..., Task],
+    new_session_folder: Callable[[], Path],
 ) -> None:
-    adapter.answer_task(build_task(limits={"max_turns": None}), campaign_repo=campaign_repo)
+    task = build_task(limits={"max_turns": None})
+    adapter.answer_task(task, campaign_repo=campaign_repo, session_folder=new_session_folder())
     assert "--max-turns" not in fake_claude.read_record()["argv"]
 
 
@@ -88,7 +93,7 @@ def test_session_inherits_no_key_and_no_parent_session(record: dict[str, Any]) -
 
 
 def test_environment_keeps_what_the_max_login_needs() -> None:
-    kept = build_environment({"HOME": "h", "CLAUDE_CODE_OAUTH_TOKEN": "t", "OTHER": "o"})
+    kept = build_environment({"HOME": "h", "CLAUDE_CODE_OAUTH_TOKEN": "t", "OTHER": "o"}, None)
     assert kept == {
         "HOME": "h",
         "CLAUDE_CODE_OAUTH_TOKEN": "t",

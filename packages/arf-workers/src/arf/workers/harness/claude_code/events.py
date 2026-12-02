@@ -41,7 +41,12 @@ class TokenCounts(NamedTuple):
 
 
 class SessionReport(NamedTuple):
-    """What a session reported; `final` is None when it ended without a final event."""
+    """What a session reported; `final` is None when it ended without one valid final event.
+
+    `api_errors` are the API error names the session met, oldest first, such as "rate_limit".
+    `stream_problem` says why the stream itself cannot be trusted, such as two final events.
+    `models` holds every model the session named, in messages and in the final usage.
+    """
 
     final: "FinalEvent | None"
     was_timed_out: bool
@@ -49,6 +54,9 @@ class SessionReport(NamedTuple):
     stderr: str
     tokens: TokenCounts
     answering_model: str | None
+    api_errors: tuple[str, ...] = ()
+    stream_problem: str | None = None
+    models: frozenset[str] = frozenset()
 
 
 class _Event(BaseModel):
@@ -78,6 +86,15 @@ class _Message(_Event):
 class _AssistantEvent(_Event):
     type: Literal["assistant"]
     message: _Message
+    error: OrNone[str] = None
+
+
+class _SystemEvent(_Event):
+    """`api_retry` events name the API error a request met; `init` starts a session."""
+
+    type: Literal["system"]
+    subtype: OrNone[str] = None
+    error: OrNone[str] = None
 
 
 class _ModelUsage(_Event):
@@ -105,10 +122,12 @@ class FinalEvent(_Event):
     structured_output: Any = None
     total_cost_usd: OrNone[Annotated[float, Field(ge=0, le=MAX_NUMBER)]] = None
     model_usage: OrNone[dict[str, _ModelUsage]] = Field(default=None, alias="modelUsage")
+    api_error_status: OrNone[int] = None
 
 
-EVENT_ADAPTER: TypeAdapter[_AssistantEvent | FinalEvent] = TypeAdapter(
-    Annotated[_AssistantEvent | FinalEvent, Field(discriminator="type")]
+type _StreamEvent = _AssistantEvent | _SystemEvent | FinalEvent
+EVENT_ADAPTER: TypeAdapter[_StreamEvent] = TypeAdapter(
+    Annotated[_StreamEvent, Field(discriminator="type")]
 )
 
 
@@ -116,17 +135,11 @@ def to_report(
     lines: Sequence[str], *, was_timed_out: bool, exit_code: int, stderr: str
 ) -> SessionReport:
     """Read the event stream; unknown events and broken lines are skipped."""
-    final: FinalEvent | None = None
-    messages: dict[str, _Message] = {}
-    for line in lines:
-        match _find_event(line):
-            case FinalEvent() as event:
-                final = event
-            case _AssistantEvent(message=message) if message.model != SYNTHETIC_MODEL:
-                # One message arrives as several events with growing usage.
-                messages[message.id] = message
-            case _:
-                continue
+    events = [event for event in map(_find_event, lines) if event is not None]
+    finals = [event for event in events if isinstance(event, FinalEvent)]
+    # A second final event can only be forged, so none of them is believed.
+    final = finals[0] if len(finals) == 1 else None
+    messages = _to_messages(events)
     return SessionReport(
         final=final,
         was_timed_out=was_timed_out,
@@ -134,14 +147,56 @@ def to_report(
         stderr=stderr,
         tokens=_calculate_tokens(final, list(messages.values())),
         answering_model=next((message.model for message in reversed(messages.values())), None),
+        api_errors=_to_api_errors(events),
+        stream_problem=_find_stream_problem(events, final_count=len(finals)),
+        models=_to_models(list(messages.values()), final),
     )
 
 
-def _find_event(line: str) -> _AssistantEvent | FinalEvent | None:
+def _to_models(messages: Sequence[_Message], final: FinalEvent | None) -> frozenset[str]:
+    """Every model a message names, and every model the final usage counts."""
+    final_models = frozenset(final.model_usage or {}) if final is not None else frozenset[str]()
+    return frozenset(message.model for message in messages) | final_models
+
+
+def _find_event(line: str) -> _StreamEvent | None:
     try:
         return EVENT_ADAPTER.validate_python(json.loads(line))
     except (ValueError, RecursionError):
         return None
+
+
+def _to_messages(events: Sequence[_StreamEvent]) -> dict[str, _Message]:
+    messages: dict[str, _Message] = {}
+    for event in events:
+        if isinstance(event, _AssistantEvent) and event.message.model != SYNTHETIC_MODEL:
+            # One message arrives as several events with growing usage.
+            messages[event.message.id] = event.message
+    return messages
+
+
+def _to_api_errors(events: Sequence[_StreamEvent]) -> tuple[str, ...]:
+    api_errors: list[str] = []
+    for event in events:
+        match event:
+            case _SystemEvent(subtype="api_retry", error=str(error)) if error:
+                api_errors.append(error)
+            case _AssistantEvent(error=str(error)) if error:
+                api_errors.append(error)
+            case _:
+                continue
+    return tuple(api_errors)
+
+
+def _find_stream_problem(events: Sequence[_StreamEvent], *, final_count: int) -> str | None:
+    start_count = sum(
+        1 for event in events if isinstance(event, _SystemEvent) and event.subtype == "init"
+    )
+    if final_count > 1:
+        return f"the session wrote {final_count} final events"
+    if start_count > 1:
+        return f"the session started {start_count} times"
+    return None
 
 
 def _calculate_tokens(final: FinalEvent | None, messages: Sequence[_Message]) -> TokenCounts:

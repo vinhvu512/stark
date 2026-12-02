@@ -71,6 +71,7 @@ stark/
 │   │       ├── config.py           exists     the merged config of a campaign
 │   │       ├── contract_json_schema.py, generated/   exists   the contract's JSON Schema; never edited by hand
 │   │       ├── contract_samples/   exists     one valid contract
+│   │       ├── events.py           exists     session events: tool calls and LLM calls
 │   │       └── tasks/              exists     task and result schemas
 │   │           ├── task.py, result.py         fields every task and every result share
 │   │           ├── task_types/     one module per task type
@@ -92,11 +93,13 @@ stark/
 │   ├── arf-workers/                exists     execution plane, worker side (SD §5.1, §5.2)
 │   │   └── src/arf/workers/
 │   │       ├── harness/            exists     one folder per harness; the files beside them are shared
-│   │       │   ├── kit.py, input_files.py          the worker kit; what a session may read
-│   │       │   └── claude_code/    exists     events.py is shared by its adapters; later: container/
-│   │       │       └── no_tool/    adapter.py is the entry point; prompt.py, session.py belong to it
+│   │       │   ├── kit.py, input_files.py, session_folder.py, one_line_text.py   kit, session inputs and leftovers, safe reason text
+│   │       │   ├── container/      exists     for any harness: Docker client, session lifecycle, frozen commit, scans
+│   │       │   └── claude_code/    exists     shared by both adapters: stream reading, sign-in, result building
+│   │       │       ├── no_tool/    exists     adapter.py: tasks without tools, run on the host
+│   │       │       └── container/  exists     adapter.py: tasks with tools, one locked-down container per attempt
 │   │       ├── worker_kit              exists     link to `worker-kit/`; ships it in the package
-│   │       ├── sandbox/            role to mounts, network and GPU policy (SD §7.1)
+│   │       ├── sandbox/            exists     container options, egress plan, tools per role (SD §7.1)
 │   │       ├── tasks/              per task type: build the context, pack the result
 │   │       ├── literature/         Semantic Scholar, OpenAlex, arXiv clients
 │   │       ├── tuning/             Optuna and CMA-ES; no LLM
@@ -108,10 +111,11 @@ stark/
 │   └── arf-cli/                    the `arf` command; the one place that wires the planes together
 ├── worker-kit/                     exists     what a worker session is set up with (section 6)
 │   ├── skills/                     exists     one folder per task type; every harness reads these
-│   ├── claude-code/                Claude Code pieces: base CLAUDE.md, rules, settings, hooks, agents
+│   ├── claude-code/                exists     managed settings and the tool-call hook; later: rules, agents
 │   └── pi/                         Pi pieces
 ├── configs/                        exists     shipped defaults, sample venue and taste files (SD §4.6)
-├── containers/                     images: one per harness, the training job, the evaluator
+├── containers/                     exists     images: one per harness, the training job, the evaluator
+│   └── claude-code/                exists     the Claude Code worker image and its egress proxy
 ├── evals/                          checks of the factory itself: planted faults, seeded prior-art set, reviewer calibration, backtests (PRD §8)
 ├── tests/
 │   ├── architecture/               exists     the plane-boundary test
@@ -225,6 +229,21 @@ A short task without tools gets a smaller setup: the adapter puts the skill in t
 task's input files in the user message, and starts Claude Code in an empty folder with tools, MCP servers
 and customizations off. It is the only session that does not run in a container.
 
+A task with tools runs in a container. The adapter stages a session folder and mounts it, writable only
+where the worker writes:
+
+| In the container | From | Mode |
+| --- | --- | --- |
+| `/campaign` | the task's input files, or for an audit the whole frozen commit read from git objects | read-only |
+| `/kit` | the system prompt built from the skill | read-only |
+| `/etc/claude-code` | `worker-kit/claude-code/`: managed settings and the tool-call hook | read-only |
+| `/workspace` | empty; proposed files go in `/workspace/files/<repo path>` | writable |
+| `/records` | empty; the hook writes one JSON record per tool event | writable |
+
+After the container is gone, the adapter reads the records and the transcript into `events.jsonl`, hashes
+the proposed files itself, and scans everything for the session's credential before trusting any of it.
+Network access goes through a per-task egress proxy that allows only the model API or the gateway.
+
 ## 7. Where each PRD requirement lands
 
 | PRD requirements | Location |
@@ -277,7 +296,6 @@ needs code in two planes at once, or needs the control plane to call an LLM, rev
   registries. An in-container client would become a small package of its own.
 - Whether the evaluator runs as a library inside the job runner or as a separate process. As a separate
   process, `arf.jobrunner` stops importing `arf.evaluator` and calls it through a message in `arf.schemas`.
-- How the adapter sets up each container from `worker-kit/`, and how hook records leave the container.
 - Where `arf.environment` keeps its data, and what updates it outside a campaign: the weekly Frontier Map
   refresh and daily arXiv watch (PRD FR-E1, §15.2) run across campaigns, while the SD's controller runs one
   campaign. The SD defines no store for this data yet.

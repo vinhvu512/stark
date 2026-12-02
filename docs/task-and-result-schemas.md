@@ -24,12 +24,26 @@ the models in `packages/arf-schemas/src/arf/schemas/tasks/`; this page says what
 | `task_id`, `task_type` | Must equal the task's |
 | `status` | `success`, `error`, `schema_mismatch` or `timeout` |
 | `failure_reason` | Required on failure, null on success |
-| `files` | Files to write to the campaign repo: `repo_path`, `workspace_path`, `sha256` |
+| `failure_kind` | Required on failure, null on success: why it failed, so the scheduler can tell waiting from retrying from fixing (below) |
+| `files` | Files to write to the campaign repo: `repo_path`, `workspace_path`, `sha256`. `workspace_path` is relative to the session's `workspace/` folder; the Claude Code adapters use `files/<repo_path>` |
 | `measurements` | Scores of runs: run, metric, score, seed, fidelity level, evaluator hash. Only from search steps, tuning and audits |
 | `evidence` | Runs, files, figures, tables and citations that back the result |
 | `cost` | Tokens, money and GPU-hours really spent. `input_tokens` leaves out `cached_input_tokens`, which were read from a cache and cost far less. `usd` is at list price, so on a subscription it is not a bill. `usd` is -1 when a failed task never reported it (its session was killed or crashed): never add that to a total, and take the token counts beside it as a minimum |
 | `actual_model` | The harness and model that really answered, as the worker side reports it. Required on success unless the task uses no LLM; on success it must equal the task's harness and `model_choice.model`, since there is no fallback |
 | `output` | What this task type returns (below). Required on success, null on failure |
+
+### Failure kinds
+
+| Kind | Meaning | Spent |
+| --- | --- | --- |
+| `refused` | The adapter cannot answer this task: wrong harness, a tool or task type it does not run, an unreadable input | nothing |
+| `not_started` | Something needed was missing: Docker, the image, a free session slot, a writable session folder | nothing |
+| `auth_failed` | The sign-in was refused, before or during the session | maybe |
+| `rate_limited` | The provider kept refusing for rate or usage limits until the deadline | maybe |
+| `limit_reached` | A task limit stopped the session: wall time, money, turns, memory or output size | yes |
+| `wrong_shape` | The session ended without an answer of the task type's shape | yes |
+| `unsafe_output` | The output held the session's credential, and was deleted; or it held something that cannot become a file (a link, a device, too many files) | yes |
+| `session_failed` | The session crashed or its stream cannot be believed | yes |
 
 ## Task types
 
@@ -122,6 +136,17 @@ The check covers shape, not truth. The repo writer still has to check:
 - that runs are real. Tuned values are not compared with the search range either.
 
 A failed result may carry `files` and `measurements`; whether they are kept is the control plane's choice.
+
+## Session events
+
+`arf.schemas.events` defines what a session writes to `events.jsonl` in its session folder, one JSON object
+per line, beside `transcript.jsonl`. Every event names its task, campaign, direction and sign-in mode
+(`subscription`, `gateway` or `host_login`).
+
+- `tool_call`: one per tool call, in transcript order. `outcome` is `succeeded`, `failed` or
+  `unfinished` (no result came back). The input and output appear only as SHA-256 hashes of canonical JSON;
+  `is_in_transcript` and `is_recorded` say whether the stream and the tool hook each saw the call.
+- `llm_call`: one per session, with the requested routing, the model that answered and the cost.
 
 ## Adding a task type
 

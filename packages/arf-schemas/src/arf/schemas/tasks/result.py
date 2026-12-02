@@ -32,6 +32,19 @@ class ResultStatus(StrEnum):
     TIMEOUT = "timeout"
 
 
+class FailureKind(StrEnum):
+    """Why a task failed, so the scheduler can tell waiting, retrying and fixing apart."""
+
+    REFUSED = "refused"
+    NOT_STARTED = "not_started"
+    AUTH_FAILED = "auth_failed"
+    RATE_LIMITED = "rate_limited"
+    LIMIT_REACHED = "limit_reached"
+    WRONG_SHAPE = "wrong_shape"
+    UNSAFE_OUTPUT = "unsafe_output"
+    SESSION_FAILED = "session_failed"
+
+
 class ProposedFile(SchemaModel):
     """A file the worker wants written to the campaign repo."""
 
@@ -64,6 +77,7 @@ class ResultEnvelope[OutputT: SchemaModel](SchemaModel):
     task_id: Identifier
     status: ResultStatus
     failure_reason: NonEmptyText | None = None
+    failure_kind: FailureKind | None = None
     files: tuple[ProposedFile, ...]
     measurements: tuple[Measurement, ...]
     evidence: tuple[EvidenceRef, ...]
@@ -78,6 +92,8 @@ class ResultEnvelope[OutputT: SchemaModel](SchemaModel):
             raise ValueError("output: required on success, not allowed on failure")
         if is_success != (self.failure_reason is None):
             raise ValueError("failure_reason: required on failure, not allowed on success")
+        if is_success != (self.failure_kind is None):
+            raise ValueError("failure_kind: required on failure, not allowed on success")
         return self
 
     @model_validator(mode="after")
