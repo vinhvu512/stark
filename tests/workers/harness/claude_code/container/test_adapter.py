@@ -17,6 +17,7 @@ from arf.workers.harness.claude_code.container.adapter import (
     ContainerAdapterSettings,
 )
 from arf.workers.harness.container import session
+from arf.workers.sandbox.roles import LITERATURE_HOSTS
 
 from ..conftest import build_assistant_event, build_final_event
 from .conftest import TOKEN, FakeDocker, build_structured_answer
@@ -102,6 +103,11 @@ def save_writing_scenario(fake_docker: FakeDocker, **edits: Any) -> None:
     fake_docker.save_scenario(**{**scenario, **edits})
 
 
+def read_allowed_hosts(fake_docker: FakeDocker) -> set[str]:
+    argv = fake_docker.read_spec("proxy")["argv"]
+    return {argv[index + 1] for index, argument in enumerate(argv) if argument == "--allow"}
+
+
 def find_session_folder(tmp_path: Path) -> Path:
     return sorted(tmp_path.glob("session-*"))[-1]
 
@@ -159,6 +165,42 @@ def test_only_input_files_are_staged_and_mounted_read_only(
     assert read_only == {"/campaign", "/kit", "/etc/claude-code"}
 
 
+def test_task_with_web_fetch_opens_its_role_hosts_beside_the_model_host(
+    answer: Callable[..., TaskResult], fake_docker: FakeDocker
+) -> None:
+    save_writing_scenario(fake_docker)
+    answered = answer(limits={"allowed_tools": ["Read", "Write", "WebFetch"]})
+    assert answered.status == "success", answered.failure_reason
+    assert read_allowed_hosts(fake_docker) == {*LITERATURE_HOSTS, "api.anthropic.com:443"}
+    argv = fake_docker.read_spec("worker")["argv"]
+    assert argv[argv.index("--tools") + 1] == "Read,Write,WebFetch"
+
+
+def test_task_without_web_fetch_opens_only_the_model_host(
+    answer: Callable[..., TaskResult], fake_docker: FakeDocker
+) -> None:
+    save_writing_scenario(fake_docker)
+    answered = answer()
+    assert answered.status == "success", answered.failure_reason
+    assert read_allowed_hosts(fake_docker) == {"api.anthropic.com:443"}
+    argv = fake_docker.read_spec("worker")["argv"]
+    assert "WebFetch" not in argv[argv.index("--tools") + 1]
+
+
+def test_holdout_reviewer_is_refused_before_docker(
+    answer: Callable[..., TaskResult], fake_docker: FakeDocker
+) -> None:
+    refused = answer(
+        task_type="holdout_review",
+        routing={"harness": "claude_code", "effort": "high"},
+        model_choice={"family": "anthropic", "model": "claude-opus-5-5"},
+        limits={"allowed_tools": ["Read"]},
+    )
+    assert (refused.failure_kind, refused.cost.usd) == ("refused", 0)
+    assert "evaluator trust zone" in (refused.failure_reason or "")
+    assert not fake_docker.find_commands("create")
+
+
 def test_credential_reaches_docker_by_name_only(
     answer: Callable[..., TaskResult], fake_docker: FakeDocker
 ) -> None:
@@ -166,7 +208,11 @@ def test_credential_reaches_docker_by_name_only(
     answer()
     calls = fake_docker.read_calls()
     assert all(TOKEN not in " ".join(call["argv"]) for call in calls)
-    assert fake_docker.read_spec("worker")["passed"] == {"CLAUDE_CODE_OAUTH_TOKEN": True}
+    assert fake_docker.read_spec("worker")["passed"] == {
+        "CLAUDE_CODE_OAUTH_TOKEN": True,
+        "ANTHROPIC_SMALL_FAST_MODEL": True,
+        "ANTHROPIC_DEFAULT_HAIKU_MODEL": True,
+    }
     assert all("ANTHROPIC_API_KEY" not in call["environment"] for call in calls)
     holders = [
         call["argv"][0] for call in calls if "CLAUDE_CODE_OAUTH_TOKEN" in call["environment"]

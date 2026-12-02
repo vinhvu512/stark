@@ -79,7 +79,8 @@ from arf.workers.harness.session_folder import (
 )
 from arf.workers.sandbox.container import HOME_FOLDER, ContainerLimits, ContainerSpec, Mount
 from arf.workers.sandbox.network import PROXY_ALIAS, PROXY_PORT, build_egress_plan
-from arf.workers.sandbox.tools import find_refused_tool
+from arf.workers.sandbox.roles import NETWORK_HOSTS, get_role_policy
+from arf.workers.sandbox.tools import BASH_TOOL, WEB_FETCH_TOOL, find_refused_tool
 
 DEFAULT_IMAGE = "arf-claude-code"
 # Scores come from the job runner and tuning has no LLM; neither belongs in this adapter.
@@ -122,8 +123,9 @@ class ContainerAdapter:
         settings: ContainerAdapterSettings | None = None,
         environment: Mapping[str, str] | None = None,
     ) -> None:
-        if bash_roles - {Role.INTEGRITY_AUDITOR}:
-            raise ValueError("only integrity_auditor may be given Bash for now")
+        ineligible = sorted(role for role in bash_roles if not get_role_policy(role).can_use_bash)
+        if ineligible:
+            raise ValueError(f"{', '.join(ineligible)} may never be given Bash")
         self._skills_folder = skills_folder
         self._sign_in = sign_in
         self._bash_roles = bash_roles
@@ -155,6 +157,8 @@ class ContainerAdapter:
         model = get_model(task)
         if task.task_type in REFUSED_TASK_TYPES:
             raise UnsupportedTask(f"{task.task_type} is not answered by this adapter")
+        if task.role is Role.HOLDOUT_REVIEWER:
+            raise UnsupportedTask("the holdout reviewer runs in the evaluator trust zone, not here")
         if not task.limits.allowed_tools:
             raise UnsupportedTask("the task allows no tools; the no-tool adapter answers it")
         refused_tool = find_refused_tool(
@@ -276,7 +280,7 @@ class ContainerAdapter:
         folders: StagedFolders,
         credential: SessionCredential,
     ) -> ContainerRequest:
-        egress = build_egress_plan(credential.allowed_hosts, credential.variables)
+        egress = build_egress_plan(_build_allowed_hosts(task, credential), credential.variables)
         attempt = secrets.token_hex(4)
         base_name = f"arf-{task.task_id}-{attempt}"
         cleanup_deadline_seconds = task.limits.max_wall_seconds + LABEL_GRACE_SECONDS
@@ -336,11 +340,21 @@ class ContainerAdapter:
         )
 
 
+def _build_allowed_hosts(task: Task, credential: SessionCredential) -> frozenset[str]:
+    if WEB_FETCH_TOOL not in task.limits.allowed_tools:
+        return credential.allowed_hosts
+    return credential.allowed_hosts | NETWORK_HOSTS[get_role_policy(task.role).network]
+
+
 def _assert_supported_audit(task: Task) -> None:
     if not isinstance(task.input, AuditInput):
         return
     if AuditCheck.RERUN_NUMBERS in task.input.checks:
         raise UnsupportedTask("rerun_numbers needs scores from the job runner, which has none yet")
+    if AuditCheck.CITATIONS in task.input.checks and BASH_TOOL in task.limits.allowed_tools:
+        raise UnsupportedTask(
+            "citations need WebFetch, which a Bash audit never gets; audit them apart"
+        )
 
 
 def _save_task_folders(task: Task, folder: Path, campaign_repo: Path) -> StagedFolders:

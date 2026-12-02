@@ -2,11 +2,22 @@
 
 import json
 import os
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
 import pytest
 
+from arf.schemas.events import SignInMode
+from arf.schemas.tasks.catalog import Task
+from arf.schemas.tasks.task import Role
+from arf.workers.harness.claude_code.container.adapter import (
+    ContainerAdapter,
+    ContainerAdapterSettings,
+)
+from arf.workers.harness.claude_code.container.staging import save_staged_folders
+from arf.workers.harness.claude_code.prompt import Prompt
+from arf.workers.harness.claude_code.sign_in import SessionCredential
 from arf.workers.harness.container.docker_client import (
     DockerClient,
     calculate_deadline_label,
@@ -193,3 +204,114 @@ def test_gateway_worker_reaches_only_the_gateway(tmp_path: Path) -> None:
     assert refused == {}, checks
     assert checks["relay"] == "open", checks
     assert "/v1/messages" in reached_paths
+
+
+ROLE_PROBE = """
+import json, socket
+def tunnel(host):
+    with socket.create_connection(("egress", 3128), timeout=10) as probe:
+        probe.sendall(f"CONNECT {host}:443 HTTP/1.1\\r\\nHost: {host}:443\\r\\n\\r\\n".encode())
+        status = probe.recv(256).split(b"\\r\\n")[0].decode()
+    return "open" if " 200" in status else status
+hosts = ["api.openalex.org", "api.crossref.org", "example.com"]
+print(json.dumps({host: tunnel(host) for host in hosts}), flush=True)
+"""
+
+
+class StubSignIn:
+    def __init__(self, credential: SessionCredential) -> None:
+        self.credential = credential
+
+    def get_credential(self, task: Task, *, model: str) -> SessionCredential:
+        return self.credential
+
+    def revoke_credential(self, credential: SessionCredential) -> None:
+        return None
+
+
+def read_role_probe(
+    tmp_path: Path, task: Task, credential: SessionCredential, campaign_repo: Path
+) -> dict[str, str]:
+    adapter = ContainerAdapter(
+        skills_folder=tmp_path,
+        sign_in=StubSignIn(credential),
+        bash_roles=frozenset({Role.INTEGRITY_AUDITOR}),
+        settings=ContainerAdapterSettings(image=IMAGE, owner=OWNER),
+    )
+    session_folder = tmp_path / "session"
+    session_folder.mkdir()
+    folders = save_staged_folders(session_folder, campaign_repo=campaign_repo, input_files=[])
+    request = adapter._build_request(  # pyright: ignore[reportPrivateUsage]
+        task,
+        "model-x",
+        prompt=Prompt(system="", user=""),
+        system_prompt_path="/kit/system.md",
+        folders=folders,
+        credential=credential,
+    )
+    probe_worker = request.worker._replace(command=("python3", "-I", "-c", ROLE_PROBE))
+    paths = SessionPaths(
+        transcript=tmp_path / "transcript.jsonl",
+        egress=tmp_path / "egress.jsonl",
+        workspace=folders.workspace,
+        records=folders.records,
+    )
+    docker = DockerClient(executable="docker", environment=os.environ)
+    outcome = post_container_session(
+        request._replace(worker=probe_worker, deadline_seconds=90), docker=docker, paths=paths
+    )
+    lines = [line for line in outcome.transcript_lines if line.startswith("{")]
+    assert lines, outcome.stderr
+    return json.loads(lines[-1])
+
+
+SUBSCRIPTION_CREDENTIAL = SessionCredential(
+    SignInMode.SUBSCRIPTION, {}, frozenset({f"{ALLOWED_HOST}:443"}), ()
+)
+
+
+@pytest.mark.parametrize("mode", ["subscription", "relay"])
+def test_literature_task_with_web_fetch_reaches_its_hosts_and_nothing_else(
+    tmp_path: Path,
+    build_task: Callable[..., Task],
+    writing_repo: Path,
+    mode: str,
+) -> None:
+    task = build_task(limits={"allowed_tools": ["Read", "Write", "WebFetch"]})
+    with serve_model_api([]) as model_api:
+        credential = SUBSCRIPTION_CREDENTIAL
+        if mode == "relay":
+            credential = SessionCredential(
+                SignInMode.GATEWAY,
+                {"ANTHROPIC_BASE_URL": model_api.url},
+                frozenset({model_api.url.removeprefix("http://")}),
+                (),
+            )
+        checks = read_role_probe(tmp_path, task, credential, writing_repo)
+    assert checks["api.openalex.org"] == "open", checks
+    assert checks["api.crossref.org"] == "open", checks
+    assert checks["example.com"] != "open", checks
+
+
+def test_task_without_web_fetch_reaches_no_literature_host(
+    tmp_path: Path, build_task: Callable[..., Task], writing_repo: Path
+) -> None:
+    task = build_task(
+        "contribution_scoring",
+        routing={"harness": "claude_code", "effort": "high"},
+        limits={"allowed_tools": ["Read"]},
+    )
+    checks = read_role_probe(tmp_path, task, SUBSCRIPTION_CREDENTIAL, writing_repo)
+    assert all(status != "open" for status in checks.values()), checks
+
+
+def test_bash_audit_reaches_no_citation_host(
+    tmp_path: Path, build_task: Callable[..., Task], writing_repo: Path
+) -> None:
+    task = build_task(
+        "audit",
+        input={"frozen_commit": "0" * 40, "checks": ["leakage"]},
+        limits={"allowed_tools": ["Read", "Bash"]},
+    )
+    checks = read_role_probe(tmp_path, task, SUBSCRIPTION_CREDENTIAL, writing_repo)
+    assert all(status != "open" for status in checks.values()), checks

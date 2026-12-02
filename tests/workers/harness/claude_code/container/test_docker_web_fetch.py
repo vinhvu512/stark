@@ -9,12 +9,10 @@ from typing import Any
 import pytest
 
 from arf.schemas.tasks.catalog import Task
-from arf.workers.harness.claude_code.container import adapter as adapter_module
 from arf.workers.harness.claude_code.container.adapter import (
     ContainerAdapter,
     ContainerAdapterSettings,
 )
-from arf.workers.sandbox.network import PROXY_ALIAS, PROXY_PORT, EgressPlan, build_egress_plan
 
 from .conftest import DOCKER_TEST_IMAGE as IMAGE
 from .conftest import DOCKER_TEST_OWNER as OWNER
@@ -31,20 +29,6 @@ pytestmark = [
 ]
 ALLOWED_URL = "https://api.openalex.org/works?search=attention&per-page=1"
 REFUSED_URL = "https://example.com/"
-
-
-def build_scholarly_plan(
-    allowed_hosts: frozenset[str], credential_variables: dict[str, str]
-) -> EgressPlan:
-    plan = build_egress_plan(allowed_hosts | {"api.openalex.org:443"}, credential_variables)
-    # Claude Code sends even its plain-http model calls through HTTPS_PROXY,
-    # unless NO_PROXY names the relay.
-    proxy_variables = {"HTTPS_PROXY": f"http://{PROXY_ALIAS}:{PROXY_PORT}", "NO_PROXY": PROXY_ALIAS}
-    return plan._replace(worker_variables={**plan.worker_variables, **proxy_variables})
-
-
-def allow_every_tool(*args: object, **kwargs: object) -> None:
-    return None
 
 
 def build_fetch_turns() -> list[dict[str, Any]]:
@@ -67,14 +51,11 @@ def build_fetch_turns() -> list[dict[str, Any]]:
 
 
 def test_web_fetch_reaches_an_allowed_host_and_is_refused_elsewhere(
-    monkeypatch: pytest.MonkeyPatch,
     container_skills: Path,
     writing_repo: Path,
     build_task: Callable[..., Task],
     new_session_folder: Callable[[], Path],
 ) -> None:
-    monkeypatch.setattr(adapter_module, "find_refused_tool", allow_every_tool)
-    monkeypatch.setattr(adapter_module, "build_egress_plan", build_scholarly_plan)
     task = build_task(limits={"allowed_tools": ["Read", "Write", "WebFetch"]})
     folder = new_session_folder()
     with serve_model_api(build_fetch_turns()) as model_api:
