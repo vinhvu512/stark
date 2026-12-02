@@ -8,6 +8,7 @@ from typing import Any
 import pytest
 
 from arf.schemas.events import SignInMode, ToolCallEvent, ToolOutcome
+from arf.schemas.harness import TRANSCRIPT_NAME
 from arf.schemas.tasks.catalog import Task
 from arf.schemas.tasks.validation import to_task
 from arf.workers.harness.claude_code.container import tool_events
@@ -16,7 +17,6 @@ from arf.workers.harness.claude_code.container.tool_events import (
     read_recorded_uses,
     to_content_sha256,
 )
-from arf.workers.harness.session_folder import TRANSCRIPT_NAME
 
 SAMPLE_TASK = resources.files("arf.schemas.tasks") / "samples" / "writing" / "task.json"
 

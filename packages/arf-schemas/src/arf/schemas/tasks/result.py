@@ -1,9 +1,7 @@
 """The fields every result shares."""
 
-import unicodedata
 from collections.abc import Iterable
 from enum import StrEnum
-from itertools import pairwise
 from typing import Annotated, Literal, Self
 
 from pydantic import Field, model_validator
@@ -16,6 +14,8 @@ from arf.schemas.base import (
     SchemaModel,
     Sha256,
     assert_unique,
+    find_clashing_paths,
+    to_disk_path,
 )
 from arf.schemas.cost import UNKNOWN_USD, Cost
 from arf.schemas.levels import FidelityLevel
@@ -104,9 +104,9 @@ class ResultEnvelope[OutputT: SchemaModel](SchemaModel):
 
     @model_validator(mode="after")
     def assert_files_are_distinct(self) -> Self:
-        disk_paths = [_to_disk_path(file.repo_path) for file in self.files]
+        disk_paths = [to_disk_path(file.repo_path) for file in self.files]
         assert_unique(disk_paths, field_name="files")
-        clashing_paths = _find_clashing_paths(disk_paths)
+        clashing_paths = find_clashing_paths(disk_paths)
         if clashing_paths:
             raise ValueError(f"files: both a file and a folder: {clashing_paths}")
         return self
@@ -149,22 +149,6 @@ def assert_code_proposed(code_path: str, files: Iterable[ProposedFile]) -> None:
     repo_paths = [file.repo_path for file in files]
     if code_path not in repo_paths and not _has_path_under(code_path, repo_paths):
         raise ValueError(f"files: nothing is proposed at {code_path!r}")
-
-
-def _to_disk_path(path: str) -> str:
-    """Some file systems ignore case and how Unicode spells a character."""
-    folded = unicodedata.normalize("NFD", path).casefold()
-    return unicodedata.normalize("NFC", folded)
-
-
-def _find_clashing_paths(paths: Iterable[str]) -> list[str]:
-    # NUL sorts below every character a path may hold, so a folder sorts right before its contents.
-    sorted_paths = sorted(path.replace("/", "\0") for path in paths)
-    return [
-        folder.replace("\0", "/")
-        for folder, next_path in pairwise(sorted_paths)
-        if next_path.startswith(f"{folder}\0")
-    ]
 
 
 def _has_path_under(folder: str, paths: Iterable[str]) -> bool:

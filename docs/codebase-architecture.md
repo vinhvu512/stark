@@ -65,13 +65,15 @@ stark/
 │   │   └── src/arf/schemas/
 │   │       ├── base.py             exists     base model and shared field types
 │   │       ├── references.py, levels.py, cost.py   exists   shapes every schema may use
-│   │       ├── harness.py          exists     the interface every harness adapter fits
+│   │       ├── harness.py          exists     the interface every harness adapter fits; session folder names
 │   │       ├── violations.py, toml.py             exists   the errors and the TOML check at the file boundary
 │   │       ├── contract.py, contract_text.py      exists   the Research Contract; what its text may hold
 │   │       ├── config.py           exists     the merged config of a campaign
 │   │       ├── contract_json_schema.py, generated/   exists   the contract's JSON Schema; never edited by hand
 │   │       ├── contract_samples/   exists     one valid contract
 │   │       ├── events.py           exists     session events: tool calls and LLM calls
+│   │       ├── campaign_events.py, ledger.py   exists   the campaign event log and the Novelty Ledger lines
+│   │       ├── repo_json_schema.py exists     their JSON Schema files in generated/; never edited by hand
 │   │       └── tasks/              exists     task and result schemas
 │   │           ├── task.py, result.py         fields every task and every result share
 │   │           ├── task_types/     one module per task type
@@ -86,8 +88,8 @@ stark/
 │   │       ├── allocator/          DirectionAllocator: confidence-interval promotion rule
 │   │       ├── search/             which code version a direction builds on next
 │   │       ├── router/             exists     Resource Router: task type to harness, model, effort, limits
-│   │       ├── repo/               repo writer and campaign repo layout
-│   │       ├── ledger/             Novelty Ledger, idea archive, search-quality metrics
+│   │       ├── repo/               exists     campaign repo: create and open, repo writer, git, layout, checks
+│   │       ├── ledger/             exists     Novelty Ledger rules and reads; later: idea archive, search-quality metrics
 │   │       ├── config/             exists     load, schema-check, merge by precedence
 │   │       └── gates/              G0, G1, G2 files and the user's decisions
 │   ├── arf-workers/                exists     execution plane, worker side (SD §5.1, §5.2)
@@ -182,7 +184,7 @@ Limits to keep in mind:
 | DirectionAllocator (§4.3) | `arf.control.allocator` |
 | Search within a direction (§5.2, §7.3) | `arf.control.search` |
 | Resource Router and the different-family rule (§4.4); no fallback model | `arf.control.router`; its default table in `configs/` |
-| Repo writer, campaign repo, event log (§4.5, §7.2) | `arf.control.repo` |
+| Repo writer, campaign repo, event log (§4.5, §7.2) | `arf.control.repo`; see [campaign-repo.md](./campaign-repo.md) |
 | Novelty Ledger, idea archive, search-quality metrics (§4.5, §5.2, §7.2) | `arf.control.ledger` |
 | Configuration loading (§4.6) | `arf.control.config`; shipped defaults in `configs/`; see [configuration](./config.md) |
 | Gates (§4.7) | `arf.control.gates` |

@@ -10,6 +10,7 @@ from typing import Any
 
 import pytest
 
+from arf.schemas.harness import EVENTS_NAME, TRANSCRIPT_NAME
 from arf.schemas.tasks.catalog import Task, TaskResult
 from arf.schemas.tasks.task import Role
 from arf.schemas.tasks.validation import to_result
@@ -19,7 +20,6 @@ from arf.workers.harness.claude_code.container.adapter import (
 )
 from arf.workers.harness.claude_code.container.tool_events import ToolUse, to_tool_uses
 from arf.workers.harness.claude_code.sign_in import SUBSCRIPTION_TOKEN_VARIABLE, SubscriptionSignIn
-from arf.workers.harness.session_folder import EVENTS_NAME, TRANSCRIPT_NAME
 
 from .conftest import DOCKER_TEST_IMAGE as IMAGE
 from .conftest import DOCKER_TEST_OWNER as OWNER

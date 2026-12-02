@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any, NamedTuple, cast
 
 from arf.schemas.events import SessionEvent, SignInMode
+from arf.schemas.harness import EVENTS_NAME, RAW_OUTPUT_NAME, TRANSCRIPT_NAME
 from arf.schemas.tasks.catalog import Task, TaskResult
 from arf.schemas.tasks.result import FailureKind, ResultStatus
 from arf.schemas.tasks.task import Role, TaskType
@@ -28,7 +29,7 @@ from arf.workers.harness.claude_code.container.tool_events import (
 from arf.workers.harness.claude_code.events import SessionReport, to_report
 from arf.workers.harness.claude_code.output_schema import build_output_schema
 from arf.workers.harness.claude_code.prompt import Prompt
-from arf.workers.harness.claude_code.session_record import build_llm_call_event
+from arf.workers.harness.claude_code.session_record import build_llm_call_event, save_raw_output
 from arf.workers.harness.claude_code.session_result import (
     SessionFailure,
     build_failed_result,
@@ -71,8 +72,6 @@ from arf.workers.harness.container.workspace_files import (
 )
 from arf.workers.harness.input_files import UnreadableInput, read_skill
 from arf.workers.harness.session_folder import (
-    EVENTS_NAME,
-    TRANSCRIPT_NAME,
     SessionFolderError,
     create_session_folder,
     save_new_file,
@@ -255,6 +254,7 @@ class ContainerAdapter:
                 sign_in=credential.mode,
                 model=supported.model,
             )
+            save_raw_output(folder, task_result, report)
         except (ValueError, OSError) as error:
             # Whatever the worker left, the scan below must still run before the result leaves.
             reason = f"the session ran but its output could not be read or saved: {error}"
@@ -503,6 +503,7 @@ def _build_scanned_paths(folder: Path) -> list[Path]:
         folder / TRANSCRIPT_NAME,
         folder / EVENTS_NAME,
         folder / EGRESS_NAME,
+        folder / RAW_OUTPUT_NAME,
         folder / "workspace",
         folder / "records",
     ]

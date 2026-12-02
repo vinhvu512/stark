@@ -1,3 +1,5 @@
+from datetime import UTC, datetime, timedelta, timezone
+
 import pytest
 from pydantic import TypeAdapter, ValidationError
 
@@ -13,6 +15,9 @@ from arf.schemas.base import (
     RelativePath,
     SchemaModel,
     Sha256,
+    UtcTimestamp,
+    find_clashing_paths,
+    to_disk_path,
 )
 
 PATH_ADAPTER: TypeAdapter[str] = TypeAdapter(RelativePath)
@@ -89,6 +94,74 @@ def test_hash_rejects_a_trailing_newline() -> None:
 def test_date_rejects_anything_but_an_iso_date(raw_date: object) -> None:
     with pytest.raises(ValidationError):
         TypeAdapter(IsoDate).validate_python(raw_date)
+
+
+TIMESTAMP_ADAPTER: TypeAdapter[datetime] = TypeAdapter(UtcTimestamp)
+
+
+@pytest.mark.parametrize(
+    ("raw_timestamp", "expected"),
+    [
+        ('"2026-12-02T05:00:00Z"', datetime(2026, 12, 2, 5, tzinfo=UTC)),
+        ('"2026-12-02T05:00:00.5Z"', datetime(2026, 12, 2, 5, 0, 0, 500_000, tzinfo=UTC)),
+    ],
+)
+def test_timestamp_reads_utc_times(raw_timestamp: str, expected: datetime) -> None:
+    assert TIMESTAMP_ADAPTER.validate_json(raw_timestamp) == expected
+
+
+@pytest.mark.parametrize(
+    "raw_timestamp",
+    [
+        "0",
+        '"1700000000"',
+        '"2026-12-02T05:00:00"',
+        '"2026-12-02T05:00:00+07:00"',
+        '"2026-12-02T05:00:00+00:00"',
+        '"2026-12-02 05:00:00Z"',
+        '"2026-13-02T05:00:00Z"',
+        '"2026-12-02T05:00:00Z\\n"',
+    ],
+)
+def test_timestamp_rejects_anything_but_a_utc_iso_time(raw_timestamp: str) -> None:
+    with pytest.raises(ValidationError):
+        TIMESTAMP_ADAPTER.validate_json(raw_timestamp)
+
+
+def test_timestamp_rejects_a_python_time_outside_utc() -> None:
+    with pytest.raises(ValidationError):
+        TIMESTAMP_ADAPTER.validate_python(
+            datetime(2026, 12, 2, tzinfo=timezone(timedelta(hours=7)))
+        )
+
+
+def test_timestamp_writes_what_it_reads() -> None:
+    raw_timestamp = b'"2026-12-02T05:00:00.000123Z"'
+    assert (
+        TIMESTAMP_ADAPTER.dump_json(TIMESTAMP_ADAPTER.validate_json(raw_timestamp)) == raw_timestamp
+    )
+
+
+@pytest.mark.parametrize(
+    ("first", "second"),
+    [
+        ("Events.JSONL", "events.jsonl"),
+        ("cafe\u0301.md", "caf\u00e9.md"),
+        ("ARCHIVE/x", "archive/x"),
+    ],
+)
+def test_disk_path_matches_spellings_a_file_system_treats_as_one(first: str, second: str) -> None:
+    assert to_disk_path(first) == to_disk_path(second)
+
+
+def test_disk_path_keeps_compatibility_forms_apart() -> None:
+    assert to_disk_path("\uff32EJECTED/x") != to_disk_path("rejected/x")
+
+
+def test_clashing_paths_finds_a_file_that_is_also_a_folder() -> None:
+    assert find_clashing_paths(["paper/fig", "paper/fig/a.png", "paper/figure.png"]) == [
+        "paper/fig"
+    ]
 
 
 def test_numbers_are_bounded() -> None:
