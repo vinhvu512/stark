@@ -24,7 +24,7 @@ def resolve_route(
 ) -> Route:
     """Return the route of a task: its level's routing, escalated once it has failed often enough.
 
-    Raises ValueError when `failed_attempts` is negative, or when the type routes by level and no
+    Raises ValueError when `failed_attempts` is negative, or when its settings route by level and no
     `fidelity_level` is given.
     """
     if failed_attempts < 0:
