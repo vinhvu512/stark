@@ -71,6 +71,7 @@ model_tier = "strong"
 effort = "high"
 
 [tasks.intake.limits]
+max_turns = 40
 max_wall_seconds = 1800
 max_cost_usd = 5.0
 max_tokens = 200000
@@ -85,6 +86,7 @@ model_tier = "strong"
 effort = "high"
 
 [tasks.frontier_scan.limits]
+max_turns = 40
 max_wall_seconds = 1800
 max_cost_usd = 5.0
 max_tokens = 200000
@@ -99,6 +101,7 @@ model_tier = "strong"
 effort = "high"
 
 [tasks.idea_generation.limits]
+max_turns = 40
 max_wall_seconds = 1800
 max_cost_usd = 5.0
 max_tokens = 200000
@@ -113,6 +116,7 @@ model_tier = "strong"
 effort = "high"
 
 [tasks.refutation_scan.limits]
+max_turns = 40
 max_wall_seconds = 1800
 max_cost_usd = 5.0
 max_tokens = 200000
@@ -127,6 +131,7 @@ model_tier = "mid"
 effort = "medium"
 
 [tasks.tournament.limits]
+max_turns = 1
 max_wall_seconds = 300
 max_cost_usd = 0.5
 max_tokens = 200000
@@ -141,6 +146,7 @@ model_tier = "mid"
 effort = "medium"
 
 [tasks.resource_estimation.limits]
+max_turns = 1
 max_wall_seconds = 300
 max_cost_usd = 0.5
 max_tokens = 200000
@@ -155,6 +161,7 @@ model_tier = "strong"
 effort = "high"
 
 [tasks.search_step.limits]
+max_turns = 40
 max_wall_seconds = 7200
 max_cost_usd = 10.0
 max_tokens = 200000
@@ -188,6 +195,7 @@ model_tier = "strong"
 effort = "high"
 
 [tasks.kill_review.limits]
+max_turns = 40
 max_wall_seconds = 1800
 max_cost_usd = 5.0
 max_tokens = 200000
@@ -202,6 +210,7 @@ model_tier = "strong"
 effort = "high"
 
 [tasks.contribution_scoring.limits]
+max_turns = 40
 max_wall_seconds = 1800
 max_cost_usd = 5.0
 max_tokens = 200000
@@ -216,6 +225,7 @@ model_tier = "strong"
 effort = "high"
 
 [tasks.writing.limits]
+max_turns = 40
 max_wall_seconds = 1800
 max_cost_usd = 5.0
 max_tokens = 200000
@@ -230,6 +240,7 @@ model_tier = "strong"
 effort = "medium"
 
 [tasks.internal_review.limits]
+max_turns = 1
 max_wall_seconds = 1800
 max_cost_usd = 5.0
 max_tokens = 200000
@@ -244,6 +255,7 @@ model_tier = "strong"
 effort = "high"
 
 [tasks.holdout_review.limits]
+max_turns = 1
 max_wall_seconds = 1800
 max_cost_usd = 5.0
 max_tokens = 200000
@@ -258,6 +270,7 @@ model_tier = "mid"
 effort = "medium"
 
 [tasks.audit.limits]
+max_turns = 40
 max_wall_seconds = 1800
 max_cost_usd = 5.0
 max_tokens = 200000

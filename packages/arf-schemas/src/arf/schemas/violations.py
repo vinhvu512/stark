@@ -44,6 +44,13 @@ def to_validated_model[ModelT: SchemaModel](model: type[ModelT], raw_json: str |
 def to_error_lines(error: ValidationError) -> tuple[str, ...]:
     """Return one line per error: where it is and what is wrong, without the input."""
     return tuple(
-        f"{'.'.join(str(part) for part in detail['loc']) or 'payload'}: {detail['msg']}"
+        _to_error_line(detail["loc"], detail["msg"])
         for detail in error.errors(include_url=False, include_input=False)
     )
+
+
+def _to_error_line(location: tuple[int | str, ...], message: str) -> str:
+    """A rule on a whole model names its field in the message itself."""
+    if not location:
+        return message.removeprefix("Value error, ")
+    return f"{'.'.join(str(part) for part in location)}: {message}"

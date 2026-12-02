@@ -65,6 +65,7 @@ def test_rung_without_a_gpu_can_be_written(contract_tables: Tables) -> None:
         ("resources.gpus.0.count", 0, "count"),
         ("resources.estimate", ..., "estimate"),
         ("resources.estimate.rungs", [], "rungs"),
+        ("resources.estimate.rungs.1.minimum_gpu_type", ..., "required when gpu_hours"),
         ("resources.estimate.rungs.1.fidelity_level", "probe", "rungs"),
         ("autonomy.can_submit", True, "can_submit"),
         ("autonomy.stop_at_critical", ["resources", "resources"], "stop_at_critical"),

@@ -19,7 +19,8 @@ People write TOML. Later layers override earlier ones:
 
 - Tables merge key by key. Any other value replaces the lower one, lists included.
 - `routing`, `levels` and each `model_tiers.<tier>` are replaced whole, because TOML cannot remove a key. For
-  the same reason a layer cannot unset `max_turns`, `escalation` or either `llm_usd`.
+  the same reason a layer cannot unset `escalation` or either `llm_usd`. Every task with a harness has
+  `max_tokens` and `max_turns`.
 - The config is checked after every layer, so a bad value cannot hide under a higher layer. Rules that span
   layers run once at the end: the two shares add up to at most 1, `false_kill_check_share` is at least
   `system.minimum_false_kill_check_share`, amounts stay within `system.ceilings`, the contract's estimate fits
@@ -89,6 +90,6 @@ fidelity level or a stricter rule needs a new `schema_version`.
 | --- | --- |
 | `stop_share` 0.8, `exploration_share` 0.3 | System design |
 | `search_step` strong, mid at probe, escalation after two failures | System design §4.4 |
-| Task limits | The sample tasks, without their `max_turns`; not measured |
+| Task limits | The sample tasks; not measured |
 | Other routing | System design §4.4, with every harness `claude_code` and tier `alt` as `strong`: one family for now |
 | Model names, ladder, budgets, ceilings, `false_kill_check_share` and its minimum, `max_retries` | Starting values, not measured |

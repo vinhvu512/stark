@@ -127,6 +127,12 @@ class Gpu(SchemaModel):
 class ContractRung(RungEstimate):
     minimum_gpu_type: ContractText | None = None
 
+    @model_validator(mode="after")
+    def assert_gpu_hours_have_a_gpu(self) -> Self:
+        if self.gpu_hours > 0 and self.minimum_gpu_type is None:
+            raise ValueError("minimum_gpu_type: required when gpu_hours is above 0")
+        return self
+
 
 class ContractEstimate(SchemaModel):
     """Expected needs, at most one entry per fidelity level."""

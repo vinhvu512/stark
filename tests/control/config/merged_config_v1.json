@@ -186,7 +186,7 @@
   },
   "provenance": {
     "contract": "7c3ec0fdc8b0eda32584d2701fedef05948d7d6ce7e11579533fd7fbc3cc526e",
-    "defaults": "91b4e6a18a8085f362e92266269b5a4bfb4fcf8eaee88b4624eabc3a2d3b4231",
+    "defaults": "fc2c0a9934baddd1593738d400870f26c1e7c9786932963a9b5d06840ebb2c9e",
     "taste": "b3de1df45378ae7d8fdb257e290a5c4af9be1c8b684d0e479add703c2b755d3d",
     "venue": "f19614ce5791b50fd5847a104b2d5bc4c8a13d8c67b90d75af1ae2ac368160ee"
   },
@@ -219,7 +219,7 @@
         ],
         "max_cost_usd": 5.0,
         "max_tokens": 200000,
-        "max_turns": null,
+        "max_turns": 40,
         "max_wall_seconds": 1800
       },
       "max_retries": 2,
@@ -238,7 +238,7 @@
         ],
         "max_cost_usd": 5.0,
         "max_tokens": 200000,
-        "max_turns": null,
+        "max_turns": 40,
         "max_wall_seconds": 1800
       },
       "max_retries": 2,
@@ -258,7 +258,7 @@
         ],
         "max_cost_usd": 5.0,
         "max_tokens": 200000,
-        "max_turns": null,
+        "max_turns": 40,
         "max_wall_seconds": 1800
       },
       "max_retries": 2,
@@ -275,7 +275,7 @@
         "allowed_tools": [],
         "max_cost_usd": 5.0,
         "max_tokens": 200000,
-        "max_turns": null,
+        "max_turns": 1,
         "max_wall_seconds": 1800
       },
       "max_retries": 2,
@@ -311,7 +311,7 @@
         ],
         "max_cost_usd": 5.0,
         "max_tokens": 200000,
-        "max_turns": null,
+        "max_turns": 40,
         "max_wall_seconds": 1800
       },
       "max_retries": 2,
@@ -331,7 +331,7 @@
         ],
         "max_cost_usd": 5.0,
         "max_tokens": 200000,
-        "max_turns": null,
+        "max_turns": 40,
         "max_wall_seconds": 1800
       },
       "max_retries": 2,
@@ -348,7 +348,7 @@
         "allowed_tools": [],
         "max_cost_usd": 5.0,
         "max_tokens": 200000,
-        "max_turns": null,
+        "max_turns": 1,
         "max_wall_seconds": 1800
       },
       "max_retries": 2,
@@ -368,7 +368,7 @@
         ],
         "max_cost_usd": 5.0,
         "max_tokens": 200000,
-        "max_turns": null,
+        "max_turns": 40,
         "max_wall_seconds": 1800
       },
       "max_retries": 2,
@@ -388,7 +388,7 @@
         ],
         "max_cost_usd": 5.0,
         "max_tokens": 200000,
-        "max_turns": null,
+        "max_turns": 40,
         "max_wall_seconds": 1800
       },
       "max_retries": 2,
@@ -405,7 +405,7 @@
         "allowed_tools": [],
         "max_cost_usd": 0.5,
         "max_tokens": 200000,
-        "max_turns": null,
+        "max_turns": 1,
         "max_wall_seconds": 300
       },
       "max_retries": 2,
@@ -434,7 +434,7 @@
         ],
         "max_cost_usd": 15.0,
         "max_tokens": 200000,
-        "max_turns": null,
+        "max_turns": 40,
         "max_wall_seconds": 7200
       },
       "max_retries": 2,
@@ -451,7 +451,7 @@
         "allowed_tools": [],
         "max_cost_usd": 0.5,
         "max_tokens": 200000,
-        "max_turns": null,
+        "max_turns": 1,
         "max_wall_seconds": 300
       },
       "max_retries": 2,
@@ -472,7 +472,7 @@
         ],
         "max_cost_usd": 5.0,
         "max_tokens": 200000,
-        "max_turns": null,
+        "max_turns": 40,
         "max_wall_seconds": 1800
       },
       "max_retries": 2,

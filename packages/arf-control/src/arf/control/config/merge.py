@@ -25,6 +25,8 @@ WHOLE_TABLE_SECTIONS = frozenset({"model_tiers"})
 def build_campaign_config(layers: Sequence[LayerTables]) -> CampaignConfig:
     """Merge `layers` in the order given by `ConfigLayer`; raise ConfigError when one is wrong."""
     ordered_layers = _to_ordered(layers)
+    if not ordered_layers or ordered_layers[0].layer is not ConfigLayer.DEFAULTS:
+        raise ConfigError(["defaults: required"])
     tables: Tables = {"schema_version": SCHEMA_VERSION, "provenance": {}}
     return _build_checked_config(tables, ordered_layers)
 
@@ -76,7 +78,7 @@ def _build_checked_config(base_tables: Tables, layers: Sequence[LayerTables]) ->
         tables = _build_tables_with_layer(tables, layer)
         config = _to_config(tables, layer.path)
     if config is None:
-        raise ConfigError(["defaults: required"])
+        raise ConfigError(["contract: required"])
     final_config = _to_effective(config)
     conflicts = find_config_conflicts(final_config)
     if conflicts:
@@ -140,17 +142,21 @@ def _assert_layer_can_be_added(config: CampaignConfig, layer: LayerTables) -> No
 def _to_conflict_lines(
     conflicts: Iterable[ConfigConflict], layers: Sequence[LayerTables]
 ) -> tuple[str, ...]:
-    paths_and_settables = [(layer.path, _to_settable(layer)) for layer in layers]
+    settables = [(layer.path, _to_settable(layer)) for layer in layers]
     lines: list[str] = []
     for conflict in conflicts:
-        paths = [
-            path
-            for path, settable in paths_and_settables
-            if any(_has_set(settable, section.split(".")) for section in conflict.sections)
-        ]
-        for path in paths or [Path("saved config")]:
+        paths = {_find_effective_path(settables, section) for section in conflict.sections}
+        named_paths = [path for path, _ in settables if path in paths] or [Path("saved config")]
+        for path in named_paths:
             lines.extend(to_file_error_lines(path, [conflict.to_line()]))
     return tuple(lines)
+
+
+def _find_effective_path(settables: Sequence[tuple[Path, Tables]], section: str) -> Path | None:
+    """Return the last layer that set `section`: its value is the one in effect."""
+    keys = section.split(".")
+    setter_paths = [path for path, settable in settables if _has_set(settable, keys)]
+    return setter_paths[-1] if setter_paths else None
 
 
 def _to_settable(layer: LayerTables) -> Tables:

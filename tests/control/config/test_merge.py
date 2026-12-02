@@ -140,8 +140,7 @@ def test_contract_cannot_go_above_the_ceilings(shipped_files: ConfigFiles, tmp_p
     with pytest.raises(ConfigError) as caught:
         load(shipped_files._replace(system=system, contract=contract))
     problem = "budgets.gpu_hours and system.ceilings.gpu_hours: is above the ceiling"
-    named_files = {line.removesuffix(f": {problem}") for line in caught.value.errors}
-    assert named_files == {str(shipped_files.defaults), str(system), str(contract)}
+    assert caught.value.errors == (f"{system}: {problem}", f"{contract}: {problem}")
 
 
 def test_shares_are_only_compared_once_every_layer_is_merged(
@@ -254,6 +253,15 @@ def test_estimate_above_a_budget_of_another_file_names_both(
     assert named_files == {str(system), str(shipped_files.contract)}
 
 
+def test_overridden_value_does_not_blame_its_file(
+    shipped_files: ConfigFiles, tmp_path: Path
+) -> None:
+    contract = write_contract(tmp_path, shipped_files, "tokens = 600_000", "tokens = 60_000_000")
+    with pytest.raises(ConfigError) as caught:
+        load(shipped_files._replace(contract=contract))
+    assert [line.split(": ")[0] for line in caught.value.errors] == [str(contract)]
+
+
 def test_layer_is_given_once(shipped_files: ConfigFiles, defaults_only: ConfigFiles) -> None:
     layers = read_layers(shipped_files)
     with pytest.raises(ConfigError, match="venue: given more than once"):
@@ -334,7 +342,8 @@ def test_only_a_missing_venue_or_taste_can_be_added(shipped_files: ConfigFiles) 
 
 
 def test_layers_without_defaults_are_an_error(shipped_files: ConfigFiles) -> None:
-    with pytest.raises(ConfigError, match="system: Field required"):
+    with pytest.raises(ConfigError) as caught:
         build_campaign_config(read_layers(shipped_files)[1:])
+    assert caught.value.errors == ("defaults: required",)
     with pytest.raises(ConfigError, match="defaults: required"):
         build_campaign_config(())

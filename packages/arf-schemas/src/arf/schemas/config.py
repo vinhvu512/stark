@@ -143,8 +143,9 @@ class TaskSettings(SchemaModel):
             if self.levels or self.escalation is not None:
                 raise ValueError("levels, escalation: not allowed when harness is 'none'")
             return self
-        if self.limits.max_tokens is None:
-            raise ValueError("limits.max_tokens: required unless harness is 'none'")
+        for name in ("max_tokens", "max_turns"):
+            if getattr(self.limits, name) is None:
+                raise ValueError(f"limits.{name}: required unless harness is 'none'")
         return self
 
     def build_routings(self) -> tuple[Routing, ...]:
@@ -396,7 +397,7 @@ def _find_estimate_conflicts(config: CampaignConfig) -> Iterator[ConfigConflict]
 
 
 def _find_override_conflicts(config: CampaignConfig) -> Iterator[ConfigConflict]:
-    """Catch a saved file edited so that what runs is not what was approved."""
+    """Catch an amount the contract approved that was edited in the saved file."""
     if config.contract is None:
         return
     overrides = config.contract.overrides

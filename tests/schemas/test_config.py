@@ -63,6 +63,7 @@ def test_config_without_optional_sections_is_valid(config_tables: Tables, sectio
         ("tasks.intake.routing", {"harness": "none"}, "needs an LLM|harness is 'none'"),
         ("tasks.hyperparameter_tuning.routing", {"harness": "claude_code"}, "model_tier"),
         ("tasks.intake.limits.max_tokens", ..., "max_tokens"),
+        ("tasks.intake.limits.max_turns", ..., "max_turns"),
         ("tasks.intake.levels.probe", SEARCH_ROUTING, "fidelity level"),
         ("tasks.intake.escalation", {"after_failures": 1, "model_tier": "mid"}, "fidelity level"),
         ("tasks.hyperparameter_tuning.levels.probe", SEARCH_ROUTING, "harness is 'none'"),
@@ -98,6 +99,7 @@ def test_tuning_cannot_use_a_harness(config_tables: Tables, edit: Edit) -> None:
     routing = {"harness": "claude_code", "model_tier": "mid", "effort": "low"}
     edited = edit(config_tables, "tasks.hyperparameter_tuning.routing", routing)
     edited["tasks"]["hyperparameter_tuning"]["limits"]["max_tokens"] = 1
+    edited["tasks"]["hyperparameter_tuning"]["limits"]["max_turns"] = 1
     with pytest.raises(SchemaViolation, match="must be 'none'"):
         to_validated_tables(CampaignConfig, edited)
 
@@ -213,6 +215,7 @@ def test_estimate_must_fit_the_approved_amount(
 ) -> None:
     rungs = "contract.resources.estimate.rungs"
     edited = edit(config_tables, f"{rungs}.0.gpu_hours", 0.1)
+    edited = edit(edited, f"{rungs}.0.minimum_gpu_type", "RTX 3090")
     edited = edit(edited, f"{rungs}.1.gpu_hours", 0.2)
     assert find_config_conflicts(build_with_budget(edited, edit, name, needed)) == ()
     conflicts = find_config_conflicts(build_with_budget(edited, edit, name, too_little))
