@@ -123,9 +123,11 @@ class ContainerAdapter:
         settings: ContainerAdapterSettings | None = None,
         environment: Mapping[str, str] | None = None,
     ) -> None:
-        ineligible = sorted(role for role in bash_roles if not get_role_policy(role).can_use_bash)
-        if ineligible:
-            raise ValueError(f"{', '.join(ineligible)} may never be given Bash")
+        ineligible_roles = sorted(
+            role for role in bash_roles if not get_role_policy(role).can_use_bash
+        )
+        if ineligible_roles:
+            raise ValueError(f"{', '.join(ineligible_roles)} may never be given Bash")
         self._skills_folder = skills_folder
         self._sign_in = sign_in
         self._bash_roles = bash_roles
@@ -495,9 +497,11 @@ def _read_proposed_files(task: Task, workspace: Path) -> list[CollectedFile]:
     if folder is None:
         return []
     workspace_files = read_workspace_files(workspace)
-    outside = find_file_outside_folder(folder, [file.repo_path for file in workspace_files])
-    if outside is not None:
-        raise UnsafeWorkspace(f"{task.role} may propose files only in {folder}/, not {outside}")
+    outside_path = find_file_outside_folder(folder, [file.repo_path for file in workspace_files])
+    if outside_path is not None:
+        raise UnsafeWorkspace(
+            f"{task.role} may propose files only in {folder}/, not {outside_path}"
+        )
     return workspace_files
 
 
