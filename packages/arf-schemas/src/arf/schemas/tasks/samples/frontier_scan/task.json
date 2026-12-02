@@ -15,6 +15,7 @@
     "max_tokens": 200000,
     "allowed_tools": [
       "Read",
+      "Write",
       "WebSearch"
     ]
   },

@@ -36,9 +36,18 @@ def test_result_with_a_broken_field_is_rejected(
     [
         ({"output": None}, "output"),
         ({"failure_reason": "broke"}, "failure_reason"),
-        ({"status": "error", "failure_reason": "broke"}, "output"),
-        ({"status": "error", "output": None}, "failure_reason"),
-        ({"status": "timeout", "output": None, "failure_reason": " "}, "failure_reason"),
+        ({"failure_kind": "refused"}, "failure_kind"),
+        ({"status": "error", "failure_reason": "broke", "failure_kind": "refused"}, "output"),
+        ({"status": "error", "output": None, "failure_kind": "refused"}, "failure_reason"),
+        ({"status": "error", "output": None, "failure_reason": "broke"}, "failure_kind"),
+        (
+            {"status": "error", "output": None, "failure_reason": "broke", "failure_kind": "late"},
+            "failure_kind",
+        ),
+        (
+            {"status": "timeout", "output": None, "failure_reason": " ", "failure_kind": "refused"},
+            "failure_reason",
+        ),
     ],
 )
 def test_status_must_match_content(
@@ -50,7 +59,12 @@ def test_status_must_match_content(
 
 def test_only_a_failure_may_have_an_unknown_cost(check_result: Callable[..., TaskResult]) -> None:
     unknown_cost = {"cost.usd": -1.0}
-    failure = {"status": "timeout", "output": None, "failure_reason": "broke"}
+    failure = {
+        "status": "timeout",
+        "output": None,
+        "failure_reason": "broke",
+        "failure_kind": "limit_reached",
+    }
     assert check_result("kill_review", {**unknown_cost, **failure}).cost.usd == -1
     with pytest.raises(SchemaViolation, match="cost.usd: may be unknown"):
         check_result("kill_review", unknown_cost)
@@ -65,6 +79,7 @@ def test_failure_with_a_reason_and_no_output_is_accepted(
         "status": status,
         "output": None,
         "failure_reason": "broke",
+        "failure_kind": "session_failed",
         "actual_model": None,
         "files": [],
         "measurements": [],

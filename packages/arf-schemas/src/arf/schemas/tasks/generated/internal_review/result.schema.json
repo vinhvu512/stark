@@ -144,6 +144,21 @@
       "title": "CriterionScore",
       "type": "object"
     },
+    "FailureKind": {
+      "description": "Why a task failed, so the scheduler can tell waiting, retrying and fixing apart.",
+      "enum": [
+        "refused",
+        "not_started",
+        "auth_failed",
+        "rate_limited",
+        "limit_reached",
+        "wrong_shape",
+        "unsafe_output",
+        "session_failed"
+      ],
+      "title": "FailureKind",
+      "type": "string"
+    },
     "FidelityLevel": {
       "description": "Levels of the scaling ladder, cheapest first, then the confirmation run.",
       "enum": [
@@ -454,6 +469,17 @@
       },
       "title": "Evidence",
       "type": "array"
+    },
+    "failure_kind": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/FailureKind"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
     },
     "failure_reason": {
       "anyOf": [

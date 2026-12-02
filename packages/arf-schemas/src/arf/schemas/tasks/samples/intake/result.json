@@ -6,7 +6,7 @@
   "files": [
     {
       "repo_path": "contract/contract.toml",
-      "workspace_path": "out/contract.toml",
+      "workspace_path": "files/contract/contract.toml",
       "sha256": "c9b8b18079bd022ab76361591ff6e32e96b8e42dddf44ca66675b6ae2f7a17e3"
     }
   ],
