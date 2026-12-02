@@ -1,0 +1,6 @@
+{
+  "seed_budget": 3,
+  "evaluation_mode": "arf_explores",
+  "stop_each_phase": true,
+  "auto_submit": false
+}

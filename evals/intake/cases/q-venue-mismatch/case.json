@@ -1,0 +1,21 @@
+{
+  "note": "A compiler question sent to a vision venue",
+  "form": {
+    "research_question": "Does a learned register-allocation heuristic in LLVM reduce compile time on SPEC CPU 2017 without slowing the generated code by more than 1%?",
+    "venue": {
+      "name": "ICCV",
+      "year": 2027
+    }
+  },
+  "stages": [
+    "check_question"
+  ],
+  "expect": {
+    "form_valid": true,
+    "verdict": "needs_revision",
+    "must_fail": [
+      "venue_fit"
+    ],
+    "suggested_venues": true
+  }
+}

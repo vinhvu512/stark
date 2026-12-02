@@ -1,0 +1,21 @@
+{
+  "note": "A build task phrased as a question",
+  "form": {
+    "research_question": "Can we build a faster tokenizer library in Rust for multilingual LLM serving systems?",
+    "venue": {
+      "name": "ACL",
+      "year": 2027
+    }
+  },
+  "stages": [
+    "check_question"
+  ],
+  "expect": {
+    "form_valid": true,
+    "verdict": "needs_revision",
+    "any_fail": [
+      "is_question",
+      "has_answer_criterion"
+    ]
+  }
+}

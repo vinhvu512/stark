@@ -1,0 +1,35 @@
+{
+  "note": "A well-posed narrow vision question that prior work may already answer; all stages, empty taste",
+  "form": {
+    "research_question": "Does removing high-norm artifact tokens from the patch features of a self-supervised ViT-B/16 improve its linear-probe segmentation mIoU on ADE20K?",
+    "venue": {
+      "name": "ICCV",
+      "year": 2027
+    }
+  },
+  "taste": {},
+  "answers": {
+    "resources.user_hardware": "unknown",
+    "resources.max_budget": "3000",
+    "target.deadline": "unknown",
+    "autonomy.stop_each_phase": "yes"
+  },
+  "stages": [
+    "check_question",
+    "propose_lifting",
+    "write_contract"
+  ],
+  "expect": {
+    "form_valid": true,
+    "verdict": "accepted",
+    "contract": {
+      "tier": "A*",
+      "taste_cluster": "vision",
+      "budget_status": "given",
+      "fits": "unknown",
+      "hardware_status": "unknown",
+      "deadline_status": "unknown",
+      "user_taste_empty": true
+    }
+  }
+}

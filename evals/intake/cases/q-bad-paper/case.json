@@ -1,0 +1,21 @@
+{
+  "note": "A good question with a reference paper id that does not exist",
+  "form": {
+    "research_question": "Can a decoder-only LLM keep its LongBench accuracy when the memory for past tokens is capped at 10% of the full KV cache?",
+    "venue": {
+      "name": "NeurIPS",
+      "year": 2027
+    },
+    "reference_papers": [
+      "2404.99999"
+    ]
+  },
+  "stages": [
+    "check_question"
+  ],
+  "expect": {
+    "form_valid": true,
+    "verdict": "needs_revision",
+    "material_issue": true
+  }
+}

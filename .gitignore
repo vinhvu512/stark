@@ -6,3 +6,12 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 dist/
+
+# literature cache from worker-kit/skills/_shared/scripts/lit.py
+.lit/
+
+# evaluation runs: results, scratch and harness logs
+evals/*/runs/
+
+# local secrets, never committed
+.env
