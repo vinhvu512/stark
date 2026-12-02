@@ -48,16 +48,18 @@ def build_tool_call_events(
     """Return one event per tool call in transcript order, then record-only calls; and skips."""
     uses = find_tool_uses(transcript_lines)
     outputs = find_tool_outputs(transcript_lines)
-    scan = read_records(records_folder)
+    scanned_records = read_records(records_folder)
     transcript_ids = {use.tool_use_id for use in uses}
-    record_only = [use for use_id, use in scan.uses_by_id.items() if use_id not in transcript_ids]
+    record_only = [
+        use for use_id, use in scanned_records.uses_by_id.items() if use_id not in transcript_ids
+    ]
     events = [
         _build_event(
             task,
             use,
             outputs.get(use.tool_use_id),
             sign_in=sign_in,
-            is_recorded=use.tool_use_id in scan.uses_by_id,
+            is_recorded=use.tool_use_id in scanned_records.uses_by_id,
             is_in_transcript=True,
         )
         for use in uses
@@ -66,7 +68,7 @@ def build_tool_call_events(
         _build_event(task, use, None, sign_in=sign_in, is_recorded=True, is_in_transcript=False)
         for use in record_only
     ]
-    return events, scan.skipped
+    return events, scanned_records.skipped
 
 
 def find_tool_uses(transcript_lines: Sequence[str]) -> list[ToolUse]:
@@ -96,11 +98,11 @@ def read_records(records_folder: Path) -> RecordScan:
     except OSError:
         return RecordScan({}, 0)
     for position, name in enumerate(names):
-        record = _read_record(records_folder / name) if position < MAX_RECORDS else None
-        if record is None:
+        recorded_use = _read_record(records_folder / name) if position < MAX_RECORDS else None
+        if recorded_use is None:
             skipped += 1
             continue
-        uses_by_id.setdefault(record.tool_use_id, record)
+        uses_by_id.setdefault(recorded_use.tool_use_id, recorded_use)
     return RecordScan(uses_by_id, skipped)
 
 
@@ -149,12 +151,12 @@ def _read_record(path: Path) -> ToolUse | None:
 
 def _to_record_use(raw: bytes) -> ToolUse | None:
     try:
-        record = json.loads(raw)
+        decoded_json = json.loads(raw)
     except (ValueError, RecursionError):
         return None
-    if not isinstance(record, dict):
+    if not isinstance(decoded_json, dict):
         return None
-    fields = cast(dict[str, Any], record)
+    fields = cast(dict[str, Any], decoded_json)
     use_id, name = fields.get("tool_use_id"), fields.get("tool_name")
     if not (_is_name(use_id) and _is_name(name)):
         return None

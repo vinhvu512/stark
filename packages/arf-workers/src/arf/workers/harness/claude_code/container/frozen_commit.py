@@ -259,17 +259,23 @@ class _BlobReader:
 def _save_blobs(
     campaign_repo: Path, entries: Sequence[_TreeEntry], target_folder: Path, max_bytes: int
 ) -> None:
+    with _BlobReader(campaign_repo) as reader:
+        _save_entries(reader, entries, target_folder, max_bytes)
+
+
+def _save_entries(
+    reader: _BlobReader, entries: Sequence[_TreeEntry], target_folder: Path, max_bytes: int
+) -> None:
     made_folders: set[Path] = {target_folder}
     total_bytes = 0
-    with _BlobReader(campaign_repo) as reader:
-        for entry in entries:
-            size = reader.read_size(entry.object_id)
-            total_bytes += size
-            if total_bytes > max_bytes:
-                raise FrozenCommitError(f"the tree is over {max_bytes} bytes")
-            file_path = target_folder / entry.path
-            _save_folders(file_path.parent, made_folders)
-            _save_file(file_path, reader.read_body(size), is_executable=entry.is_executable)
+    for entry in entries:
+        size = reader.read_size(entry.object_id)
+        total_bytes += size
+        if total_bytes > max_bytes:
+            raise FrozenCommitError(f"the tree is over {max_bytes} bytes")
+        file_path = target_folder / entry.path
+        _save_folders(file_path.parent, made_folders)
+        _save_file(file_path, reader.read_body(size), is_executable=entry.is_executable)
 
 
 def _save_folders(folder: Path, made_folders: set[Path]) -> None:

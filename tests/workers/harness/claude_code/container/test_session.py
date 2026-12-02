@@ -331,12 +331,12 @@ def test_capture_writes_through_only_the_bytes_it_keeps():
 
 
 def test_tail_capture_keeps_only_the_last_bytes():
-    capture = _StreamCapture(4, target=None, keeps_tail=True)
+    capture = _StreamCapture(4, target=None, should_keep_tail=True)
     capture.save_from(io.BytesIO(b"abcdefgh"))
     assert bytes(capture.content) == b"efgh"
 
 
 def test_zero_byte_tail_capture_keeps_nothing():
-    capture = _StreamCapture(0, target=None, keeps_tail=True)
+    capture = _StreamCapture(0, target=None, should_keep_tail=True)
     capture.save_from(io.BytesIO(b"abc"))
     assert bytes(capture.content) == b""

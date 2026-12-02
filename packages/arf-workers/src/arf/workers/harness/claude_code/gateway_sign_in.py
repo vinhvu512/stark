@@ -31,6 +31,7 @@ MAX_REPLY_BYTES = 1_000_000
 class _RefuseRedirects(HTTPRedirectHandler):
     """Answer a redirect with its 3xx error: following it could carry the admin key elsewhere."""
 
+    # gate-disable-next-line max-params -- urllib sets this override's signature
     def redirect_request(
         self,
         req: Request,

@@ -24,20 +24,16 @@ def test_file_tools_are_allowed_to_every_role(role: Role):
 
 @pytest.mark.parametrize("role", list(Role))
 def test_web_search_is_allowed_only_to_literature_roles(role: Role):
-    refused = find_refused_tool(role, ["WebSearch"], bash_roles=frozenset())
-    if role in LITERATURE_ROLES:
-        assert refused is None
-    else:
-        assert refused == f"{role} has no literature search, so no WebSearch"
+    refusal = (
+        None if role in LITERATURE_ROLES else f"{role} has no literature search, so no WebSearch"
+    )
+    assert find_refused_tool(role, ["WebSearch"], bash_roles=frozenset()) == refusal
 
 
 @pytest.mark.parametrize("role", list(Role))
 def test_bash_is_allowed_only_to_roles_listed_in_bash_roles(role: Role):
-    refused = find_refused_tool(role, ["Bash"], bash_roles=frozenset({Role.EXECUTION}))
-    if role is Role.EXECUTION:
-        assert refused is None
-    else:
-        assert refused == f"Bash is not enabled for {role}"
+    refusal = None if role is Role.EXECUTION else f"Bash is not enabled for {role}"
+    assert find_refused_tool(role, ["Bash"], bash_roles=frozenset({Role.EXECUTION})) == refusal
 
 
 @pytest.mark.parametrize("tool", ["WebFetch", "Task", "mcp__filesystem"])

@@ -179,9 +179,9 @@ def find_host_name(extension_body: Cursor) -> str | None:
     entries = Cursor(extension_body.get_bytes(extension_body.get_int(2)))
     while entries.has_remaining():
         name_type = entries.get_int(1)
-        name = entries.get_bytes(entries.get_int(2))
+        name_bytes = entries.get_bytes(entries.get_int(2))
         if name_type == HOST_NAME_TYPE:
-            return name.decode("ascii")
+            return name_bytes.decode("ascii")
     return None
 
 

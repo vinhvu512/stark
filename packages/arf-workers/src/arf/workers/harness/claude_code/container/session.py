@@ -136,9 +136,9 @@ def _remove_expired(
     docker: DockerClient, listing: list[str], removal: list[str], *, now: float
 ) -> str | None:
     try:
-        expired = _find_expired_names(docker.post_command(listing).stdout, now=now)
-        if expired:
-            docker.post_command([*removal, *expired], timeout=CLEANUP_SECONDS)
+        expired_names = _find_expired_names(docker.post_command(listing).stdout, now=now)
+        if expired_names:
+            docker.post_command([*removal, *expired_names], timeout=CLEANUP_SECONDS)
     except DockerError as error:
         return str(error)
     return None
@@ -257,10 +257,12 @@ def _open_docker_process(
 class _StreamCapture:
     """Keeps a stream's bytes up to a cap, writing them through to a file as they come."""
 
-    def __init__(self, cap: int, *, target: BinaryIO | None, keeps_tail: bool = False) -> None:
+    def __init__(
+        self, cap: int, *, target: BinaryIO | None, should_keep_tail: bool = False
+    ) -> None:
         self.cap = cap
         self.target = target
-        self.keeps_tail = keeps_tail
+        self.should_keep_tail = should_keep_tail
         self.content = bytearray()
         self.is_over_cap = False
 
@@ -269,7 +271,7 @@ class _StreamCapture:
             self._save_chunk(chunk)
 
     def _save_chunk(self, chunk: bytes) -> None:
-        if self.keeps_tail:
+        if self.should_keep_tail:
             joined = self.content + chunk
             self.content = joined[max(len(joined) - self.cap, 0) :]
             return
@@ -292,7 +294,7 @@ def _attend_worker(
             docker, ["start", "--attach", "--interactive", request.worker.name], has_stdin=True
         )
         stdout = _StreamCapture(caps.transcript_bytes, target=transcript_file)
-        stderr = _StreamCapture(caps.stderr_bytes, target=None, keeps_tail=True)
+        stderr = _StreamCapture(caps.stderr_bytes, target=None, should_keep_tail=True)
         threads = _start_stream_threads(process, request.user_message, stdout=stdout, stderr=stderr)
         stop_reason = _watch_worker(request, process, stdout=stdout, paths=paths, docker=docker)
         for thread in threads:
