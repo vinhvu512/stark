@@ -98,3 +98,35 @@ def test_odd_usage_keeps_the_answering_model(usage: object) -> None:
 def test_uncached_message_counts_its_own_tokens() -> None:
     usage = {"input_tokens": 3, "cache_read_input_tokens": None, "output_tokens": 1}
     assert read_report(build_assistant_event(usage=usage)).tokens == (3, 0, 1)
+
+
+def test_api_errors_are_collected_from_retries_and_messages() -> None:
+    report = read_report(
+        {"type": "system", "subtype": "init"},
+        {"type": "system", "subtype": "api_retry", "error": "overloaded"},
+        {"type": "system", "subtype": "api_retry", "error": "rate_limit"},
+        {**build_assistant_event(model="<synthetic>"), "error": "authentication_failed"},
+        build_final_event(),
+    )
+    assert report.api_errors == ("overloaded", "rate_limit", "authentication_failed")
+    assert report.stream_problem is None
+
+
+@pytest.mark.parametrize(
+    ("extra_event", "problem"),
+    [
+        (build_final_event(), "2 final events"),
+        ({"type": "system", "subtype": "init"}, "started 2 times"),
+    ],
+)
+def test_stream_that_starts_or_ends_twice_is_not_believed(
+    extra_event: dict[str, Any], problem: str
+) -> None:
+    init = {"type": "system", "subtype": "init"}
+    report = read_report(init, build_assistant_event(), build_final_event(), extra_event)
+    assert problem in (report.stream_problem or "")
+
+
+def test_two_final_events_leave_no_final_event() -> None:
+    report = read_report(build_assistant_event(), build_final_event(), build_final_event())
+    assert report.final is None

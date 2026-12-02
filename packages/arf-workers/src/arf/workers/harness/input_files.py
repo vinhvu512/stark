@@ -17,7 +17,7 @@ def read_input_files(campaign_repo: Path, input_files: Sequence[str]) -> dict[st
     texts_by_path: dict[str, str] = {}
     remaining_bytes = MAX_INPUT_BYTES
     for input_file in input_files:
-        content = _read_bounded(_get_plain_file(campaign_repo, input_file), remaining_bytes)
+        content = _read_bounded(get_plain_file(campaign_repo, input_file), remaining_bytes)
         remaining_bytes -= len(content)
         texts_by_path[input_file] = _to_text(content, input_file)
     return texts_by_path
@@ -26,11 +26,12 @@ def read_input_files(campaign_repo: Path, input_files: Sequence[str]) -> dict[st
 def read_skill(skills_folder: Path, task_type: TaskType) -> str:
     """Return the one skill of `task_type`; a session never sees another task's skill."""
     skill_name = f"{task_type.replace('_', '-')}/SKILL.md"
-    content = _read_bounded(_get_plain_file(skills_folder, skill_name), MAX_INPUT_BYTES)
+    content = _read_bounded(get_plain_file(skills_folder, skill_name), MAX_INPUT_BYTES)
     return _to_text(content, skill_name)
 
 
-def _get_plain_file(root: Path, relative_path: str) -> Path:
+def get_plain_file(root: Path, relative_path: str) -> Path:
+    """Return the file at `relative_path` under `root`; raise UnreadableInput if it is not one."""
     try:
         path = root.resolve() / relative_path
         # A symlink could expose a file the task does not name, inside the repo or outside it.

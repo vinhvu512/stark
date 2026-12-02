@@ -2,12 +2,9 @@
 
 import json
 from collections.abc import Mapping
-from typing import Any, NamedTuple, get_args
+from typing import NamedTuple
 
-from pydantic import TypeAdapter
-
-from arf.schemas.tasks.catalog import MODELS_BY_TASK_TYPE, Task
-from arf.schemas.tasks.task import TaskType
+from arf.schemas.tasks.catalog import Task
 
 BASE_RULES = """\
 You do one task and return one structured answer. You have no tools and cannot read anything else.
@@ -31,10 +28,3 @@ def build_prompt(task: Task, *, skill: str, texts_by_path: Mapping[str, str]) ->
     # Claude Code reads the file behind any "@path" in a user message, even with tools off.
     user = json.dumps(message, ensure_ascii=False, indent=2).replace("@", "\\u0040")
     return Prompt(system=f"{BASE_RULES}\n{skill}", user=user)
-
-
-def build_output_schema(task_type: TaskType) -> dict[str, Any]:
-    """Return the JSON Schema of the `output` a successful result of `task_type` holds."""
-    output_field = MODELS_BY_TASK_TYPE[task_type].task_result.model_fields["output"]
-    output_model, _ = get_args(output_field.annotation)
-    return TypeAdapter[Any](output_model).json_schema()

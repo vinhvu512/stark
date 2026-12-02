@@ -1,4 +1,11 @@
+import threading
+from collections.abc import Iterator
+from http.server import ThreadingHTTPServer
 from typing import Any
+
+import pytest
+
+from .gateway_stand_in import StandInGateway, build_handler
 
 
 def build_assistant_event(**edits: Any) -> dict[str, Any]:
@@ -32,3 +39,16 @@ def build_final_event(**edits: Any) -> dict[str, Any]:
         },
     }
     return {**event, **edits}
+
+
+@pytest.fixture
+def gateway() -> Iterator[StandInGateway]:
+    holder: list[StandInGateway] = []
+    server = ThreadingHTTPServer(("127.0.0.1", 0), build_handler(holder))
+    holder.append(StandInGateway(url=f"http://127.0.0.1:{server.server_address[1]}"))
+    thread = threading.Thread(target=server.serve_forever, args=(0.02,), daemon=True)
+    thread.start()
+    yield holder[0]
+    server.shutdown()
+    server.server_close()
+    thread.join()

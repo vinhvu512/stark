@@ -51,6 +51,7 @@ def test_failure_keeps_whichever_model_answered(
             "status": "error",
             "output": ...,
             "failure_reason": "killed",
+            "failure_kind": "session_failed",
             "actual_model.model": "claude-haiku-5-5",
         },
     )

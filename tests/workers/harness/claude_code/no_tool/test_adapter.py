@@ -15,10 +15,12 @@ from arf.schemas.harness import HarnessAdapter
 from arf.schemas.tasks.catalog import Task, TaskResult
 from arf.schemas.tasks.validation import to_result
 from arf.workers.harness.claude_code.no_tool import session
-from arf.workers.harness.claude_code.no_tool.adapter import (
-    MAX_REASON_LENGTH,
-    NO_TOOL_TASK_TYPES,
-    NoToolAdapter,
+from arf.workers.harness.claude_code.no_tool.adapter import NO_TOOL_TASK_TYPES, NoToolAdapter
+from arf.workers.harness.claude_code.session_result import MAX_REASON_LENGTH
+from arf.workers.harness.claude_code.sign_in import (
+    SessionCredential,
+    SignInError,
+    SubscriptionSignIn,
 )
 
 from ..conftest import build_assistant_event, build_final_event
@@ -27,11 +29,16 @@ from .conftest import SAMPLES, FakeClaude
 
 @pytest.fixture
 def answer(
-    adapter: NoToolAdapter, campaign_repo: Path, build_task: Callable[..., Task]
+    adapter: NoToolAdapter,
+    campaign_repo: Path,
+    build_task: Callable[..., Task],
+    new_session_folder: Callable[[], Path],
 ) -> Callable[..., TaskResult]:
     def answer_task(**edits: Any) -> TaskResult:
         task = build_task(**edits)
-        task_result = adapter.answer_task(task, campaign_repo=campaign_repo)
+        task_result = adapter.answer_task(
+            task, campaign_repo=campaign_repo, session_folder=new_session_folder()
+        )
         assert to_result(task_result.model_dump_json(), task=task) == task_result
         return task_result
 
@@ -114,8 +121,105 @@ def test_task_it_cannot_answer_fails_without_a_session(
 ) -> None:
     refused = answer(**edits)
     assert refused.status == "error"
+    assert refused.failure_kind == "refused"
     assert reason in (refused.failure_reason or "")
     assert refused.cost.usd == 0
+    assert not fake_claude.record_path.exists()
+
+
+def test_session_leaves_its_transcript_and_one_llm_call_event(
+    adapter: NoToolAdapter,
+    campaign_repo: Path,
+    build_task: Callable[..., Task],
+    new_session_folder: Callable[[], Path],
+) -> None:
+    folder = new_session_folder()
+    adapter.answer_task(build_task(), campaign_repo=campaign_repo, session_folder=folder)
+    transcript = (folder / "transcript.jsonl").read_text().splitlines()
+    assert [json.loads(line)["type"] for line in transcript] == ["assistant", "result"]
+    events = [json.loads(line) for line in (folder / "events.jsonl").read_text().splitlines()]
+    assert [event["event_type"] for event in events] == ["llm_call"]
+    assert events[0]["sign_in"] == "host_login"
+    assert events[0]["cost"]["usd"] == 0.01
+    assert events[0]["actual_model"]["model"] == "claude-sonnet-5-5"
+
+
+def test_existing_session_folder_starts_nothing(
+    adapter: NoToolAdapter,
+    fake_claude: FakeClaude,
+    campaign_repo: Path,
+    build_task: Callable[..., Task],
+    tmp_path: Path,
+) -> None:
+    (tmp_path / "used").mkdir()
+    failed = adapter.answer_task(
+        build_task(), campaign_repo=campaign_repo, session_folder=tmp_path / "used"
+    )
+    assert (failed.failure_kind, failed.cost.usd) == ("not_started", 0)
+    assert not fake_claude.record_path.exists()
+
+
+@pytest.mark.parametrize("inside", [True, False], ids=["inside-repo", "above-repo"])
+def test_session_folder_inside_or_above_the_repo_is_refused(
+    adapter: NoToolAdapter,
+    fake_claude: FakeClaude,
+    campaign_repo: Path,
+    build_task: Callable[..., Task],
+    inside: bool,
+) -> None:
+    folder = campaign_repo / "session" if inside else campaign_repo.parent
+    refused = adapter.answer_task(build_task(), campaign_repo=campaign_repo, session_folder=folder)
+    assert refused.failure_kind == "refused"
+    assert not fake_claude.record_path.exists()
+    assert not (campaign_repo / "session").exists()
+
+
+def test_sign_in_replaces_the_host_login(
+    fake_claude: FakeClaude,
+    skills_folder: Path,
+    campaign_repo: Path,
+    build_task: Callable[..., Task],
+    new_session_folder: Callable[[], Path],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", "/host/config")
+    sign_in = SubscriptionSignIn({"CLAUDE_CODE_OAUTH_TOKEN": "task-token"})
+    adapter = NoToolAdapter(
+        skills_folder=skills_folder,
+        executable=str(fake_claude.executable),
+        sign_in=sign_in,
+    )
+    folder = new_session_folder()
+    adapter.answer_task(build_task(), campaign_repo=campaign_repo, session_folder=folder)
+    environment = fake_claude.read_record()["environment"]
+    assert environment["CLAUDE_CODE_OAUTH_TOKEN"] == "task-token"
+    assert "CLAUDE_CONFIG_DIR" not in environment
+    assert '"sign_in":"subscription"' in (folder / "events.jsonl").read_text()
+
+
+def test_sign_in_that_fails_starts_nothing(
+    fake_claude: FakeClaude,
+    skills_folder: Path,
+    campaign_repo: Path,
+    build_task: Callable[..., Task],
+    new_session_folder: Callable[[], Path],
+) -> None:
+    class BrokenSignIn:
+        def get_credential(self, task: Task, *, model: str) -> SessionCredential:
+            raise SignInError("the gateway refused to issue a key")
+
+        def revoke_credential(self, credential: SessionCredential) -> None:
+            raise AssertionError("nothing was issued")
+
+    adapter = NoToolAdapter(
+        skills_folder=skills_folder,
+        executable=str(fake_claude.executable),
+        sign_in=BrokenSignIn(),
+    )
+    failed = adapter.answer_task(
+        build_task(), campaign_repo=campaign_repo, session_folder=new_session_folder()
+    )
+    assert (failed.failure_kind, failed.cost.usd) == ("auth_failed", 0)
     assert not fake_claude.record_path.exists()
 
 
@@ -130,11 +234,20 @@ def test_session_runs_the_model_the_task_names(
 
 
 def test_missing_executable_is_a_failed_result(
-    skills_folder: Path, campaign_repo: Path, build_task: Callable[..., Task]
+    skills_folder: Path,
+    campaign_repo: Path,
+    build_task: Callable[..., Task],
+    new_session_folder: Callable[[], Path],
 ) -> None:
-    adapter = NoToolAdapter(skills_folder=skills_folder, executable="/nowhere/claude")
-    failed = adapter.answer_task(build_task(), campaign_repo=campaign_repo)
+    adapter = NoToolAdapter(
+        skills_folder=skills_folder,
+        executable="/nowhere/claude",
+    )
+    failed = adapter.answer_task(
+        build_task(), campaign_repo=campaign_repo, session_folder=new_session_folder()
+    )
     assert failed.status == "error"
+    assert failed.failure_kind == "not_started"
     assert failed.cost.usd == 0
 
 

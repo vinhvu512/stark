@@ -34,6 +34,11 @@ dev = [
 target-version = "py312"
 line-length = 100
 
+# The hooks and the egress proxy run on the worker image's Python 3.11.
+[tool.ruff.per-file-target-version]
+"containers/**/*.py" = "py311"
+"worker-kit/**/*.py" = "py311"
+
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "SIM"]
 
@@ -41,9 +46,14 @@ select = ["E", "F", "I", "B", "UP", "SIM"]
 known-first-party = ["arf"]
 
 [tool.pyright]
-include = ["packages", "tests"]
+include = ["packages", "tests", "containers", "worker-kit"]
 typeCheckingMode = "strict"
 pythonVersion = "3.12"
+executionEnvironments = [
+    { root = "containers", pythonVersion = "3.11" },
+    { root = "worker-kit", pythonVersion = "3.11" },
+    { root = "." },
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -1,3 +1,5 @@
+import itertools
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
@@ -20,3 +22,10 @@ def skills_folder(tmp_path: Path) -> Path:
         (folder / name).mkdir(parents=True)
         (folder / name / "SKILL.md").write_text(f"skill text of {name}")
     return folder
+
+
+@pytest.fixture
+def new_session_folder(tmp_path: Path) -> Callable[[], Path]:
+    """Each call names a session folder that does not exist yet."""
+    numbers = itertools.count()
+    return lambda: tmp_path / f"session-{next(numbers)}"
