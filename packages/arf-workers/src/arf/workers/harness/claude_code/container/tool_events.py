@@ -46,8 +46,8 @@ def build_tool_call_events(
     task: Task, transcript_lines: Sequence[str], records_folder: Path, *, sign_in: SignInMode
 ) -> tuple[list[ToolCallEvent], int]:
     """Return one event per tool call in transcript order, then record-only calls; and skips."""
-    uses = find_tool_uses(transcript_lines)
-    outputs = find_tool_outputs(transcript_lines)
+    uses = to_tool_uses(transcript_lines)
+    outputs = to_tool_outputs(transcript_lines)
     scanned_records = read_records(records_folder)
     transcript_ids = {use.tool_use_id for use in uses}
     record_only = [
@@ -71,19 +71,19 @@ def build_tool_call_events(
     return events, scanned_records.skipped
 
 
-def find_tool_uses(transcript_lines: Sequence[str]) -> list[ToolUse]:
+def to_tool_uses(transcript_lines: Sequence[str]) -> list[ToolUse]:
     """Return each `tool_use` block once, in order; parts of one message add blocks."""
     uses_by_id: dict[str, ToolUse] = {}
-    for index, block in _find_blocks(transcript_lines, "assistant", "tool_use"):
+    for index, block in _to_blocks(transcript_lines, "assistant", "tool_use"):
         use_id, name = block.get("id"), block.get("name")
         if _is_name(use_id) and _is_name(name):
             uses_by_id.setdefault(use_id, ToolUse(use_id, name, block.get("input"), index + 1))
     return list(uses_by_id.values())
 
 
-def find_tool_outputs(transcript_lines: Sequence[str]) -> dict[str, ToolOutput]:
+def to_tool_outputs(transcript_lines: Sequence[str]) -> dict[str, ToolOutput]:
     outputs: dict[str, ToolOutput] = {}
-    for _, block in _find_blocks(transcript_lines, "user", "tool_result"):
+    for _, block in _to_blocks(transcript_lines, "user", "tool_result"):
         use_id = block.get("tool_use_id")
         if isinstance(use_id, str) and use_id not in outputs:
             outputs[use_id] = ToolOutput(block.get("content"), block.get("is_error") is True)
@@ -111,7 +111,7 @@ def to_content_sha256(content: Any) -> str:
     return hashlib.sha256(canonical.encode("utf-8", errors="replace")).hexdigest()
 
 
-def _find_blocks(
+def _to_blocks(
     transcript_lines: Sequence[str], event_type: str, block_type: str
 ) -> list[tuple[int, dict[str, Any]]]:
     blocks: list[tuple[int, dict[str, Any]]] = []

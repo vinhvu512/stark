@@ -80,7 +80,7 @@ class NoToolAdapter:
         except SessionFolderError as error:
             return build_unstarted_result(task, FailureKind.NOT_STARTED, str(error))
         try:
-            credential = self._get_credential(task, model=request.model)
+            credential = self._find_credential(task, model=request.model)
         except SignInError as error:
             return build_unstarted_result(task, error.kind, str(error))
         try:
@@ -89,7 +89,7 @@ class NoToolAdapter:
             if self._sign_in is not None and credential is not None:
                 self._sign_in.revoke_credential(credential)
 
-    def _get_credential(self, task: Task, *, model: str) -> SessionCredential | None:
+    def _find_credential(self, task: Task, *, model: str) -> SessionCredential | None:
         if self._sign_in is None:
             return None
         return self._sign_in.get_credential(task, model=model)

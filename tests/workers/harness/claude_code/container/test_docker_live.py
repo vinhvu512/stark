@@ -17,7 +17,7 @@ from arf.workers.harness.claude_code.container.adapter import (
     ContainerAdapter,
     ContainerAdapterSettings,
 )
-from arf.workers.harness.claude_code.container.tool_events import ToolUse, find_tool_uses
+from arf.workers.harness.claude_code.container.tool_events import ToolUse, to_tool_uses
 from arf.workers.harness.claude_code.sign_in import SUBSCRIPTION_TOKEN_VARIABLE, SubscriptionSignIn
 from arf.workers.harness.session_folder import EVENTS_NAME, TRANSCRIPT_NAME
 
@@ -87,7 +87,7 @@ def read_tree(root: Path) -> dict[str, bytes]:
 
 
 def read_tool_uses(folder: Path) -> list[ToolUse]:
-    return find_tool_uses((folder / TRANSCRIPT_NAME).read_text().splitlines())
+    return to_tool_uses((folder / TRANSCRIPT_NAME).read_text().splitlines())
 
 
 def read_tool_events(folder: Path) -> list[dict[str, Any]]:

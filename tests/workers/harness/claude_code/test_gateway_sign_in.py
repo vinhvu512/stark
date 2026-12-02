@@ -7,7 +7,7 @@ import pytest
 from arf.schemas.tasks.catalog import Task
 from arf.schemas.tasks.result import FailureKind
 from arf.schemas.tasks.validation import to_task
-from arf.workers.harness.claude_code.gateway_sign_in import GatewaySignIn, assert_gateway_url
+from arf.workers.harness.claude_code.gateway_sign_in import GatewaySignIn, to_gateway_address
 from arf.workers.harness.claude_code.sign_in import COMPETING_VARIABLES, SignInError
 
 from .gateway_stand_in import ADMIN_KEY, TASK_KEY, StandInGateway
@@ -129,7 +129,7 @@ def test_unsafe_gateway_url_is_refused(gateway_url: str) -> None:
 )
 def test_safe_gateway_url_is_accepted(gateway_url: str, host_and_port: str) -> None:
     build_sign_in(gateway_url)
-    base_url, accepted_host_and_port = assert_gateway_url(gateway_url)
+    base_url, accepted_host_and_port = to_gateway_address(gateway_url)
     assert accepted_host_and_port == host_and_port
     assert base_url == gateway_url.rstrip("/")
 

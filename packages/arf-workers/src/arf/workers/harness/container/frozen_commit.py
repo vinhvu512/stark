@@ -167,13 +167,13 @@ def _assert_no_path_clash(paths: Sequence[str]) -> None:
         if folded_path in folded_files or folded_path in folded_folders:
             raise FrozenCommitError(f"{path!r}: clashes with another path on some filesystems")
         folded_files.add(folded_path)
-        parent_folders = _find_parent_folders(folded_path)
+        parent_folders = _to_parent_folders(folded_path)
         if not folded_files.isdisjoint(parent_folders):
             raise FrozenCommitError(f"{path!r}: clashes with a file of the same name")
         folded_folders.update(parent_folders)
 
 
-def _find_parent_folders(path: str) -> list[str]:
+def _to_parent_folders(path: str) -> list[str]:
     parts = path.split("/")
     return ["/".join(parts[:length]) for length in range(1, len(parts))]
 

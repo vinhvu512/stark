@@ -136,7 +136,7 @@ def _remove_expired(
     docker: DockerClient, listing: list[str], removal: list[str], *, now: float
 ) -> str | None:
     try:
-        expired_names = _find_expired_names(docker.post_command(listing).stdout, now=now)
+        expired_names = _to_expired_names(docker.post_command(listing).stdout, now=now)
         if expired_names:
             docker.post_command([*removal, *expired_names], timeout=CLEANUP_SECONDS)
     except DockerError as error:
@@ -144,7 +144,7 @@ def _remove_expired(
     return None
 
 
-def _find_expired_names(listing: str, *, now: float) -> list[str]:
+def _to_expired_names(listing: str, *, now: float) -> list[str]:
     expired: list[str] = []
     for line in listing.splitlines():
         name, _, deadline = line.partition("\t")
@@ -391,14 +391,14 @@ def _find_folder_overflow(paths: SessionPaths, caps: OutputCaps) -> StopReason |
 def calculate_folder_bytes(folder: Path, *, max_entries: int) -> int:
     """Total size without following links; a tree over `max_entries` counts as endless."""
     total = 0
-    for count, size in enumerate(_find_entry_sizes(folder, max_entries=max_entries), start=1):
+    for count, size in enumerate(_read_entry_sizes(folder, max_entries=max_entries), start=1):
         if count > max_entries:
             return 2**63
         total += size
     return total
 
 
-def _find_entry_sizes(folder: Path, *, max_entries: int) -> Iterator[int]:
+def _read_entry_sizes(folder: Path, *, max_entries: int) -> Iterator[int]:
     pending = [folder]
     while pending:
         for entry in _list_entries(pending.pop(), max_entries=max_entries):

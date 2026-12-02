@@ -38,7 +38,7 @@ def read_workspace_files(workspace: Path) -> list[CollectedFile]:
         raise UnsafeWorkspace(f"{FILES_FOLDER_NAME} is not a folder")
     collected: list[CollectedFile] = []
     remaining_bytes = MAX_TOTAL_BYTES
-    for relative_path in _find_file_paths(root):
+    for relative_path in _read_file_paths(root):
         digest, size = _read_digest(root / relative_path, relative_path, remaining_bytes)
         remaining_bytes -= size
         workspace_path = f"{FILES_FOLDER_NAME}/{relative_path}"
@@ -46,7 +46,7 @@ def read_workspace_files(workspace: Path) -> list[CollectedFile]:
     return sorted(collected)
 
 
-def _find_file_paths(root: Path) -> list[str]:
+def _read_file_paths(root: Path) -> list[str]:
     paths: list[str] = []
     pending = [""]
     while pending:

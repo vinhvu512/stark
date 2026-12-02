@@ -14,8 +14,8 @@ from arf.workers.harness.container.session import (
     OutputCaps,
     SessionPaths,
     StopReason,
-    _find_expired_names,  # pyright: ignore[reportPrivateUsage]
     _StreamCapture,  # pyright: ignore[reportPrivateUsage]
+    _to_expired_names,  # pyright: ignore[reportPrivateUsage]
     calculate_folder_bytes,
     post_container_session,
 )
@@ -304,7 +304,7 @@ def test_missing_folder_has_no_bytes(tmp_path: Path):
 
 def test_only_numeric_deadlines_already_past_are_expired():
     listing = "old\t100\nfuture\t2000\nnow\t1000\nmalformed\tsoon\nnegative\t-5\n\t50\nnone\t\n"
-    assert _find_expired_names(listing, now=1000.0) == ["old"]
+    assert _to_expired_names(listing, now=1000.0) == ["old"]
 
 
 def test_capture_keeps_bytes_up_to_its_cap_and_flags_overflow():

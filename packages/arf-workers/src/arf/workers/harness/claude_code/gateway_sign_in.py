@@ -60,7 +60,7 @@ class GatewaySignIn:
         admin_key = environment.get(admin_key_variable, "").strip()
         if not admin_key:
             raise SignInError(f"{admin_key_variable} is not set")
-        self._base_url, self._host_and_port = assert_gateway_url(gateway_url)
+        self._base_url, self._host_and_port = to_gateway_address(gateway_url)
         self._admin_key = admin_key
         self._key_margin_seconds = key_margin_seconds
         self._request_timeout_seconds = request_timeout_seconds
@@ -132,7 +132,7 @@ class GatewaySignIn:
         return cast(Mapping[str, object], reply)
 
     def _post(self, path: str, body: Mapping[str, object]) -> bytes:
-        request = Request(  # noqa: S310 - the scheme is checked in assert_gateway_url
+        request = Request(  # noqa: S310 - the scheme is checked in to_gateway_address
             self._base_url + path,
             data=json.dumps(body).encode(),
             method="POST",
@@ -162,7 +162,7 @@ class GatewaySignIn:
         return printable[:MAX_REASON_CHARACTERS]
 
 
-def assert_gateway_url(gateway_url: str) -> tuple[str, str]:
+def to_gateway_address(gateway_url: str) -> tuple[str, str]:
     """Return the gateway's base URL and its `host:port`; raise ValueError if either is unsafe."""
     parts = urlsplit(gateway_url)
     if parts.scheme not in DEFAULT_PORTS:

@@ -139,7 +139,7 @@ def to_report(
     finals = [event for event in events if isinstance(event, FinalEvent)]
     # A second final event can only be forged, so none of them is believed.
     final = finals[0] if len(finals) == 1 else None
-    messages = _find_messages(events)
+    messages = _to_messages(events)
     return SessionReport(
         final=final,
         was_timed_out=was_timed_out,
@@ -147,7 +147,7 @@ def to_report(
         stderr=stderr,
         tokens=_calculate_tokens(final, list(messages.values())),
         answering_model=next((message.model for message in reversed(messages.values())), None),
-        api_errors=_find_api_errors(events),
+        api_errors=_to_api_errors(events),
         stream_problem=_find_stream_problem(events, final_count=len(finals)),
         models=frozenset(message.model for message in messages.values())
         | frozenset((final.model_usage or {}) if final is not None else {}),
@@ -161,7 +161,7 @@ def _find_event(line: str) -> _StreamEvent | None:
         return None
 
 
-def _find_messages(events: Sequence[_StreamEvent]) -> dict[str, _Message]:
+def _to_messages(events: Sequence[_StreamEvent]) -> dict[str, _Message]:
     messages: dict[str, _Message] = {}
     for event in events:
         if isinstance(event, _AssistantEvent) and event.message.model != SYNTHETIC_MODEL:
@@ -170,7 +170,7 @@ def _find_messages(events: Sequence[_StreamEvent]) -> dict[str, _Message]:
     return messages
 
 
-def _find_api_errors(events: Sequence[_StreamEvent]) -> tuple[str, ...]:
+def _to_api_errors(events: Sequence[_StreamEvent]) -> tuple[str, ...]:
     api_errors: list[str] = []
     for event in events:
         match event:

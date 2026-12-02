@@ -129,7 +129,7 @@ class ContainerAdapter:
     def answer_task(self, task: Task, *, campaign_repo: Path, session_folder: Path) -> TaskResult:
         """Return the checked result; whatever goes wrong gives a failed result."""
         try:
-            model = self._assert_supported(task, campaign_repo, session_folder)
+            model = self._get_supported_model(task, campaign_repo, session_folder)
         except (UnsupportedTask, UnreadableInput) as error:
             return build_unstarted_result(task, FailureKind.REFUSED, str(error))
         if not self._session_slots.acquire(blocking=False):
@@ -140,7 +140,7 @@ class ContainerAdapter:
         finally:
             self._session_slots.release()
 
-    def _assert_supported(self, task: Task, campaign_repo: Path, session_folder: Path) -> str:
+    def _get_supported_model(self, task: Task, campaign_repo: Path, session_folder: Path) -> str:
         model = get_model(task)
         if task.task_type in REFUSED_TASK_TYPES:
             raise UnsupportedTask(f"{task.task_type} is not answered by this adapter")
@@ -237,7 +237,7 @@ class ContainerAdapter:
         self, task: Task, model: str, folders: StagedFolders, credential: SessionCredential
     ) -> ContainerRequest:
         skill = read_skill(self._skills_folder, task.task_type)
-        campaign_paths = _find_campaign_paths(folders.campaign)
+        campaign_paths = _read_campaign_paths(folders.campaign)
         prompt = build_container_prompt(task, skill=skill, campaign_paths=campaign_paths)
         system_prompt_path = save_system_prompt(folders, prompt.system)
         egress = build_egress_plan(credential.allowed_hosts, credential.variables)
@@ -316,12 +316,11 @@ def _save_task_folders(task: Task, folder: Path, campaign_repo: Path) -> StagedF
     )
 
 
-def _find_campaign_paths(campaign: Path) -> list[str]:
-    return sorted(
-        str(path.relative_to(campaign))
-        for path in campaign.rglob("*")
-        if not path.is_symlink() and path.is_file()
-    )
+def _read_campaign_paths(campaign: Path) -> list[str]:
+    campaign_files = [
+        path for path in campaign.rglob("*") if not path.is_symlink() and path.is_file()
+    ]
+    return sorted(str(path.relative_to(campaign)) for path in campaign_files)
 
 
 def _build_mounts(folders: StagedFolders) -> tuple[Mount, ...]:
