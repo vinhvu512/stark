@@ -86,10 +86,6 @@ def get_role_policy(role: Role) -> RolePolicy:
             assert_never(role)
 
 
-def find_file_outside_folder(role: Role, repo_paths: Iterable[str]) -> str | None:
-    """Return the first path not inside the role's folder; a role without one has no inside."""
-    folder = get_role_policy(role).file_folder
-    for repo_path in repo_paths:
-        if folder is None or not repo_path.startswith(f"{folder}/"):
-            return repo_path
-    return None
+def find_file_outside_folder(folder: str, repo_paths: Iterable[str]) -> str | None:
+    """Return the first of `repo_paths` not inside `folder`, or None when all are."""
+    return next((path for path in repo_paths if not path.startswith(f"{folder}/")), None)

@@ -342,7 +342,8 @@ class ContainerAdapter:
 
 
 def _build_allowed_hosts(task: Task, credential: SessionCredential) -> frozenset[str]:
-    if WEB_FETCH_TOOL not in task.limits.allowed_tools:
+    tools = task.limits.allowed_tools
+    if WEB_FETCH_TOOL not in tools or BASH_TOOL in tools:
         return credential.allowed_hosts
     return credential.allowed_hosts | NETWORK_HOSTS[get_role_policy(task.role).network]
 
@@ -494,7 +495,7 @@ def _read_proposed_files(task: Task, workspace: Path) -> list[CollectedFile]:
     if folder is None:
         return []
     workspace_files = read_workspace_files(workspace)
-    outside = find_file_outside_folder(task.role, [file.repo_path for file in workspace_files])
+    outside = find_file_outside_folder(folder, [file.repo_path for file in workspace_files])
     if outside is not None:
         raise UnsafeWorkspace(f"{task.role} may propose files only in {folder}/, not {outside}")
     return workspace_files

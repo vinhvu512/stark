@@ -25,6 +25,23 @@ Choose one mode when you set up the adapter.
   use plain `http`; the egress proxy reaches it through `host.docker.internal`, so on Linux it must listen on the
   Docker bridge address, not only on `127.0.0.1`. A remote gateway needs `https` and a public address.
 
+## Network per role
+
+The egress proxy allows the model API (or relays to a local gateway) and nothing else, unless the task allows
+WebFetch. Then it also allows the scholarly hosts of the task's role, listed in
+`packages/arf-workers/src/arf/workers/sandbox/roles.py`; literature roles and the citation audit each have a
+list. All of them answer without an API key, so no literature credential reaches a worker.
+
+- WebFetch only sends GET requests to a URL; it does not follow a redirect to another host. Its preflight domain
+  check is turned off in `worker-kit/claude-code/managed-settings.json`, because it calls `api.anthropic.com`,
+  which a gateway session cannot reach.
+- A session never holds Bash and a scholarly host together; Bash could send campaign data or the credential to
+  it. An audit that checks citations therefore runs as its own Read + WebFetch task.
+- Known risks, accepted for now: in subscription mode a Bash session can still reach `api.anthropic.com`, so it
+  could upload data with another account's key (a gateway session cannot); the proxy has no per-host rate limit;
+  a query string can carry text out to an allowed host; and pages anyone can publish reach the model as WebFetch
+  summaries.
+
 ## What the image guarantees
 
 - `claude` and `timeout` live in `/opt/arf/bin`, owned by root with mode `0711`: the worker's user can run them but

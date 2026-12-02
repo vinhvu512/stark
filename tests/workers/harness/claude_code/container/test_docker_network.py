@@ -32,6 +32,7 @@ from arf.workers.sandbox.network import PROXY_ALIAS, PROXY_PORT, build_egress_pl
 
 from .conftest import DOCKER_TEST_IMAGE as IMAGE
 from .conftest import DOCKER_TEST_OWNER as OWNER
+from .conftest import StubSignIn
 from .model_api_stand_in import serve_model_api
 
 pytestmark = [
@@ -216,17 +217,6 @@ def tunnel(host):
 hosts = ["api.openalex.org", "api.crossref.org", "example.com"]
 print(json.dumps({host: tunnel(host) for host in hosts}), flush=True)
 """
-
-
-class StubSignIn:
-    def __init__(self, credential: SessionCredential) -> None:
-        self.credential = credential
-
-    def get_credential(self, task: Task, *, model: str) -> SessionCredential:
-        return self.credential
-
-    def revoke_credential(self, credential: SessionCredential) -> None:
-        return None
 
 
 def read_role_probe(

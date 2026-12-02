@@ -107,22 +107,20 @@ def test_hosts_that_fail_without_a_key_or_redirect_off_the_list_are_left_out(lef
     ],
 )
 def test_file_inside_the_role_folder_passes(role: Role, repo_path: str):
-    assert find_file_outside_folder(role, [repo_path]) is None
+    folder = get_role_policy(role).file_folder
+    assert folder is not None
+    assert find_file_outside_folder(folder, [repo_path]) is None
 
 
 @pytest.mark.parametrize(
     "repo_path", ["paperx/a.tex", "paper", "contract/contract.toml", "directions/d/claims.json"]
 )
 def test_file_outside_the_writer_folder_is_found(repo_path: str):
-    assert find_file_outside_folder(Role.WRITER, ["paper/main.tex", repo_path]) == repo_path
-
-
-def test_role_without_a_folder_has_every_file_outside():
-    assert find_file_outside_folder(Role.KILL_REVIEWER, ["paper/main.tex"]) == "paper/main.tex"
+    assert find_file_outside_folder("paper", ["paper/main.tex", repo_path]) == repo_path
 
 
 def test_no_files_is_never_outside():
-    assert find_file_outside_folder(Role.KILL_REVIEWER, []) is None
+    assert find_file_outside_folder("paper", []) is None
 
 
 @pytest.mark.parametrize("task_type", ["intake", "frontier_scan", "writing"])
@@ -131,5 +129,6 @@ def test_sample_results_propose_files_inside_their_role_folder(task_type: str):
     role = Role(json.loads((samples / "task.json").read_text(encoding="utf-8"))["role"])
     result = json.loads((samples / "result.json").read_text(encoding="utf-8"))
     repo_paths = [file["repo_path"] for file in result["files"]]
-    assert repo_paths
-    assert find_file_outside_folder(role, repo_paths) is None
+    folder = get_role_policy(role).file_folder
+    assert repo_paths and folder is not None
+    assert find_file_outside_folder(folder, repo_paths) is None
