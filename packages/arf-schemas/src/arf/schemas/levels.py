@@ -28,3 +28,21 @@ class ContributionLevel(StrEnum):
 TargetContributionLevel = Literal[
     ContributionLevel.L1, ContributionLevel.L2, ContributionLevel.L3, ContributionLevel.L4
 ]
+
+
+class VenueTier(StrEnum):
+    """Venue ranks under CORE, lowest first."""
+
+    C = "C"
+    B = "B"
+    A = "A"
+    A_STAR = "A*"
+
+
+class AutonomyLevel(StrEnum):
+    """How many gates a human approves: all three at A1, none at A4."""
+
+    A1 = "A1"
+    A2 = "A2"
+    A3 = "A3"
+    A4 = "A4"

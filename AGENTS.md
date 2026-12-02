@@ -4,8 +4,9 @@ Instructions for any coding agent working on this repo (Claude Code, Codex, Curs
 and others). Humans start at [README.md](./README.md).
 
 Agent Research Factory (ARF) is a deterministic controller that coordinates LLM workers in containers to
-take a research input to a verified paper. The repo currently holds the package layout, the task and
-result schemas, the checks and CI; no campaign can run yet.
+take a research input to a verified paper. The repo currently holds the package layout, the task,
+result, contract and config schemas, config loading, the adapter for tasks without tools, the checks and
+CI; no campaign can run yet.
 
 ## Commands
 
@@ -19,7 +20,8 @@ uv run pyright               # type check, strict mode
 ```
 
 After changing a task or result model, regenerate its JSON Schema files with
-`uv run python -m arf.schemas.tasks.json_schema`; a test fails while they are stale.
+`uv run python -m arf.schemas.tasks.json_schema`; after changing the contract model, run
+`uv run python -m arf.schemas.contract_json_schema`. A test fails while a file is stale.
 
 Add a dependency to one package with `uv add --package arf-<name> <dependency>`, and a development tool
 with `uv add --dev <tool>`. Never edit `uv.lock` by hand.
@@ -48,6 +50,8 @@ that does not exist yet.
   the dependency.
 - Tests live in `tests/`, mirroring the source path: `packages/arf-control/src/arf/control/x/y.py` is
   tested by `tests/control/x/test_y.py`. Tests that cross planes go in `tests/integration/`.
+- A new task type or fidelity level needs an entry in `configs/defaults.toml` (a test fails without it) and
+  a new config `schema_version`, because saved configs lack it.
 - `worker-kit/` is what ARF's own workers get when they run. It is not instructions for you.
 - `.claude/` and `.agentkit/` are local tooling and are not committed.
 

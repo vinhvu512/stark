@@ -6,7 +6,7 @@
   "fidelity_level": null,
   "role": "red_team",
   "input_files": [
-    "contract/contract.md",
+    "contract/contract.toml",
     "archive/idea-01.json"
   ],
   "limits": {

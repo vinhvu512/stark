@@ -1,0 +1,73 @@
+[problem]
+question = "Can attention skip tokens that do not matter, without losing accuracy?"
+scope = "Text classification with transformers of at most 100 million parameters."
+lifted_problem = "Attention cost grows with the square of sequence length."
+hidden_assumptions = ["The same number of tokens matters at every layer."]
+assumptions_to_break = ["The same number of tokens matters at every layer."]
+intake_assumptions = ["The two RTX 3090 cards are the only hardware."]
+
+[target]
+venue = "example-venue-2027"
+tier = "B"
+deadline = 2027-02-15
+
+[contribution_bar]
+minimum_level = "L2"
+required_evidence = ["Strong baselines in the target domain", "Why the transfer works"]
+
+[taste]
+profile = "example-taste"
+ruled_out = ["Pure hyperparameter tuning"]
+preferred = ["A simple mechanism with a clear explanation"]
+
+[[taste.exemplars]]
+title = "An example paper about sparse attention"
+year = 2026
+identifier = "https://example.org/sparse-attention"
+
+[evaluation]
+mode = "fixed_by_user"
+benchmarks = ["example-benchmark"]
+datasets = ["example-dataset"]
+main_metric = "accuracy"
+should_maximize = true
+
+[[resources.gpus]]
+gpu_type = "RTX 3090"
+count = 2
+
+[[resources.estimate.rungs]]
+fidelity_level = "probe"
+gpu_hours = 0.0
+tokens = 400_000
+usd = 6.0
+wall_hours = 2.0
+
+[[resources.estimate.rungs]]
+fidelity_level = "subset"
+gpu_hours = 10.0
+minimum_gpu_type = "RTX 3090"
+tokens = 600_000
+usd = 9.0
+wall_hours = 12.0
+
+[autonomy]
+level = "A1"
+stop_each_phase = true
+stop_at_critical = ["resources", "assumptions"]
+can_submit = false
+
+[stop_rules]
+kill_guidance = ["The gain disappears after the baseline is tuned."]
+end_project = "No direction is left within the exploration budget."
+escalation_triggers = ["Reviewers disagree strongly."]
+
+[overrides.budgets]
+llm_tokens = 20_000_000
+gpu_hours = 60.0
+
+[overrides.tasks.search_step]
+max_cost_usd = 15.0
+
+[overrides.ladder.probe]
+seeds = 3

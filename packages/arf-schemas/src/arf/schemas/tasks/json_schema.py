@@ -17,8 +17,8 @@ def build_json_schemas() -> dict[Path, str]:
     contents_by_path: dict[Path, str] = {}
     for task_type, models in MODELS_BY_TASK_TYPE.items():
         folder = Path(task_type)
-        contents_by_path[folder / "task.schema.json"] = _to_json_schema(models.task)
-        contents_by_path[folder / "result.schema.json"] = _to_json_schema(models.task_result)
+        contents_by_path[folder / "task.schema.json"] = to_json_schema(models.task)
+        contents_by_path[folder / "result.schema.json"] = to_json_schema(models.task_result)
     return contents_by_path
 
 
@@ -34,7 +34,8 @@ def save_json_schemas(target_folder: Path) -> None:
         file_path.write_text(content, encoding="utf-8")
 
 
-def _to_json_schema(model: type[SchemaModel]) -> str:
+def to_json_schema(model: type[SchemaModel]) -> str:
+    """Return the content of the schema file of `model`."""
     schema = {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         **model.model_json_schema(),

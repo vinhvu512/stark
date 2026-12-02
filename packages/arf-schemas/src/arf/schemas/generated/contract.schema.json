@@ -1,0 +1,789 @@
+{
+  "$defs": {
+    "Autonomy": {
+      "additionalProperties": false,
+      "properties": {
+        "can_submit": {
+          "title": "Can Submit",
+          "type": "boolean"
+        },
+        "level": {
+          "$ref": "#/$defs/AutonomyLevel"
+        },
+        "stop_at_critical": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/CriticalPoint"
+          },
+          "title": "Stop At Critical",
+          "type": "array"
+        },
+        "stop_each_phase": {
+          "title": "Stop Each Phase",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "level",
+        "stop_each_phase",
+        "can_submit"
+      ],
+      "title": "Autonomy",
+      "type": "object"
+    },
+    "AutonomyLevel": {
+      "description": "How many gates a human approves: all three at A1, none at A4.",
+      "enum": [
+        "A1",
+        "A2",
+        "A3",
+        "A4"
+      ],
+      "title": "AutonomyLevel",
+      "type": "string"
+    },
+    "BudgetOverride": {
+      "additionalProperties": false,
+      "description": "The amounts the user approves by approving the contract.",
+      "properties": {
+        "exploration_share": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 1,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Exploration Share"
+        },
+        "false_kill_check_share": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 1,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "False Kill Check Share"
+        },
+        "gpu_hours": {
+          "exclusiveMinimum": 0,
+          "maximum": 1000000000000.0,
+          "title": "Gpu Hours",
+          "type": "number"
+        },
+        "llm_tokens": {
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991,
+          "title": "Llm Tokens",
+          "type": "integer"
+        },
+        "llm_usd": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 1000000000000.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Llm Usd"
+        }
+      },
+      "required": [
+        "llm_tokens",
+        "gpu_hours"
+      ],
+      "title": "BudgetOverride",
+      "type": "object"
+    },
+    "ContractEstimate": {
+      "additionalProperties": false,
+      "description": "Expected needs, at most one entry per fidelity level.",
+      "properties": {
+        "rungs": {
+          "items": {
+            "$ref": "#/$defs/ContractRung"
+          },
+          "minItems": 1,
+          "title": "Rungs",
+          "type": "array"
+        }
+      },
+      "required": [
+        "rungs"
+      ],
+      "title": "ContractEstimate",
+      "type": "object"
+    },
+    "ContractOverrides": {
+      "additionalProperties": false,
+      "description": "Everything a contract may change in the config; a field missing here is not its to set.",
+      "properties": {
+        "budgets": {
+          "$ref": "#/$defs/BudgetOverride"
+        },
+        "ladder": {
+          "additionalProperties": {
+            "$ref": "#/$defs/LevelOverride"
+          },
+          "propertyNames": {
+            "$ref": "#/$defs/FidelityLevel"
+          },
+          "title": "Ladder",
+          "type": "object"
+        },
+        "tasks": {
+          "additionalProperties": {
+            "$ref": "#/$defs/TaskOverride"
+          },
+          "propertyNames": {
+            "$ref": "#/$defs/TaskType"
+          },
+          "title": "Tasks",
+          "type": "object"
+        }
+      },
+      "required": [
+        "budgets"
+      ],
+      "title": "ContractOverrides",
+      "type": "object"
+    },
+    "ContractRung": {
+      "additionalProperties": false,
+      "properties": {
+        "fidelity_level": {
+          "$ref": "#/$defs/FidelityLevel"
+        },
+        "gpu_hours": {
+          "maximum": 1000000000000.0,
+          "minimum": 0,
+          "title": "Gpu Hours",
+          "type": "number"
+        },
+        "minimum_gpu_type": {
+          "anyOf": [
+            {
+              "description": "No invisible characters.",
+              "maxLength": 4000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Minimum Gpu Type"
+        },
+        "tokens": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "title": "Tokens",
+          "type": "integer"
+        },
+        "usd": {
+          "maximum": 1000000000000.0,
+          "minimum": 0,
+          "title": "Usd",
+          "type": "number"
+        },
+        "wall_hours": {
+          "maximum": 1000000000000.0,
+          "minimum": 0,
+          "title": "Wall Hours",
+          "type": "number"
+        }
+      },
+      "required": [
+        "fidelity_level",
+        "gpu_hours",
+        "tokens",
+        "usd",
+        "wall_hours"
+      ],
+      "title": "ContractRung",
+      "type": "object"
+    },
+    "ContractTaste": {
+      "additionalProperties": false,
+      "properties": {
+        "exemplars": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/ExemplarPaper"
+          },
+          "title": "Exemplars",
+          "type": "array"
+        },
+        "preferred": {
+          "default": [],
+          "items": {
+            "description": "No invisible characters.",
+            "maxLength": 4000,
+            "type": "string"
+          },
+          "title": "Preferred",
+          "type": "array"
+        },
+        "profile": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*(?![\\s\\S])",
+          "title": "Profile",
+          "type": "string"
+        },
+        "ruled_out": {
+          "default": [],
+          "items": {
+            "description": "No invisible characters.",
+            "maxLength": 4000,
+            "type": "string"
+          },
+          "title": "Ruled Out",
+          "type": "array"
+        }
+      },
+      "required": [
+        "profile"
+      ],
+      "title": "ContractTaste",
+      "type": "object"
+    },
+    "ContributionBar": {
+      "additionalProperties": false,
+      "properties": {
+        "minimum_level": {
+          "enum": [
+            "L1",
+            "L2",
+            "L3",
+            "L4"
+          ],
+          "title": "Minimum Level",
+          "type": "string"
+        },
+        "required_evidence": {
+          "default": [],
+          "items": {
+            "description": "No invisible characters.",
+            "maxLength": 4000,
+            "type": "string"
+          },
+          "title": "Required Evidence",
+          "type": "array"
+        }
+      },
+      "required": [
+        "minimum_level"
+      ],
+      "title": "ContributionBar",
+      "type": "object"
+    },
+    "CriticalPoint": {
+      "description": "What makes ARF stop and ask between the gates.",
+      "enum": [
+        "resources",
+        "assumptions"
+      ],
+      "title": "CriticalPoint",
+      "type": "string"
+    },
+    "Evaluation": {
+      "additionalProperties": false,
+      "properties": {
+        "benchmarks": {
+          "default": [],
+          "items": {
+            "description": "No invisible characters.",
+            "maxLength": 4000,
+            "type": "string"
+          },
+          "title": "Benchmarks",
+          "type": "array"
+        },
+        "datasets": {
+          "default": [],
+          "items": {
+            "description": "No invisible characters.",
+            "maxLength": 4000,
+            "type": "string"
+          },
+          "title": "Datasets",
+          "type": "array"
+        },
+        "holdout_benchmark": {
+          "anyOf": [
+            {
+              "description": "No invisible characters.",
+              "maxLength": 4000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Holdout Benchmark"
+        },
+        "main_metric": {
+          "anyOf": [
+            {
+              "description": "No invisible characters.",
+              "maxLength": 4000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Main Metric"
+        },
+        "mode": {
+          "$ref": "#/$defs/EvaluationMode"
+        },
+        "should_maximize": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Should Maximize"
+        }
+      },
+      "required": [
+        "mode"
+      ],
+      "title": "Evaluation",
+      "type": "object"
+    },
+    "EvaluationMode": {
+      "description": "Who decides how a direction is scored.",
+      "enum": [
+        "fixed_by_user",
+        "arf_explores"
+      ],
+      "title": "EvaluationMode",
+      "type": "string"
+    },
+    "ExemplarPaper": {
+      "additionalProperties": false,
+      "properties": {
+        "identifier": {
+          "description": "No invisible characters.",
+          "maxLength": 4000,
+          "title": "Identifier",
+          "type": "string"
+        },
+        "title": {
+          "description": "No invisible characters.",
+          "maxLength": 4000,
+          "title": "Title",
+          "type": "string"
+        },
+        "year": {
+          "exclusiveMinimum": 0,
+          "maximum": 9999,
+          "title": "Year",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "title",
+        "year",
+        "identifier"
+      ],
+      "title": "ExemplarPaper",
+      "type": "object"
+    },
+    "FidelityLevel": {
+      "description": "Levels of the scaling ladder, cheapest first, then the confirmation run.",
+      "enum": [
+        "probe",
+        "subset",
+        "full",
+        "seeds",
+        "confirm"
+      ],
+      "title": "FidelityLevel",
+      "type": "string"
+    },
+    "Gpu": {
+      "additionalProperties": false,
+      "properties": {
+        "count": {
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991,
+          "title": "Count",
+          "type": "integer"
+        },
+        "gpu_type": {
+          "description": "No invisible characters.",
+          "maxLength": 4000,
+          "title": "Gpu Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "gpu_type",
+        "count"
+      ],
+      "title": "Gpu",
+      "type": "object"
+    },
+    "LevelOverride": {
+      "additionalProperties": false,
+      "properties": {
+        "data_fraction": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 1,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Data Fraction"
+        },
+        "seeds": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Seeds"
+        },
+        "step_budget": {
+          "anyOf": [
+            {
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Step Budget"
+        }
+      },
+      "title": "LevelOverride",
+      "type": "object"
+    },
+    "Problem": {
+      "additionalProperties": false,
+      "properties": {
+        "assumptions_to_break": {
+          "default": [],
+          "items": {
+            "description": "No invisible characters.",
+            "maxLength": 4000,
+            "type": "string"
+          },
+          "title": "Assumptions To Break",
+          "type": "array"
+        },
+        "hidden_assumptions": {
+          "default": [],
+          "items": {
+            "description": "No invisible characters.",
+            "maxLength": 4000,
+            "type": "string"
+          },
+          "title": "Hidden Assumptions",
+          "type": "array"
+        },
+        "intake_assumptions": {
+          "default": [],
+          "items": {
+            "description": "No invisible characters.",
+            "maxLength": 4000,
+            "type": "string"
+          },
+          "title": "Intake Assumptions",
+          "type": "array"
+        },
+        "lifted_problem": {
+          "description": "No invisible characters.",
+          "maxLength": 4000,
+          "title": "Lifted Problem",
+          "type": "string"
+        },
+        "question": {
+          "description": "No invisible characters.",
+          "maxLength": 4000,
+          "title": "Question",
+          "type": "string"
+        },
+        "scope": {
+          "description": "No invisible characters.",
+          "maxLength": 4000,
+          "title": "Scope",
+          "type": "string"
+        }
+      },
+      "required": [
+        "question",
+        "scope",
+        "lifted_problem"
+      ],
+      "title": "Problem",
+      "type": "object"
+    },
+    "Resources": {
+      "additionalProperties": false,
+      "description": "The GPUs the user has and what ARF expects to need; approved amounts are overrides.",
+      "properties": {
+        "estimate": {
+          "$ref": "#/$defs/ContractEstimate"
+        },
+        "gpus": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Gpu"
+          },
+          "title": "Gpus",
+          "type": "array"
+        }
+      },
+      "required": [
+        "estimate"
+      ],
+      "title": "Resources",
+      "type": "object"
+    },
+    "StopRules": {
+      "additionalProperties": false,
+      "description": "`kill_guidance` is read by the kill reviewer; no code applies it.",
+      "properties": {
+        "end_project": {
+          "description": "No invisible characters.",
+          "maxLength": 4000,
+          "title": "End Project",
+          "type": "string"
+        },
+        "escalation_triggers": {
+          "default": [],
+          "items": {
+            "description": "No invisible characters.",
+            "maxLength": 4000,
+            "type": "string"
+          },
+          "title": "Escalation Triggers",
+          "type": "array"
+        },
+        "kill_guidance": {
+          "default": [],
+          "items": {
+            "description": "No invisible characters.",
+            "maxLength": 4000,
+            "type": "string"
+          },
+          "title": "Kill Guidance",
+          "type": "array"
+        }
+      },
+      "required": [
+        "end_project"
+      ],
+      "title": "StopRules",
+      "type": "object"
+    },
+    "Target": {
+      "additionalProperties": false,
+      "properties": {
+        "deadline": {
+          "anyOf": [
+            {
+              "format": "date",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}(?![\\s\\S])",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Deadline"
+        },
+        "tier": {
+          "$ref": "#/$defs/VenueTier"
+        },
+        "venue": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*(?![\\s\\S])",
+          "title": "Venue",
+          "type": "string"
+        }
+      },
+      "required": [
+        "venue",
+        "tier"
+      ],
+      "title": "Target",
+      "type": "object"
+    },
+    "TaskOverride": {
+      "additionalProperties": false,
+      "properties": {
+        "max_cost_usd": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 1000000000000.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Cost Usd"
+        },
+        "max_tokens": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Tokens"
+        },
+        "max_turns": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Turns"
+        },
+        "max_wall_seconds": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Wall Seconds"
+        }
+      },
+      "title": "TaskOverride",
+      "type": "object"
+    },
+    "TaskType": {
+      "description": "The kinds of work the control plane hands out.",
+      "enum": [
+        "intake",
+        "frontier_scan",
+        "idea_generation",
+        "refutation_scan",
+        "tournament",
+        "resource_estimation",
+        "search_step",
+        "hyperparameter_tuning",
+        "kill_review",
+        "contribution_scoring",
+        "writing",
+        "internal_review",
+        "holdout_review",
+        "audit"
+      ],
+      "title": "TaskType",
+      "type": "string"
+    },
+    "VenueTier": {
+      "description": "Venue ranks under CORE, lowest first.",
+      "enum": [
+        "C",
+        "B",
+        "A",
+        "A*"
+      ],
+      "title": "VenueTier",
+      "type": "string"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "autonomy": {
+      "$ref": "#/$defs/Autonomy"
+    },
+    "contribution_bar": {
+      "$ref": "#/$defs/ContributionBar"
+    },
+    "evaluation": {
+      "$ref": "#/$defs/Evaluation"
+    },
+    "overrides": {
+      "$ref": "#/$defs/ContractOverrides"
+    },
+    "problem": {
+      "$ref": "#/$defs/Problem"
+    },
+    "resources": {
+      "$ref": "#/$defs/Resources"
+    },
+    "stop_rules": {
+      "$ref": "#/$defs/StopRules"
+    },
+    "target": {
+      "$ref": "#/$defs/Target"
+    },
+    "taste": {
+      "$ref": "#/$defs/ContractTaste"
+    }
+  },
+  "required": [
+    "problem",
+    "target",
+    "contribution_bar",
+    "taste",
+    "evaluation",
+    "resources",
+    "autonomy",
+    "stop_rules",
+    "overrides"
+  ],
+  "title": "Contract",
+  "type": "object"
+}

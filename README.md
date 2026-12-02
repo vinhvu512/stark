@@ -5,8 +5,8 @@ its own until it produces a paper with a full verification record for the venue 
 deterministic controller coordinates LLM workers running in containers, and every number in the paper
 traces back to a run.
 
-**Status:** the repo holds the package layout, the task and result schemas, lint, type check, tests and CI.
-No campaign can run yet.
+**Status:** the repo holds the package layout, the task, result, contract and config schemas, config
+loading, the adapter for tasks without tools, lint, type check, tests and CI. No campaign can run yet.
 
 ## Prerequisites
 
@@ -50,6 +50,7 @@ squash-merged pull request once CI passes; [AGENTS.md](./AGENTS.md) has the full
 | `packages/arf-workers/` | The worker side: harness adapters, sandbox policy, task types |
 | `packages/arf-evaluator/` | The evaluator: scores runs; workers can never see or change it |
 | `worker-kit/` | What a worker session starts with: skills, rules, settings, hooks |
+| `configs/` | Shipped defaults and sample venue and taste files |
 | `tests/` | Tests for every package; `tests/architecture/` checks the boundaries between them |
 | `docs/` | Product requirements, system design and codebase architecture |
 
@@ -59,6 +60,7 @@ another. The campaign repo that ARF creates for each campaign at run time is a s
 ## Documents
 
 - [Task and result schemas](./docs/task-and-result-schemas.md): what crosses between the controller and the workers.
+- [Configuration](./docs/config.md): config layers, how they merge and what a contract may change.
 - [PRD](./docs/PRD%20Agent%20Research%20Factory%20%28v0.2,%20English%29.md): what ARF must do and why.
 - [System design](./docs/System%20Design%20Agent%20Research%20Factory%20%28v0.1%29.md): how ARF is built.
 - [Codebase architecture](./docs/codebase-architecture.md): where code goes and which parts may depend

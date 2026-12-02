@@ -6,7 +6,7 @@
   "fidelity_level": null,
   "role": "idea_generator",
   "input_files": [
-    "contract/contract.md",
+    "contract/contract.toml",
     "frontier/2026-11-30/summary.md"
   ],
   "limits": {

@@ -33,11 +33,14 @@ class Cost(SchemaModel):
 
 
 class RungEstimate(SchemaModel):
-    """What one fidelity level is expected to need; no GPU type means no GPU."""
+    """What one fidelity level is expected to need; no GPU type means no GPU.
+
+    `tokens` leaves out input read from a cache.
+    """
 
     fidelity_level: FidelityLevel
     gpu_hours: NonNegativeNumber
-    minimum_gpu_type: NonEmptyText | None
+    minimum_gpu_type: NonEmptyText | None = None
     tokens: NonNegativeCount
     usd: NonNegativeNumber
     wall_hours: NonNegativeNumber
