@@ -65,13 +65,9 @@ def test_build_record_keeps_only_the_listed_fields(hook: ModuleType):
         "cwd": "/workspace",
     }
     assert hook.build_record(hook_input) == {
-        "hook_event_name": "PostToolUse",
         "tool_use_id": "t-1",
         "tool_name": "Bash",
         "tool_input": {"command": "ls"},
-        "tool_response": {"stdout": "a"},
-        "error": None,
-        "duration_ms": 12,
     }
 
 

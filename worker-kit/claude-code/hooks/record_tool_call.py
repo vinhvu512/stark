@@ -12,15 +12,7 @@ from typing import Any, cast
 
 RECORDS_FOLDER = "/records"
 MAX_INPUT_BYTES = 1_000_000
-KEPT_FIELDS = (
-    "hook_event_name",
-    "tool_use_id",
-    "tool_name",
-    "tool_input",
-    "tool_response",
-    "error",
-    "duration_ms",
-)
+KEPT_FIELDS = ("tool_use_id", "tool_name", "tool_input")
 
 
 def read_hook_input() -> dict[str, Any] | None:

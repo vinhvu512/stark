@@ -1,7 +1,7 @@
 """Gateway sign-in: a LiteLLM proxy holds the provider key and issues one key per task."""
 
+import contextlib
 import json
-import re
 from collections.abc import Mapping
 from email.message import Message
 from http.client import HTTPException
@@ -18,6 +18,7 @@ from arf.workers.harness.claude_code.sign_in import (
     SignInError,
     assert_no_competing_credential,
 )
+from arf.workers.harness.one_line_text import to_one_line
 
 ADMIN_KEY_VARIABLE = "ARF_GATEWAY_ADMIN_KEY"
 TOKEN_VARIABLE = "ANTHROPIC_AUTH_TOKEN"
@@ -65,11 +66,6 @@ class GatewaySignIn:
         self._key_margin_seconds = key_margin_seconds
         self._request_timeout_seconds = request_timeout_seconds
         self._opener: OpenerDirector = build_opener(_RefuseRedirects)
-        self._revocation_failures: list[str] = []
-
-    @property
-    def revocation_failures(self) -> tuple[str, ...]:
-        return tuple(self._revocation_failures)
 
     def get_credential(self, task: Task, *, model: str) -> SessionCredential:
         limits = task.limits
@@ -108,18 +104,14 @@ class GatewaySignIn:
         )
 
     def revoke_credential(self, credential: SessionCredential) -> None:
-        """Delete the task key; a failure is recorded, not raised, because the key still expires."""
+        """Delete the task key; a failure is not raised, because the key still expires."""
         key = credential.variables.get(TOKEN_VARIABLE, "")
-        if not key:
-            self._revocation_failures.append("credential holds no key to delete")
-            return
-        self._delete_key(key)
+        if key:
+            self._delete_key(key)
 
     def _delete_key(self, key: str) -> None:
-        try:
+        with contextlib.suppress(SignInError):
             self._post("/key/delete", {"keys": [key]})
-        except SignInError as error:
-            self._revocation_failures.append(self._to_safe_text(str(error), key))
 
     def _post_json(self, path: str, body: Mapping[str, object]) -> Mapping[str, object]:
         raw_reply = self._post(path, body)
@@ -158,8 +150,7 @@ class GatewaySignIn:
     def _to_safe_text(self, text: str, *secrets: str) -> str:
         for secret in (self._admin_key, *secrets):
             text = text.replace(secret, "***")
-        printable = re.sub(r"[^\x20-\x7e]", "?", text)
-        return printable[:MAX_REASON_CHARACTERS]
+        return to_one_line(text, max_length=MAX_REASON_CHARACTERS)
 
 
 def to_gateway_address(gateway_url: str) -> tuple[str, str]:

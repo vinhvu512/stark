@@ -7,10 +7,10 @@ from arf.schemas.events import SignInMode
 from arf.schemas.tasks.catalog import Task, TaskResult
 from arf.schemas.tasks.result import FailureKind, ResultStatus
 from arf.schemas.tasks.task import TaskType
+from arf.workers.harness.claude_code.events import SessionReport
 from arf.workers.harness.claude_code.no_tool.prompt import build_prompt
 from arf.workers.harness.claude_code.no_tool.session import (
     SessionNotStarted,
-    SessionOutcome,
     SessionRequest,
     build_environment,
     post_session,
@@ -125,9 +125,15 @@ class NoToolAdapter:
         except SessionNotStarted as error:
             return build_unstarted_result(task, FailureKind.NOT_STARTED, str(error))
         sign_in_mode = SignInMode.HOST_LOGIN if credential is None else credential.mode
-        return _to_recorded_result(
-            task, outcome, folder=folder, sign_in=sign_in_mode, model=request.model
-        )
+        report = outcome.report
+        try:
+            event = build_llm_call_event(task, report, sign_in=sign_in_mode)
+            save_session_record(folder, transcript_lines=outcome.transcript_lines, events=[event])
+        except OSError as error:
+            reason = f"the session ran but its record could not be saved: {error}"
+            failure = SessionFailure(ResultStatus.ERROR, FailureKind.SESSION_FAILED, reason)
+            return build_failed_result(task, failure, report=report)
+        return _to_task_result(task, report, sign_in=sign_in_mode, model=request.model)
 
 
 def assert_supported(task: Task) -> None:
@@ -140,17 +146,9 @@ def assert_supported(task: Task) -> None:
         raise UnsupportedTask(f"a short task gets at most {MAX_WALL_SECONDS} s")
 
 
-def _to_recorded_result(
-    task: Task, outcome: SessionOutcome, *, folder: Path, sign_in: SignInMode, model: str
+def _to_task_result(
+    task: Task, report: SessionReport, *, sign_in: SignInMode, model: str
 ) -> TaskResult:
-    report = outcome.report
-    try:
-        event = build_llm_call_event(task, report, sign_in=sign_in)
-        save_session_record(folder, transcript_lines=outcome.transcript_lines, events=[event])
-    except OSError as error:
-        reason = f"the session ran but its record could not be saved: {error}"
-        failure = SessionFailure(ResultStatus.ERROR, FailureKind.SESSION_FAILED, reason)
-        return build_failed_result(task, failure, report=report)
     failure = find_session_failure(task, report)
     failure = failure or find_model_swap(report, sign_in=sign_in, model=model)
     if failure is not None:

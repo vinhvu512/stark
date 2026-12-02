@@ -115,7 +115,7 @@ def test_finished_worker_yields_its_transcript_and_leaves_nothing_behind(
     )
     assert outcome.transcript_lines == ['{"type":"result"}', "second line", ""]
     assert session_paths.transcript.read_text() == '{"type":"result"}\nsecond line\n'
-    assert (outcome.exit_code, outcome.stop_reason, outcome.cleanup_failures) == (0, None, ())
+    assert (outcome.exit_code, outcome.stop_reason, outcome.is_worker_stopped) == (0, None, True)
     assert (fake_docker.state / "stdin.txt").read_bytes() == b"start the task"
     assert_every_created_object_removed(fake_docker)
 
@@ -203,7 +203,7 @@ def test_worker_that_cannot_be_created_raises_not_started_and_removes_the_proxy(
     assert_every_created_object_removed(fake_docker)
 
 
-def test_failed_removal_is_reported_in_the_outcome_not_raised(
+def test_failed_removal_of_a_stopped_worker_still_returns_the_outcome(
     fake_docker: FakeDocker, session_paths: SessionPaths
 ):
     fake_docker.save_scenario(lines=["done"], exit_code=0)
@@ -213,8 +213,8 @@ def test_failed_removal_is_reported_in_the_outcome_not_raised(
         docker=build_docker_client(fake_docker),
         paths=session_paths,
     )
-    assert outcome.cleanup_failures
-    assert all(failure.startswith("docker rm:") for failure in outcome.cleanup_failures)
+    assert fake_docker.find_commands("rm")
+    assert (outcome.transcript_lines[0], outcome.is_worker_stopped) == ("done", True)
 
 
 def test_folder_bytes_count_files_and_do_not_follow_links(tmp_path: Path):

@@ -9,7 +9,7 @@ import json
 import os
 import stat
 import uuid
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, NamedTuple, TypeGuard, cast
@@ -35,31 +35,25 @@ class ToolOutput(NamedTuple):
     is_error: bool
 
 
-class RecordScan(NamedTuple):
-    """`skipped` counts record files that were links, too big, broken or over the count limit."""
-
-    uses_by_id: dict[str, ToolUse]
-    skipped: int
-
-
 def build_tool_call_events(
-    task: Task, transcript_lines: Sequence[str], records_folder: Path, *, sign_in: SignInMode
-) -> tuple[list[ToolCallEvent], int]:
-    """Return one event per tool call in transcript order, then record-only calls; and skips."""
+    task: Task,
+    transcript_lines: Sequence[str],
+    recorded_uses: Mapping[str, ToolUse],
+    *,
+    sign_in: SignInMode,
+) -> list[ToolCallEvent]:
+    """Return one event per tool call in transcript order, then the calls only records name."""
     uses = to_tool_uses(transcript_lines)
     outputs = to_tool_outputs(transcript_lines)
-    scanned_records = read_records(records_folder)
     transcript_ids = {use.tool_use_id for use in uses}
-    record_only = [
-        use for use_id, use in scanned_records.uses_by_id.items() if use_id not in transcript_ids
-    ]
+    record_only = [use for use_id, use in recorded_uses.items() if use_id not in transcript_ids]
     events = [
         _build_event(
             task,
             use,
             outputs.get(use.tool_use_id),
             sign_in=sign_in,
-            is_recorded=use.tool_use_id in scanned_records.uses_by_id,
+            is_recorded=use.tool_use_id in recorded_uses,
             is_in_transcript=True,
         )
         for use in uses
@@ -68,7 +62,7 @@ def build_tool_call_events(
         _build_event(task, use, None, sign_in=sign_in, is_recorded=True, is_in_transcript=False)
         for use in record_only
     ]
-    return events, scanned_records.skipped
+    return events
 
 
 def to_tool_uses(transcript_lines: Sequence[str]) -> list[ToolUse]:
@@ -90,20 +84,18 @@ def to_tool_outputs(transcript_lines: Sequence[str]) -> dict[str, ToolOutput]:
     return outputs
 
 
-def read_records(records_folder: Path) -> RecordScan:
+def read_recorded_uses(records_folder: Path) -> dict[str, ToolUse]:
+    """Return the readable records by tool use id; links, broken and surplus files are ignored."""
     uses_by_id: dict[str, ToolUse] = {}
-    skipped = 0
     try:
         names = sorted(os.listdir(records_folder))
     except OSError:
-        return RecordScan({}, 0)
-    for position, name in enumerate(names):
-        recorded_use = _read_record(records_folder / name) if position < MAX_RECORDS else None
-        if recorded_use is None:
-            skipped += 1
-            continue
-        uses_by_id.setdefault(recorded_use.tool_use_id, recorded_use)
-    return RecordScan(uses_by_id, skipped)
+        return uses_by_id
+    for name in names[:MAX_RECORDS]:
+        recorded_use = _read_record(records_folder / name)
+        if recorded_use is not None:
+            uses_by_id.setdefault(recorded_use.tool_use_id, recorded_use)
+    return uses_by_id
 
 
 def to_content_sha256(content: Any) -> str:

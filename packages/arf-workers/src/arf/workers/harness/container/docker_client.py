@@ -5,6 +5,8 @@ import time
 from collections.abc import Mapping, Sequence
 from typing import NamedTuple
 
+from arf.workers.harness.one_line_text import to_one_line
+
 # Docker's own settings; anything else on the host, credentials above all, stays out of it.
 DOCKER_VARIABLES = (
     "PATH",
@@ -84,7 +86,7 @@ class DockerClient:
 
 
 def is_supported_version(version: str) -> bool:
-    """Engine 28.0 added the isolated bridge gateway; an older one may ignore the option."""
+    """Isolation was verified on Engine 28; an older engine may lack the isolated gateway mode."""
     parts = version.split(".")
     if len(parts) < 2 or not (parts[0].isdigit() and parts[1].isdigit()):
         return False
@@ -92,8 +94,7 @@ def is_supported_version(version: str) -> bool:
 
 
 def to_short_text(text: str) -> str:
-    printable = "".join(char if char.isprintable() else " " for char in text)
-    return " ".join(printable.split())[:MAX_ERROR_LENGTH] or "no message"
+    return to_one_line(text, max_length=MAX_ERROR_LENGTH) or "no message"
 
 
 def calculate_deadline_label(seconds_from_now: float) -> str:

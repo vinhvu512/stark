@@ -73,7 +73,6 @@ class ContainerOutcome(NamedTuple):
     exit_code: int
     stderr: str
     stop_reason: StopReason | None
-    cleanup_failures: tuple[str, ...]
     is_worker_stopped: bool = True
 
 
@@ -86,7 +85,8 @@ def post_container_session(
 ) -> ContainerOutcome:
     """Run the worker to its end; raise ContainerNotStarted when it never ran.
 
-    Every object this session created is removed before it returns or raises.
+    Removing every object it created is attempted before it returns or raises; a worker that
+    may outlive a failed removal gives `is_worker_stopped=False`.
     """
     created: list[list[str]] = []
     processes: list[subprocess.Popen[bytes]] = []
@@ -108,12 +108,14 @@ def post_container_session(
         for thread in log_threads:
             thread.join(SECONDS_TO_STOP)
     is_worker_stopped = not cleanup_failures or _is_worker_stopped(request.worker.name, docker)
-    return outcome._replace(cleanup_failures=cleanup_failures, is_worker_stopped=is_worker_stopped)
+    return outcome._replace(is_worker_stopped=is_worker_stopped)
 
 
-def sweep_expired_objects(docker: DockerClient, *, owner: str) -> tuple[str, ...]:
-    """Remove containers and networks of `owner` whose deadline label has passed; never others."""
-    failures: list[str] = []
+def sweep_expired_objects(docker: DockerClient, *, owner: str) -> None:
+    """Remove containers and networks of `owner` whose deadline label has passed; never others.
+
+    Best effort: a failure leaves the objects for the next sweep.
+    """
     now = time.time()
     owner_filter = f"label={LABEL_PREFIX}owner={owner}"
     deadline_format = f'{{{{.Names}}}}\t{{{{.Label "{LABEL_PREFIX}deadline"}}}}'
@@ -126,22 +128,16 @@ def sweep_expired_objects(docker: DockerClient, *, owner: str) -> tuple[str, ...
         ),
     )
     for listing, removal in listings:
-        failure = _remove_expired(docker, listing, removal, now=now)
-        if failure is not None:
-            failures.append(failure)
-    return tuple(failures)
+        with contextlib.suppress(DockerError):
+            _remove_expired(docker, listing, removal, now=now)
 
 
 def _remove_expired(
     docker: DockerClient, listing: list[str], removal: list[str], *, now: float
-) -> str | None:
-    try:
-        expired_names = _to_expired_names(docker.post_command(listing).stdout, now=now)
-        if expired_names:
-            docker.post_command([*removal, *expired_names], timeout=CLEANUP_SECONDS)
-    except DockerError as error:
-        return str(error)
-    return None
+) -> None:
+    expired_names = _to_expired_names(docker.post_command(listing).stdout, now=now)
+    if expired_names:
+        docker.post_command([*removal, *expired_names], timeout=CLEANUP_SECONDS)
 
 
 def _to_expired_names(listing: str, *, now: float) -> list[str]:
@@ -311,7 +307,6 @@ def _attend_worker(
         exit_code=exit_code,
         stderr=stderr_text,
         stop_reason=stop_reason or _find_exit_reason(exit_code, request.worker.name, docker=docker),
-        cleanup_failures=(),
     )
 
 
@@ -354,20 +349,35 @@ def _watch_worker(
     deadline = time.monotonic() + request.deadline_seconds
     next_folder_check = time.monotonic()
     while process.poll() is None:
-        stop_reason: StopReason | None = None
-        if time.monotonic() >= deadline:
-            stop_reason = StopReason.DEADLINE
-        elif stdout.is_over_cap:
-            stop_reason = StopReason.OUTPUT_LIMIT
-        elif time.monotonic() >= next_folder_check:
+        is_folder_check_due = time.monotonic() >= next_folder_check
+        if is_folder_check_due:
             next_folder_check = time.monotonic() + FOLDER_CHECK_SECONDS
-            stop_reason = _find_folder_overflow(paths, request.caps)
+        stop_reason = _find_stop_reason(
+            request, stdout, paths, deadline=deadline, is_folder_check_due=is_folder_check_due
+        )
         if stop_reason is not None:
             _kill_worker(request.worker.name, process, docker=docker)
             return stop_reason
         with contextlib.suppress(subprocess.TimeoutExpired):
             process.wait(WATCH_INTERVAL_SECONDS)
     return StopReason.OUTPUT_LIMIT if stdout.is_over_cap else None
+
+
+def _find_stop_reason(
+    request: ContainerRequest,
+    stdout: _StreamCapture,
+    paths: SessionPaths,
+    *,
+    deadline: float,
+    is_folder_check_due: bool,
+) -> StopReason | None:
+    if time.monotonic() >= deadline:
+        return StopReason.DEADLINE
+    if stdout.is_over_cap:
+        return StopReason.OUTPUT_LIMIT
+    if is_folder_check_due:
+        return _find_folder_overflow(paths, request.caps)
+    return None
 
 
 def _find_final_overflow(

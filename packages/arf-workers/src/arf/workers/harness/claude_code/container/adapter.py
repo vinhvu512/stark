@@ -21,8 +21,12 @@ from arf.workers.harness.claude_code.container.staging import (
     save_staged_folders,
     save_system_prompt,
 )
-from arf.workers.harness.claude_code.container.tool_events import build_tool_call_events
+from arf.workers.harness.claude_code.container.tool_events import (
+    build_tool_call_events,
+    read_recorded_uses,
+)
 from arf.workers.harness.claude_code.events import SessionReport, to_report
+from arf.workers.harness.claude_code.no_tool.prompt import Prompt
 from arf.workers.harness.claude_code.output_schema import build_output_schema
 from arf.workers.harness.claude_code.session_record import build_llm_call_event
 from arf.workers.harness.claude_code.session_result import (
@@ -97,6 +101,11 @@ class ContainerAdapterSettings(NamedTuple):
     worker_limits: ContainerLimits = ContainerLimits()
 
 
+class _SupportedTask(NamedTuple):
+    model: str
+    skill: str
+
+
 class ContainerAdapter:
     """A `HarnessAdapter` for `claude_code` tasks that allow tools; each attempt gets a container.
 
@@ -129,18 +138,20 @@ class ContainerAdapter:
     def answer_task(self, task: Task, *, campaign_repo: Path, session_folder: Path) -> TaskResult:
         """Return the checked result; whatever goes wrong gives a failed result."""
         try:
-            model = self._get_supported_model(task, campaign_repo, session_folder)
+            supported = self._get_supported_task(task, campaign_repo, session_folder)
         except (UnsupportedTask, UnreadableInput) as error:
             return build_unstarted_result(task, FailureKind.REFUSED, str(error))
         if not self._session_slots.acquire(blocking=False):
             reason = f"{self._settings.max_sessions} sessions already run"
             return build_unstarted_result(task, FailureKind.NOT_STARTED, reason)
         try:
-            return self._answer_in_folder(task, model, campaign_repo, session_folder)
+            return self._answer_in_folder(task, supported, campaign_repo, session_folder)
         finally:
             self._session_slots.release()
 
-    def _get_supported_model(self, task: Task, campaign_repo: Path, session_folder: Path) -> str:
+    def _get_supported_task(
+        self, task: Task, campaign_repo: Path, session_folder: Path
+    ) -> _SupportedTask:
         model = get_model(task)
         if task.task_type in REFUSED_TASK_TYPES:
             raise UnsupportedTask(f"{task.task_type} is not answered by this adapter")
@@ -157,11 +168,10 @@ class ContainerAdapter:
             raise UnsupportedTask(f"a task gets at most {MAX_WALL_SECONDS} s")
         _assert_supported_audit(task)
         assert_folder_outside_repo(session_folder, campaign_repo)
-        read_skill(self._skills_folder, task.task_type)
-        return model
+        return _SupportedTask(model, read_skill(self._skills_folder, task.task_type))
 
     def _answer_in_folder(
-        self, task: Task, model: str, campaign_repo: Path, session_folder: Path
+        self, task: Task, supported: _SupportedTask, campaign_repo: Path, session_folder: Path
     ) -> TaskResult:
         version = self._docker.find_server_version()
         if version is None:
@@ -182,12 +192,12 @@ class ContainerAdapter:
         except (DockerError, SessionFolderError, OSError) as error:
             return build_unstarted_result(task, FailureKind.NOT_STARTED, str(error))
         try:
-            credential = self._sign_in.get_credential(task, model=model)
+            credential = self._sign_in.get_credential(task, model=supported.model)
         except SignInError as error:
             return build_unstarted_result(task, error.kind, str(error))
         try:
             return self._answer_with_credential(
-                task, model, folder=folder, folders=folders, credential=credential
+                task, supported, folder=folder, folders=folders, credential=credential
             )
         finally:
             self._sign_in.revoke_credential(credential)
@@ -195,7 +205,7 @@ class ContainerAdapter:
     def _answer_with_credential(
         self,
         task: Task,
-        model: str,
+        supported: _SupportedTask,
         *,
         folder: Path,
         folders: StagedFolders,
@@ -203,9 +213,21 @@ class ContainerAdapter:
     ) -> TaskResult:
         try:
             assert_scannable_secrets(credential.secrets)
-            request = self._build_request(task, model, folders, credential)
-        except (ValueError, OSError, UnreadableInput) as error:
+            campaign_paths = _read_campaign_paths(folders.campaign)
+            prompt = build_container_prompt(
+                task, skill=supported.skill, campaign_paths=campaign_paths
+            )
+            system_prompt_path = save_system_prompt(folders, prompt.system)
+        except (ValueError, OSError) as error:
             return build_unstarted_result(task, FailureKind.NOT_STARTED, str(error))
+        request = self._build_request(
+            task,
+            supported.model,
+            prompt=prompt,
+            system_prompt_path=system_prompt_path,
+            folders=folders,
+            credential=credential,
+        )
         sweep_expired_objects(self._docker, owner=self._settings.owner)
         paths = SessionPaths(
             transcript=folder / TRANSCRIPT_NAME,
@@ -217,33 +239,48 @@ class ContainerAdapter:
             outcome = post_container_session(request, docker=self._docker, paths=paths)
         except ContainerNotStarted as error:
             return build_unstarted_result(task, FailureKind.NOT_STARTED, str(error))
+        report = _to_session_report(outcome)
         if not outcome.is_worker_stopped:
             # It may still write, even the credential: nothing in the folder is read or vouched for.
             reason = f"the worker could not be confirmed stopped; do not read {folder}"
             failure = SessionFailure(ResultStatus.ERROR, FailureKind.SESSION_FAILED, reason)
-            return build_failed_result(task, failure, report=_to_session_report(outcome))
+            return build_failed_result(task, failure, report=report)
         try:
-            task_result = _to_task_result(
-                task, outcome, folders=folders, credential=credential, model=model
+            _save_events(task, outcome, report, folders=folders, sign_in=credential.mode)
+            task_result = _read_task_result(
+                task,
+                outcome,
+                report,
+                folders=folders,
+                sign_in=credential.mode,
+                model=supported.model,
             )
         except (ValueError, OSError) as error:
             # Whatever the worker left, the scan below must still run before the result leaves.
-            reason = f"the session's output could not be read: {error}"
+            reason = f"the session ran but its output could not be read or saved: {error}"
             failure = SessionFailure(ResultStatus.ERROR, FailureKind.SESSION_FAILED, reason)
-            task_result = build_failed_result(task, failure, report=None)
-        return _to_scanned_result(task, task_result, folder=folder, credential=credential)
+            task_result = build_failed_result(task, failure, report=report)
+        scanned_paths = _build_scanned_paths(folder)
+        patterns = build_secret_patterns(credential.secrets)
+        if not has_secret(patterns, texts=[task_result.model_dump_json()], paths=scanned_paths):
+            return task_result
+        return _remove_leaked_output(task, task_result, scanned_paths)
 
     def _build_request(
-        self, task: Task, model: str, folders: StagedFolders, credential: SessionCredential
+        self,
+        task: Task,
+        model: str,
+        *,
+        prompt: Prompt,
+        system_prompt_path: str,
+        folders: StagedFolders,
+        credential: SessionCredential,
     ) -> ContainerRequest:
-        skill = read_skill(self._skills_folder, task.task_type)
-        campaign_paths = _read_campaign_paths(folders.campaign)
-        prompt = build_container_prompt(task, skill=skill, campaign_paths=campaign_paths)
-        system_prompt_path = save_system_prompt(folders, prompt.system)
         egress = build_egress_plan(credential.allowed_hosts, credential.variables)
         attempt = secrets.token_hex(4)
         base_name = f"arf-{task.task_id}-{attempt}"
-        deadline = calculate_deadline_label(task.limits.max_wall_seconds + LABEL_GRACE_SECONDS)
+        cleanup_deadline_seconds = task.limits.max_wall_seconds + LABEL_GRACE_SECONDS
+        deadline = calculate_deadline_label(cleanup_deadline_seconds)
         labels = {
             "owner": self._settings.owner,
             "campaign": task.campaign_id,
@@ -283,7 +320,7 @@ class ContainerAdapter:
                 "--listen-port",
                 str(PROXY_PORT),
                 "--deadline-seconds",
-                str(task.limits.max_wall_seconds + LABEL_GRACE_SECONDS),
+                str(cleanup_deadline_seconds),
                 *egress.proxy_arguments,
             ),
             limits=ContainerLimits(memory_bytes=256 * 2**20, cpus=0.5, pids=64),
@@ -389,28 +426,6 @@ def _to_session_report(outcome: ContainerOutcome) -> SessionReport:
     )
 
 
-def _to_task_result(
-    task: Task,
-    outcome: ContainerOutcome,
-    *,
-    folders: StagedFolders,
-    credential: SessionCredential,
-    model: str,
-) -> TaskResult:
-    report = _to_session_report(outcome)
-    try:
-        _save_events(task, outcome, report, folders=folders, sign_in=credential.mode)
-    except OSError as error:
-        reason = f"the session ran but its events could not be saved: {error}"
-        failure = SessionFailure(ResultStatus.ERROR, FailureKind.SESSION_FAILED, reason)
-        return build_failed_result(task, failure, report=report)
-    failure = _find_container_failure(outcome, report) or find_session_failure(task, report)
-    failure = failure or find_model_swap(report, sign_in=credential.mode, model=model)
-    if failure is not None:
-        return build_failed_result(task, failure, report=report)
-    return _to_answered_result(task, report, folders=folders)
-
-
 def _save_events(
     task: Task,
     outcome: ContainerOutcome,
@@ -419,12 +434,45 @@ def _save_events(
     folders: StagedFolders,
     sign_in: SignInMode,
 ) -> None:
-    tool_events, _ = build_tool_call_events(
-        task, outcome.transcript_lines, folders.records, sign_in=sign_in
+    recorded_uses = read_recorded_uses(folders.records)
+    tool_events = build_tool_call_events(
+        task, outcome.transcript_lines, recorded_uses, sign_in=sign_in
     )
     events: list[SessionEvent] = [*tool_events, build_llm_call_event(task, report, sign_in=sign_in)]
     event_lines = "".join(f"{event.model_dump_json()}\n" for event in events)
     save_new_file(folders.workspace.parent, EVENTS_NAME, event_lines.encode("utf-8"))
+
+
+def _read_task_result(
+    task: Task,
+    outcome: ContainerOutcome,
+    report: SessionReport,
+    *,
+    folders: StagedFolders,
+    sign_in: SignInMode,
+    model: str,
+) -> TaskResult:
+    """Return the failed result the session earned, else the answer with its workspace files."""
+    failure = _find_container_failure(outcome, report) or find_session_failure(task, report)
+    failure = failure or find_model_swap(report, sign_in=sign_in, model=model)
+    if failure is not None:
+        return build_failed_result(task, failure, report=report)
+    answer = _find_answer(report)
+    if answer is None:
+        reason = "the structured answer is not an object of output and evidence"
+        failure = SessionFailure(ResultStatus.SCHEMA_MISMATCH, FailureKind.WRONG_SHAPE, reason)
+        return build_failed_result(task, failure, report=report)
+    try:
+        answered_files = (
+            read_workspace_files(folders.workspace) if task.task_type in FILE_TASK_TYPES else []
+        )
+    except (UnsafeWorkspace, OSError) as error:
+        failure = SessionFailure(ResultStatus.ERROR, FailureKind.UNSAFE_OUTPUT, str(error))
+        return build_failed_result(task, failure, report=report)
+    files = [file._asdict() for file in answered_files]
+    return build_session_result(
+        task, report, output=answer.output, evidence=answer.evidence, files=files
+    )
 
 
 def _find_container_failure(
@@ -439,25 +487,6 @@ def _find_container_failure(
     return None
 
 
-def _to_answered_result(task: Task, report: SessionReport, *, folders: StagedFolders) -> TaskResult:
-    answer = _find_answer(report)
-    if answer is None:
-        reason = "the structured answer is not an object of output and evidence"
-        failure = SessionFailure(ResultStatus.SCHEMA_MISMATCH, FailureKind.WRONG_SHAPE, reason)
-        return build_failed_result(task, failure, report=report)
-    try:
-        collected = (
-            read_workspace_files(folders.workspace) if task.task_type in FILE_TASK_TYPES else []
-        )
-    except (UnsafeWorkspace, OSError) as error:
-        failure = SessionFailure(ResultStatus.ERROR, FailureKind.UNSAFE_OUTPUT, str(error))
-        return build_failed_result(task, failure, report=report)
-    files = [file._asdict() for file in collected]
-    return build_session_result(
-        task, report, output=answer.output, evidence=answer.evidence, files=files
-    )
-
-
 def _find_answer(report: SessionReport) -> _Answer | None:
     structured = report.final.structured_output if report.final is not None else None
     if not isinstance(structured, dict):
@@ -469,21 +498,22 @@ def _find_answer(report: SessionReport) -> _Answer | None:
     return _Answer(fields["output"], cast(list[Any], evidence))
 
 
-def _to_scanned_result(
-    task: Task, task_result: TaskResult, *, folder: Path, credential: SessionCredential
-) -> TaskResult:
-    patterns = build_secret_patterns(credential.secrets)
-    scanned_paths = [
+def _build_scanned_paths(folder: Path) -> list[Path]:
+    return [
         folder / TRANSCRIPT_NAME,
         folder / EVENTS_NAME,
         folder / EGRESS_NAME,
         folder / "workspace",
         folder / "records",
     ]
-    if not has_secret(patterns, texts=[task_result.model_dump_json()], paths=scanned_paths):
-        return task_result
+
+
+def _remove_leaked_output(
+    task: Task, task_result: TaskResult, scanned_paths: Sequence[Path]
+) -> TaskResult:
+    """Remove what the session wrote and return the failed result, keeping the session's cost."""
     kept = [path.name for path in scanned_paths if not _remove_path(path)]
-    reason = "the session's output held its credential; everything it wrote was deleted"
+    reason = "the session's output held its credential; what it wrote was deleted or redacted"
     if kept:
         reason = f"the session's output held its credential; could not delete {', '.join(kept)}"
     failure = SessionFailure(ResultStatus.ERROR, FailureKind.UNSAFE_OUTPUT, reason)
@@ -492,7 +522,7 @@ def _to_scanned_result(
 
 
 def _remove_path(path: Path) -> bool:
-    """Return whether nothing of `path` is left; the worker may have locked its folders."""
+    """Return whether no secret is left: folders are removed, files overwritten with REDACTED."""
     if path.is_dir() and not path.is_symlink():
         _unlock_folders(path)
         shutil.rmtree(path, ignore_errors=True)

@@ -14,6 +14,7 @@ from typing import IO, Self
 
 from arf.schemas.base import MAX_PATH_LENGTH, SAFE_PATH_PATTERN
 from arf.workers.harness.input_files import UnreadableInput
+from arf.workers.harness.one_line_text import to_one_line
 
 COMMIT_PATTERN = re.compile(r"[0-9a-f]{40}")
 OBJECT_ID_PATTERN = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}")
@@ -103,9 +104,7 @@ def _build_git_command(campaign_repo: Path, arguments: Sequence[str]) -> list[st
 
 
 def _to_error_text(raw: bytes) -> str:
-    text = raw.decode("utf-8", "replace")
-    printable = "".join(char if char.isprintable() else " " for char in text).strip()
-    return printable[:ERROR_TEXT_LIMIT]
+    return to_one_line(raw.decode("utf-8", "replace"), max_length=ERROR_TEXT_LIMIT)
 
 
 def _read_git_output(campaign_repo: Path, *arguments: str) -> bytes:

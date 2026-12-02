@@ -149,9 +149,14 @@ def to_report(
         answering_model=next((message.model for message in reversed(messages.values())), None),
         api_errors=_to_api_errors(events),
         stream_problem=_find_stream_problem(events, final_count=len(finals)),
-        models=frozenset(message.model for message in messages.values())
-        | frozenset((final.model_usage or {}) if final is not None else {}),
+        models=_to_models(list(messages.values()), final),
     )
+
+
+def _to_models(messages: Sequence[_Message], final: FinalEvent | None) -> frozenset[str]:
+    """Every model a message names, and every model the final usage counts."""
+    final_models = frozenset(final.model_usage or {}) if final is not None else frozenset[str]()
+    return frozenset(message.model for message in messages) | final_models
 
 
 def _find_event(line: str) -> _StreamEvent | None:

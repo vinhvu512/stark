@@ -213,56 +213,42 @@ def test_revoke_deletes_the_task_key(gateway: StandInGateway, task: Task) -> Non
     assert delete.path == "/key/delete"
     assert delete.authorization == f"Bearer {ADMIN_KEY}"
     assert delete.body == {"keys": [TASK_KEY]}
-    assert sign_in.revocation_failures == ()
 
 
-def test_revoke_against_a_dead_gateway_records_the_failure(
-    gateway: StandInGateway, task: Task
-) -> None:
+def test_revoke_against_a_dead_gateway_does_not_raise(gateway: StandInGateway, task: Task) -> None:
     sign_in = build_sign_in(gateway.url)
     credential = sign_in.get_credential(task, model=MODEL)
     dead_sign_in = build_sign_in(find_closed_port_url())
-    dead_sign_in.revoke_credential(credential)
-    assert len(dead_sign_in.revocation_failures) == 1
-    assert "unreachable" in dead_sign_in.revocation_failures[0]
+    assert dead_sign_in.revoke_credential(credential) is None
 
 
-def test_revoke_records_an_error_answer_without_raising(
-    gateway: StandInGateway, task: Task
-) -> None:
+def test_revoke_answered_with_an_error_does_not_raise(gateway: StandInGateway, task: Task) -> None:
     sign_in = build_sign_in(gateway.url)
     credential = sign_in.get_credential(task, model=MODEL)
     gateway.status = 500
     sign_in.revoke_credential(credential)
-    assert len(sign_in.revocation_failures) == 1
-    assert "500" in sign_in.revocation_failures[0]
+    assert gateway.paths() == ["/key/generate", "/key/delete"]
 
 
-def test_revoke_of_a_credential_without_a_key_is_recorded(
+def test_revoke_of_a_credential_without_a_key_sends_nothing(
     task: Task, gateway: StandInGateway
 ) -> None:
     sign_in = build_sign_in(gateway.url)
     credential = sign_in.get_credential(task, model=MODEL)
     sign_in.revoke_credential(credential._replace(variables={}))
-    assert len(sign_in.revocation_failures) == 1
     assert gateway.paths() == ["/key/generate"]
 
 
-def test_no_secret_reaches_an_error_or_a_recorded_failure(
-    gateway: StandInGateway, task: Task
-) -> None:
+def test_no_secret_reaches_an_error(gateway: StandInGateway, task: Task) -> None:
     gateway.raw_reply = json.dumps({"key": TASK_KEY, "detail": ADMIN_KEY}).encode()
     sign_in = build_sign_in(gateway.url)
     with pytest.raises(SignInError) as refused:
         sign_in.get_credential(task, model=MODEL)
     gateway.raw_reply = None
-    credential = sign_in.get_credential(task, model=MODEL)
-    gateway.status = 401
-    sign_in.revoke_credential(credential)
     gateway.status = 429
     with pytest.raises(SignInError) as rate_limited:
         sign_in.get_credential(task, model=MODEL)
-    texts = [str(refused.value), str(rate_limited.value), *sign_in.revocation_failures]
+    texts = [str(refused.value), str(rate_limited.value)]
     for text in texts:
         assert ADMIN_KEY not in text
         assert TASK_KEY not in text

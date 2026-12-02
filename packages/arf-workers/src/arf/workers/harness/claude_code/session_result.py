@@ -12,6 +12,7 @@ from arf.schemas.tasks.result import FailureKind, ResultStatus
 from arf.schemas.tasks.task import Harness
 from arf.schemas.tasks.validation import SchemaViolation, to_result
 from arf.workers.harness.claude_code.events import FinalEvent, SessionReport
+from arf.workers.harness.one_line_text import to_one_line
 
 WRONG_SHAPE_SUBTYPE = "error_max_structured_output_retries"
 MAX_REASON_LENGTH = 500
@@ -180,5 +181,4 @@ def _build_fields(
 
 def _to_reason(text: str) -> str:
     """Session text is untrusted, so one short printable line is kept."""
-    printable = "".join(char if char.isprintable() else " " for char in text)
-    return " ".join(printable.split())[:MAX_REASON_LENGTH].strip() or "no reason given"
+    return to_one_line(text, max_length=MAX_REASON_LENGTH) or "no reason given"

@@ -13,6 +13,7 @@ from arf.schemas.tasks.validation import to_task
 from arf.workers.harness.claude_code.container import tool_events
 from arf.workers.harness.claude_code.container.tool_events import (
     build_tool_call_events,
+    read_recorded_uses,
     to_content_sha256,
 )
 from arf.workers.harness.session_folder import TRANSCRIPT_NAME
@@ -48,9 +49,10 @@ def build_user_line(*blocks: dict[str, Any]) -> str:
 
 def read_events(
     task: Task, transcript_lines: list[str], records_folder: Path
-) -> tuple[list[ToolCallEvent], int]:
+) -> list[ToolCallEvent]:
+    recorded_uses = read_recorded_uses(records_folder)
     return build_tool_call_events(
-        task, transcript_lines, records_folder, sign_in=SignInMode.SUBSCRIPTION
+        task, transcript_lines, recorded_uses, sign_in=SignInMode.SUBSCRIPTION
     )
 
 
@@ -83,17 +85,16 @@ def test_events_follow_transcript_order_with_one_based_line_numbers(
         build_user_line(build_tool_result("t-2")),
         build_assistant_line(build_tool_use("t-1", "Read")),
     ]
-    events, skipped = read_events(writing_task, lines, records)
+    events = read_events(writing_task, lines, records)
     assert [event.tool_use_id for event in events] == ["t-2", "t-1"]
     assert [event.transcript.line if event.transcript else None for event in events] == [1, 3]
     assert {event.transcript.path for event in events if event.transcript} == {TRANSCRIPT_NAME}
     assert {event.task_id for event in events} == {writing_task.task_id}
-    assert skipped == 0
 
 
 def test_parallel_tool_uses_in_one_message_each_get_an_event(writing_task: Task, records: Path):
     lines = [build_assistant_line(build_tool_use("t-1"), build_tool_use("t-2", "Glob"))]
-    events, _ = read_events(writing_task, lines, records)
+    events = read_events(writing_task, lines, records)
     assert [(event.tool_use_id, event.tool_name) for event in events] == [
         ("t-1", "Read"),
         ("t-2", "Glob"),
@@ -107,7 +108,7 @@ def test_one_tool_use_split_over_two_assistant_events_gives_one_event_at_first_l
         build_assistant_line(build_tool_use("t-1")),
         build_assistant_line(build_tool_use("t-1")),
     ]
-    events, _ = read_events(writing_task, lines, records)
+    events = read_events(writing_task, lines, records)
     assert len(events) == 1
     assert events[0].transcript is not None
     assert events[0].transcript.line == 1
@@ -128,7 +129,7 @@ def test_outcome_comes_from_the_matching_tool_result(
     lines = [build_assistant_line(build_tool_use("t-1"))]
     if output_block is not None:
         lines.append(build_user_line(output_block))
-    events, _ = read_events(writing_task, lines, records)
+    events = read_events(writing_task, lines, records)
     assert find_outcomes(events) == [expected]
 
 
@@ -136,17 +137,17 @@ def test_record_only_call_is_marked_recorded_and_not_in_transcript(
     writing_task: Task, records: Path
 ):
     save_record(records, "record-1.json", {"tool_use_id": "r-1", "tool_name": "Bash"})
-    events, skipped = read_events(writing_task, [], records)
+    events = read_events(writing_task, [], records)
     assert len(events) == 1
     event = events[0]
     assert (event.is_recorded, event.is_in_transcript, event.transcript) == (True, False, None)
-    assert (event.tool_name, event.outcome, skipped) == ("Bash", ToolOutcome.UNFINISHED, 0)
+    assert (event.tool_name, event.outcome) == ("Bash", ToolOutcome.UNFINISHED)
 
 
 def test_call_is_recorded_only_when_a_hook_record_has_its_id(writing_task: Task, records: Path):
     save_record(records, "record-1.json", {"tool_use_id": "t-1", "tool_name": "Read"})
     lines = [build_assistant_line(build_tool_use("t-1"), build_tool_use("t-2"))]
-    events, _ = read_events(writing_task, lines, records)
+    events = read_events(writing_task, lines, records)
     recorded = {event.tool_use_id: (event.is_recorded, event.is_in_transcript) for event in events}
     assert recorded == {"t-1": (True, True), "t-2": (False, True)}
 
@@ -161,29 +162,29 @@ def test_call_is_recorded_only_when_a_hook_record_has_its_id(writing_task: Task,
         {"tool_use_id": "t-1"},
     ],
 )
-def test_unusable_record_is_skipped_and_counted(writing_task: Task, records: Path, record: Any):
+def test_unusable_record_is_ignored(writing_task: Task, records: Path, record: Any):
     save_record(records, "record-1.json", record)
-    events, skipped = read_events(writing_task, [], records)
-    assert (events, skipped) == ([], 1)
+    events = read_events(writing_task, [], records)
+    assert events == []
 
 
-def test_symlinked_record_is_skipped_without_reading_its_target(
+def test_symlinked_record_is_ignored_without_reading_its_target(
     writing_task: Task, records: Path, tmp_path: Path
 ):
     target = tmp_path / "outside.json"
     save_record(tmp_path, "outside.json", {"tool_use_id": "r-1", "tool_name": "Bash"})
     os.symlink(target, records / "record-1.json")
-    events, skipped = read_events(writing_task, [], records)
-    assert (events, skipped) == ([], 1)
+    events = read_events(writing_task, [], records)
+    assert events == []
 
 
-def test_record_over_the_size_limit_is_skipped(
+def test_record_over_the_size_limit_is_ignored(
     writing_task: Task, records: Path, monkeypatch: pytest.MonkeyPatch
 ):
     monkeypatch.setattr(tool_events, "MAX_RECORD_BYTES", 20)
     save_record(records, "record-1.json", {"tool_use_id": "r-1", "tool_name": "Bash", "x": "y" * 9})
-    events, skipped = read_events(writing_task, [], records)
-    assert (events, skipped) == ([], 1)
+    events = read_events(writing_task, [], records)
+    assert events == []
 
 
 def test_record_exactly_at_the_size_limit_is_read(
@@ -192,12 +193,11 @@ def test_record_exactly_at_the_size_limit_is_read(
     content = json.dumps({"tool_use_id": "r-1", "tool_name": "Bash"})
     monkeypatch.setattr(tool_events, "MAX_RECORD_BYTES", len(content.encode("utf-8")))
     save_record(records, "record-1.json", content)
-    events, skipped = read_events(writing_task, [], records)
+    events = read_events(writing_task, [], records)
     assert [event.tool_use_id for event in events] == ["r-1"]
-    assert skipped == 0
 
 
-def test_records_beyond_the_count_limit_are_skipped_and_counted(
+def test_records_beyond_the_count_limit_are_ignored(
     writing_task: Task, records: Path, monkeypatch: pytest.MonkeyPatch
 ):
     monkeypatch.setattr(tool_events, "MAX_RECORDS", 2)
@@ -205,18 +205,14 @@ def test_records_beyond_the_count_limit_are_skipped_and_counted(
         save_record(
             records, f"record-{index}.json", {"tool_use_id": f"r-{index}", "tool_name": "Bash"}
         )
-    events, skipped = read_events(writing_task, [], records)
+    events = read_events(writing_task, [], records)
     assert [event.tool_use_id for event in events] == ["r-1", "r-2"]
-    assert skipped == 1
 
 
-def test_missing_records_folder_gives_transcript_events_and_no_skips(
-    writing_task: Task, tmp_path: Path
-):
+def test_missing_records_folder_gives_transcript_events(writing_task: Task, tmp_path: Path):
     lines = [build_assistant_line(build_tool_use("t-1"))]
-    events, skipped = read_events(writing_task, lines, tmp_path / "absent")
+    events = read_events(writing_task, lines, tmp_path / "absent")
     assert [event.tool_use_id for event in events] == ["t-1"]
-    assert skipped == 0
 
 
 def test_broken_transcript_lines_are_ignored_but_keep_their_line_numbers(
@@ -229,7 +225,7 @@ def test_broken_transcript_lines_are_ignored_but_keep_their_line_numbers(
         json.dumps({"type": "assistant", "message": "no content"}),
         build_assistant_line(build_tool_use("t-1")),
     ]
-    events, _ = read_events(writing_task, lines, records)
+    events = read_events(writing_task, lines, records)
     assert [event.transcript.line for event in events if event.transcript] == [5]
 
 
@@ -245,12 +241,12 @@ def test_event_hashes_cover_the_tool_input_and_the_tool_output(writing_task: Tas
         build_assistant_line(build_tool_use("t-1", "Read", {"file_path": "a.txt"})),
         build_user_line(build_tool_result("t-1", content=output)),
     ]
-    events, _ = read_events(writing_task, lines, records)
+    events = read_events(writing_task, lines, records)
     assert events[0].input_sha256 == to_content_sha256({"file_path": "a.txt"})
     assert events[0].output_sha256 == to_content_sha256(output)
 
 
 def test_unfinished_call_has_no_output_hash(writing_task: Task, records: Path):
     lines = [build_assistant_line(build_tool_use("t-1"))]
-    events, _ = read_events(writing_task, lines, records)
+    events = read_events(writing_task, lines, records)
     assert events[0].output_sha256 is None

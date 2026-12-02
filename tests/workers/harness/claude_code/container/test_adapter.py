@@ -457,5 +457,5 @@ def test_credential_hit_deletes_folders_the_worker_locked(
     save_writing_scenario(fake_docker, files=files, locked=["files/locked", "files"])
     failed = answer()
     assert failed.failure_kind == "unsafe_output"
-    assert "everything it wrote was deleted" in (failed.failure_reason or "")
+    assert "what it wrote was deleted or redacted" in (failed.failure_reason or "")
     assert not (find_session_folder(tmp_path) / "workspace").exists()
