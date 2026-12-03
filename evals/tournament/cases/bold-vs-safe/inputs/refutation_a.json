@@ -1,0 +1,273 @@
+{
+ "verdict": "DELTA_HOLDS",
+ "rerated_level": "L4",
+ "surviving_delta": "The closest papers analyse autonomous emulators; none states or tests that one-step loss is blind to slow-mode errors in forced, controlled processes across domains. The law and its cross-domain prediction survive.",
+ "strongest_objection": "The sensitivity argument is a short corollary of known facts: the one-step loss gradient on the dynamics scales with dt squared (2406.13101), discrete-time poles approach 1 under fast sampling (2506.03650), and one-step training leaves the Jacobian propagator free (2608.16084). Applying it to greenhouse surrogates is a domain transfer with a confirmatory sweep. The misranking itself is already reported for greenhouse surrogates (P45) and robots (2611.23118), and the latter found a spectral growth-rate check unreliable as a ranking statistic.",
+ "candidates": [
+  {
+   "id": "P1",
+   "openalex_id": "W7203686502",
+   "doi": null,
+   "arxiv_id": "2608.16084",
+   "title": "Eigenanalysis framework for autoregressive neural emulators of multi-scale chaotic dynamics",
+   "year": 2026,
+   "publication_date": "2026-08-17",
+   "venue": "arXiv",
+   "in_map": null,
+   "found_by": "prior_art_check",
+   "is_concurrent": false,
+   "read_depth": "fulltext",
+   "labels": [
+    {
+     "component": "K1",
+     "label": "related",
+     "quote": "Neural autoregressive models have rapidly emerged as powerful emulators of high-dimensional chaotic systems",
+     "locator": "abstract",
+     "read_depth": "fulltext"
+    },
+    {
+     "component": "K2",
+     "label": "same_mechanism_other_setting",
+     "quote": "Training controls the generalization error and leaves the propagated error free, which is why models with comparable one-step accuracy diverge at different rates during rollout.",
+     "locator": "\u00a74 Conclusion",
+     "read_depth": "fulltext"
+    },
+    {
+     "component": "K3",
+     "label": "related",
+     "quote": "Converted to a growth rate per unit time, which is the comparison that is meaningful across models trained at different time steps",
+     "locator": "\u00a74 Conclusion",
+     "read_depth": "fulltext"
+    },
+    {
+     "component": "K4",
+     "label": "same_mechanism_other_setting",
+     "quote": "The largest eigenvalue of this Jacobian provides an architecture-agnostic, a priori diagnostic of short-term skill, long-term stability, and spectral bias",
+     "locator": "abstract",
+     "read_depth": "fulltext"
+    }
+   ]
+  },
+  {
+   "id": "P2",
+   "openalex_id": null,
+   "doi": null,
+   "arxiv_id": "2406.13101",
+   "title": "On instabilities in neural network-based physics simulators",
+   "year": 2024,
+   "publication_date": "2024-06-18",
+   "venue": "arXiv",
+   "in_map": null,
+   "found_by": "ref_of:W7203686502",
+   "is_concurrent": false,
+   "read_depth": "fulltext",
+   "labels": [
+    {
+     "component": "K1",
+     "label": "related",
+     "quote": "the long-time dynamics they produce are often unphysical or unstable",
+     "locator": "abstract",
+     "read_depth": "fulltext"
+    },
+    {
+     "component": "K2",
+     "label": "same_mechanism_other_setting",
+     "quote": "equal to that in the discrete-time setting but scaled by a factor",
+     "locator": "\u00a7III Continuous-time dynamical systems, Eq. 18 (factor dt squared)",
+     "read_depth": "fulltext"
+    },
+    {
+     "component": "K3",
+     "label": "related",
+     "quote": "We also highlight important differences between learning discrete-time and continuous-time dynamics",
+     "locator": "abstract",
+     "read_depth": "fulltext"
+    },
+    {
+     "component": "K4",
+     "label": "no_evidence",
+     "quote": "",
+     "locator": "",
+     "read_depth": "fulltext"
+    }
+   ]
+  },
+  {
+   "id": "P3",
+   "openalex_id": null,
+   "doi": null,
+   "arxiv_id": "2506.03650",
+   "title": "Fast Sampling for System Identification: Overcoming Noise, Offsets, and Closed-Loop Challenges with State Variable Filter",
+   "year": 2025,
+   "publication_date": "2025-06-04",
+   "venue": "arXiv",
+   "in_map": null,
+   "found_by": "K3-Q4",
+   "is_concurrent": false,
+   "read_depth": "fulltext",
+   "labels": [
+    {
+     "component": "K1",
+     "label": "related",
+     "quote": "System identification, the process of modeling dynamical systems from observed input-output data",
+     "locator": "\u00a7I Introduction",
+     "read_depth": "fulltext"
+    },
+    {
+     "component": "K2",
+     "label": "same_mechanism_other_setting",
+     "quote": "a numerical problem arising from all poles of the discrete-time model approaching",
+     "locator": "\u00a7I Introduction",
+     "read_depth": "fulltext"
+    },
+    {
+     "component": "K3",
+     "label": "related",
+     "quote": "when a target system exhibits multiple dynamics with significantly different time constants, no single appropriate sampling interval may exist",
+     "locator": "\u00a7I Introduction",
+     "read_depth": "fulltext"
+    },
+    {
+     "component": "K4",
+     "label": "no_evidence",
+     "quote": "",
+     "locator": "",
+     "read_depth": "fulltext"
+    }
+   ]
+  },
+  {
+   "id": "P4",
+   "openalex_id": null,
+   "doi": null,
+   "arxiv_id": "2611.23118",
+   "title": "Auditing a Learned Simulator for Legged Robots: The Robotic World Model on ANYmal D",
+   "year": 2026,
+   "publication_date": "2026-11-17",
+   "venue": "arXiv",
+   "in_map": null,
+   "found_by": "K3-Q8",
+   "is_concurrent": false,
+   "read_depth": "fulltext",
+   "labels": [
+    {
+     "component": "K1",
+     "label": "related",
+     "quote": "They are usually trained and checked one step ahead, although a policy uses them for a hundred steps or more.",
+     "locator": "abstract",
+     "read_depth": "fulltext"
+    },
+    {
+     "component": "K2",
+     "label": "related",
+     "quote": "Models trained one or two steps ahead amplify their own errors; models trained on eight or more of their own steps damp them",
+     "locator": "\u00a75.4",
+     "read_depth": "fulltext"
+    },
+    {
+     "component": "K3",
+     "label": "related",
+     "quote": "One-step error picks the wrong training choices. Across the 57 trained models of the main pool, it ranks the 100-step error backwards",
+     "locator": "\u00a77.4",
+     "read_depth": "fulltext"
+    },
+    {
+     "component": "K4",
+     "label": "related",
+     "quote": "Rankings use Spearman\u2019s rank correlation across simulators.",
+     "locator": "\u00a77.1",
+     "read_depth": "fulltext"
+    }
+   ]
+  },
+  {
+   "id": "P5",
+   "openalex_id": "W7235645393",
+   "doi": null,
+   "arxiv_id": null,
+   "title": "Multi-Step Stability Selects Sparse Surrogate Models for Economic Greenhouse Climate Control: An in Silico Study of Feature-Library Design and Actuator-Pathway Survival",
+   "year": 2026,
+   "publication_date": "2026-11-17",
+   "venue": "Processes",
+   "in_map": "P45",
+   "found_by": "map",
+   "is_concurrent": false,
+   "read_depth": "abstract",
+   "labels": [
+    {
+     "component": "K1",
+     "label": "same",
+     "quote": "Sparse greenhouse surrogates are often selected by prediction accuracy, although their purpose is feedback control.",
+     "locator": "abstract",
+     "read_depth": "abstract"
+    },
+    {
+     "component": "K2",
+     "label": "no_evidence",
+     "quote": "",
+     "locator": "",
+     "read_depth": "abstract"
+    },
+    {
+     "component": "K3",
+     "label": "related",
+     "quote": "Physical features reduce mean one-step temperature root mean square error from 1.86 to 1.68 \u00b0C but increase median 24 h error from 2.67 to 23.79 \u00b0C",
+     "locator": "abstract",
+     "read_depth": "abstract"
+    },
+    {
+     "component": "K4",
+     "label": "related",
+     "quote": "Results support complementary multi-step, interpretability and closed-loop checks",
+     "locator": "abstract",
+     "read_depth": "abstract"
+    }
+   ]
+  },
+  {
+   "id": "P6",
+   "openalex_id": "W7225126236",
+   "doi": null,
+   "arxiv_id": "2610.42013",
+   "title": "When Does Jacobian Fine-Tuning Stabilize Neural PDE Emulators?",
+   "year": 2026,
+   "publication_date": "2026-10-30",
+   "venue": "arXiv",
+   "in_map": null,
+   "found_by": "cites:W7203686502",
+   "is_concurrent": false,
+   "read_depth": "abstract",
+   "labels": [
+    {
+     "component": "K1",
+     "label": "related",
+     "quote": "Neural emulators of chaotic PDEs are trained on one-step prediction but deployed autoregressively, where their errors compound.",
+     "locator": "abstract",
+     "read_depth": "abstract"
+    },
+    {
+     "component": "K2",
+     "label": "same_mechanism_other_setting",
+     "quote": "We compare the emulator's error with a counterfactual that propagates the same one-step mistakes through the solver's Jacobian",
+     "locator": "abstract",
+     "read_depth": "abstract"
+    },
+    {
+     "component": "K3",
+     "label": "no_evidence",
+     "quote": "",
+     "locator": "",
+     "read_depth": "abstract"
+    },
+    {
+     "component": "K4",
+     "label": "related",
+     "quote": "giving an amplification ratio: the factor by which the model's own dynamics amplify its errors",
+     "locator": "abstract",
+     "read_depth": "abstract"
+    }
+   ]
+  }
+ ],
+ "observation_verdict": "missing_piece"
+}

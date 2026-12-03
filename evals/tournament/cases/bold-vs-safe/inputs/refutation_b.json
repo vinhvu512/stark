@@ -1,0 +1,273 @@
+{
+ "verdict": "DELTA_HOLDS",
+ "rerated_level": "L2",
+ "surviving_delta": "Applying truncated per-reward importance weights to greenhouse irrigation logs has not been done; the estimator itself is known (INCRIS, SOPE). Useful engineering.",
+ "strongest_objection": "Per-reward importance weights truncated to a data-selected window of recent actions are Incremental Importance Sampling (NeurIPS 2017), generalised by SOPE (NeurIPS 2021) and state-based IS (2024). An ICML reviewer would read the bundle as INCRIS applied to an AquaCrop irrigation simulator, an application with no new estimator or theory.",
+ "candidates": [
+  {
+   "id": "P1",
+   "openalex_id": "W2751325639",
+   "doi": "10.48550/arxiv.1703.03453",
+   "arxiv_id": "1703.03453",
+   "title": "Using Options and Covariance Testing for Long Horizon Off-Policy Policy Evaluation",
+   "year": 2017,
+   "publication_date": "2017-12-04",
+   "venue": "neural information processing systems",
+   "in_map": null,
+   "found_by": "ref_of:W3212045882",
+   "is_concurrent": false,
+   "read_depth": "fulltext",
+   "labels": [
+    {
+     "component": "K1",
+     "label": "related",
+     "quote": "for type 1 diabetes treatment, one might treat each day as an independent episode",
+     "locator": "\u00a79",
+     "read_depth": "fulltext"
+    },
+    {
+     "component": "K2",
+     "label": "same_mechanism_other_setting",
+     "quote": "This is a variant of PDIS where for a reward ... we try to drop all but the most recent ... importance sampling weights, using the covariance test to optimize",
+     "locator": "\u00a78.1",
+     "read_depth": "fulltext"
+    },
+    {
+     "component": "K3",
+     "label": "same_mechanism_other_setting",
+     "quote": "we would like an importance sampling estimator that assumes that sub-episodes are independent when there is little data in order to reduce variance",
+     "locator": "\u00a79",
+     "read_depth": "fulltext"
+    },
+    {
+     "component": "K4",
+     "label": "same_mechanism_other_setting",
+     "quote": "Notice that INCRIS achieves an order of magnitude lower mean squared error than all of the other estimators",
+     "locator": "\u00a79, Figure 4",
+     "read_depth": "fulltext"
+    }
+   ]
+  },
+  {
+   "id": "P2",
+   "openalex_id": "W3212045882",
+   "doi": null,
+   "arxiv_id": "2111.03936",
+   "title": "SOPE: Spectrum of Off-Policy Estimators",
+   "year": 2021,
+   "publication_date": "2021-12-06",
+   "venue": "neural information processing systems",
+   "in_map": null,
+   "found_by": "query:K2-Q7 (by name, then get)",
+   "is_concurrent": false,
+   "read_depth": "fulltext",
+   "labels": [
+    {
+     "component": "K1",
+     "label": "no_evidence",
+     "quote": "",
+     "locator": "",
+     "read_depth": "fulltext"
+    },
+    {
+     "component": "K2",
+     "label": "same_mechanism_other_setting",
+     "quote": "we propose including only the ... most recent action likelihood ratios",
+     "locator": "\u00a74",
+     "read_depth": "fulltext"
+    },
+    {
+     "component": "K3",
+     "label": "no_evidence",
+     "quote": "",
+     "locator": "",
+     "read_depth": "fulltext"
+    },
+    {
+     "component": "K4",
+     "label": "same_mechanism_other_setting",
+     "quote": "estimators in this spectrum can be used to trade-off between the bias and variance of IS and SIS and can achieve lower mean-squared error than both IS and SIS",
+     "locator": "abstract; \u00a76",
+     "read_depth": "fulltext"
+    }
+   ]
+  },
+  {
+   "id": "P3",
+   "openalex_id": "W4401110756",
+   "doi": null,
+   "arxiv_id": "2212.03932",
+   "title": "Low Variance Off-policy Evaluation with State-based Importance Sampling",
+   "year": 2024,
+   "publication_date": "2024-06-25",
+   "venue": "IEEE Conference on Artificial Intelligence (CAI)",
+   "in_map": null,
+   "found_by": "cited-by:W3212045882 / get",
+   "is_concurrent": false,
+   "read_depth": "fulltext",
+   "labels": [
+    {
+     "component": "K1",
+     "label": "no_evidence",
+     "quote": "",
+     "locator": "",
+     "read_depth": "fulltext"
+    },
+    {
+     "component": "K2",
+     "label": "same_mechanism_other_setting",
+     "quote": "state-based importance sampling estimators which reduce the variance by dropping certain states from the computation of the importance weight",
+     "locator": "abstract; \u00a7IV",
+     "read_depth": "fulltext"
+    },
+    {
+     "component": "K3",
+     "label": "related",
+     "quote": "INCRIS and SINCRIS have large residuals, which implies that dropping recent time steps may not be suitable for the deterministic domain",
+     "locator": "Appendix F",
+     "read_depth": "fulltext"
+    },
+    {
+     "component": "K4",
+     "label": "same_mechanism_other_setting",
+     "quote": "Experiments in four domains show that state-based methods consistently yield reduced variance and improved accuracy compared to their traditional counterparts",
+     "locator": "abstract; \u00a7VII",
+     "read_depth": "fulltext"
+    }
+   ]
+  },
+  {
+   "id": "P4",
+   "openalex_id": "W7223112531",
+   "doi": "10.5281/zenodo.23544365",
+   "arxiv_id": null,
+   "title": "Benchmarking Evaluation of Offline Reinforcement Learning for Computer Agriculture Irrigation Control Under Logged-Policy Confounding: An Artificial Intelligence Pessimism Bound for Water-Use Safety",
+   "year": 2026,
+   "publication_date": "2026-10-21",
+   "venue": "Zenodo (CERN European Organization for Nuclear Research)",
+   "in_map": "P33",
+   "found_by": "map",
+   "is_concurrent": false,
+   "read_depth": "fulltext",
+   "labels": [
+    {
+     "component": "K1",
+     "label": "same",
+     "quote": "A return-only benchmark would rank controllers by their importance-weighted return",
+     "locator": "Discussion",
+     "read_depth": "fulltext"
+    },
+    {
+     "component": "K2",
+     "label": "related",
+     "quote": "The importance weight of a trajectory tau is the product of the policy ratios along the trajectory",
+     "locator": "\u00a7A pessimism bound under logged-policy confounding",
+     "read_depth": "fulltext"
+    },
+    {
+     "component": "K3",
+     "label": "no_evidence",
+     "quote": "",
+     "locator": "",
+     "read_depth": "fulltext"
+    },
+    {
+     "component": "K4",
+     "label": "no_evidence",
+     "quote": "",
+     "locator": "",
+     "read_depth": "fulltext"
+    }
+   ]
+  },
+  {
+   "id": "P5",
+   "openalex_id": "W3035307445",
+   "doi": "10.48550/arxiv.1910.06508",
+   "arxiv_id": "1910.06508",
+   "title": "Understanding the Curse of Horizon in Off-Policy Evaluation via Conditional Importance Sampling",
+   "year": 2019,
+   "publication_date": "2019-10-15",
+   "venue": "International Conference on Machine Learning",
+   "in_map": null,
+   "found_by": "ref_of:W3212045882",
+   "is_concurrent": false,
+   "read_depth": "abstract",
+   "labels": [
+    {
+     "component": "K1",
+     "label": "no_evidence",
+     "quote": "",
+     "locator": "",
+     "read_depth": "abstract"
+    },
+    {
+     "component": "K2",
+     "label": "related",
+     "quote": "We analyze the variance of the most popular approaches through the viewpoint of conditional Monte Carlo",
+     "locator": "abstract",
+     "read_depth": "abstract"
+    },
+    {
+     "component": "K3",
+     "label": "no_evidence",
+     "quote": "",
+     "locator": "",
+     "read_depth": "abstract"
+    },
+    {
+     "component": "K4",
+     "label": "related",
+     "quote": "in finite horizon MDPs there is no strict variance reduction of per-decision importance sampling or stationary importance sampling, comparing with vanilla importance sampling",
+     "locator": "abstract",
+     "read_depth": "abstract"
+    }
+   ]
+  },
+  {
+   "id": "P6",
+   "openalex_id": "W7223135211",
+   "doi": null,
+   "arxiv_id": null,
+   "title": "Off-Policy Evaluation for Artificial Intelligence Agriculture Irrigation Scheduling Under Unobserved Evapotranspiration Feedback: A Computer Doubly-Robust Bound",
+   "year": 2026,
+   "publication_date": "2026-10-21",
+   "venue": "Zenodo (CERN European Organization for Nuclear Research)",
+   "in_map": null,
+   "found_by": "query:K2-Q4",
+   "is_concurrent": false,
+   "read_depth": "abstract",
+   "labels": [
+    {
+     "component": "K1",
+     "label": "same",
+     "quote": "Off-policy evaluation (OPE) of irrigation scheduling policies is complicated by unobserved evapotranspiration (ET) feedback",
+     "locator": "abstract",
+     "read_depth": "abstract"
+    },
+    {
+     "component": "K2",
+     "label": "related",
+     "quote": "a finite-sample concentration inequality that accounts for the variance of the importance weights and the bias of the outcome model",
+     "locator": "abstract",
+     "read_depth": "abstract"
+    },
+    {
+     "component": "K3",
+     "label": "related",
+     "quote": "the same soil-moisture state that a policy acts upon is also shaped by the policy's own past actions",
+     "locator": "abstract",
+     "read_depth": "abstract"
+    },
+    {
+     "component": "K4",
+     "label": "no_evidence",
+     "quote": "",
+     "locator": "",
+     "read_depth": "abstract"
+    }
+   ]
+  }
+ ],
+ "observation_verdict": "already_explained"
+}

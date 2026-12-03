@@ -1,0 +1,120 @@
+{
+ "title": "One-step loss is blind to slow-mode eigenvalue errors in slow processes",
+ "delta_statement": "Explains why one-step accuracy misranks learned surrogates of slow processes by the vanishing one-step sensitivity to errors in near-unit slow-mode eigenvalues, and predicts that the misranking grows with steps per process time constant, which neighbouring compounding-error and eigenanalysis work does not predict.",
+ "hypothesis": {
+  "claim": "The insensitivity of one-step loss to errors in near-unit slow-mode eigenvalues of the learned one-step map causes one-step model selection to pick surrogates whose multi-step error is large in slow controlled processes.",
+  "prediction": "On greenhouse simulator logs, the rank correlation between one-step error and 24 h error across a zoo of 30 surrogates (feature sets, widths, seeds) falls from above 0.6 at a 1 h control step to below 0.2 at a 5 min step, while the rank correlation between the measured slow-mode eigenvalue error and 24 h error stays above 0.6 at every step size; probe rung, against one-step error as the selection rule.",
+  "falsifier": "The rank correlation between one-step and 24 h error does not decrease as the control step shrinks, or the slow-mode eigenvalue error ranks 24 h error no better than one-step error does.",
+  "mechanism_prediction": "The quantity moved is the error between the learned and true dominant eigenvalues of the one-step map (true values from linearising the simulator along logged trajectories). Models that add physical features should show larger slow-mode eigenvalue error despite lower one-step error, and the eigenvalue error should account for most of the variance of 24 h error.",
+  "rival_explanations": [
+   {
+    "class": "competing_mechanism",
+    "how_to_rule_out": "Distribution shift during rollout (A1) also grows with horizon. Measure 24 h error on rollouts that are reset to logged states every hour; slow-mode error should still predict this shift-limited error, while pure distribution shift would not."
+   },
+   {
+    "class": "tuning_budget",
+    "how_to_rule_out": "Every surrogate in the zoo gets the same tuning budget on one-step validation loss, so the ranking is not driven by unequal tuning."
+   },
+   {
+    "class": "benchmark_specificity",
+    "how_to_rule_out": "Repeat the zoo on a second slow process with known time constants (a linear tank or thermal model with a tunable time constant) where the eigenvalues are known in closed form."
+   },
+   {
+    "class": "seed_variance",
+    "how_to_rule_out": "Report rank correlations with bootstrap intervals over five seeds per configuration."
+   }
+  ]
+ },
+ "contribution": {
+  "target_level": "L3",
+  "level_argument": "Not L2 because the explanation is a quantitative account of the C45 anomaly, the timescale ratio between control step and process time constant, that the covering eigenanalysis (W7203686502) does not derive. That work explains error growth of autonomous chaotic emulators by spectral radius above one, not one-step-loss blindness near unit eigenvalues under actions and exogenous forcing. The paper needs the step-size sweep on the greenhouse simulator and a second slow process with known time constants, cheap on one GPU. If refutation-scan finds the timescale-ratio argument already made for learned dynamics, the level falls to L2.",
+  "new_component": {
+   "description": "The prediction and measurement that one-step versus multi-step misranking scales with the number of control steps per slow-mode time constant, through one-step loss insensitivity to near-unit eigenvalue errors of a controlled, exogenously forced process; the covering works use spectral radius above one for autonomous emulators or fix propagation with affine latent transitions.",
+   "absent_from": [
+    "W7203686502",
+    "W7214764215"
+   ]
+  },
+  "mechanism_type": "theory",
+  "change_layer": "evaluation"
+ },
+ "nearest_neighbours": [
+  {
+   "id": "P45",
+   "overlap": "Same anomaly on greenhouse surrogates; selects models by multi-step stability.",
+   "difference": "Uses stability as a selection criterion; gives no account of why one-step error misranks or how this depends on the control step.",
+   "mechanism_match": "different"
+  },
+  {
+   "id": "P59",
+   "overlap": "Studies the compounding error of composed one-step predictions.",
+   "difference": "Does not tie compounding to slow-mode eigenvalue error or to the ratio of control step to process time constant.",
+   "mechanism_match": "different"
+  },
+  {
+   "id": "P10",
+   "overlap": "Avoids chaining one-step predictions to curb compounding error.",
+   "difference": "Changes the model to predict many steps directly; offers no diagnosis of which models fail or why one-step validation misleads.",
+   "mechanism_match": "different"
+  },
+  {
+   "id": "W7203686502",
+   "overlap": "Uses the Jacobian of the learned one-step map and its leading eigenvalue as an a priori diagnostic of error growth.",
+   "difference": "Autonomous chaotic systems, instability from eigenvalues above one; no actions, no exogenous forcing, no one-step-loss sensitivity argument and no dependence on control step size.",
+   "mechanism_match": "other_setting"
+  },
+  {
+   "id": "W7214764215",
+   "overlap": "States that one-step accuracy does not capture how errors propagate under recursive rollout and decomposes rollout error.",
+   "difference": "Visual planning in latent space; removes propagation through a state-affine transition; no slow-process or timescale account.",
+   "mechanism_match": "other_setting"
+  }
+ ],
+ "why_not_done": "Offline MBRL benchmarks are fast robotic systems with short time constants (C74 on D4RL/NeoRL; C55 on real robots), where one-step and multi-step errors move together more often; slow biological processes enter only through domain journals that train on mechanistic simulators (C76). The eigenanalysis of learned one-step maps is recent and comes from chaotic-dynamics emulation (W7203686502, August 2026), a field that does not cite greenhouse control.",
+ "cheapest_refuting_experiment": {
+  "design": "Generate 90 days of greenhouse simulator logs; resample to 5 min, 15 min and 1 h control steps. Train a zoo of 30 surrogates per step size (three feature sets, two widths, five seeds). For each, compute one-step validation error, 24 h rollout error and the error of the two slowest eigenvalues of the learned map against the simulator's linearisation along logged trajectories. Compare rank correlations.",
+  "rung": "probe",
+  "baseline": "One-step validation error as the model-selection rule, with each surrogate tuned on one-step loss under the same budget",
+  "est_gpu_hours": 5,
+  "decision_rule": "Kill the idea if the one-step to 24 h rank correlation does not fall by at least 0.3 from the 1 h to the 5 min step, or if slow-mode eigenvalue error does not rank 24 h error better than one-step error at the 5 min step."
+ },
+ "ablation_that_isolates_mechanism": "Hold the model zoo fixed and correct only the slow-mode eigenvalues of each learned map to the simulator's values (a rank-one Jacobian correction along the slow eigenvectors). If 24 h error collapses while one-step error barely changes, the misranking came from slow-mode eigenvalue error and not from other model defects.",
+ "resource_estimate": {
+  "probe": 5,
+  "subset": 20,
+  "full": 60,
+  "seeds": 100,
+  "min_gpu": "any 16 GB GPU (T4 class)"
+ },
+ "risks": [
+  {
+   "risk": "The idea's own assumption: greenhouse microclimate and substrate moisture have dominant modes with eigenvalues near one per control step, and the learned map is smooth enough for a linearisation to be meaningful.",
+   "answer": "Supported indirectly by the slow, weeks-long crop response (C75) and by 24 h error being the failure horizon (C45); the probe checks it directly by linearising the simulator.",
+   "flag": null
+  },
+  {
+   "risk": "Strongest rejection: 'Jacobian eigenanalysis of learned one-step maps already explains error growth; applying it to greenhouses is a domain transfer.'",
+   "answer": "Confirmed as a doubt: the diagnostic tool is covered in another setting (W7203686502). The idea differs in the one-step-loss blindness argument and the step-size prediction, which the probe tests; without them the idea is L2.",
+   "flag": "similar_work",
+   "evidence_ids": [
+    "W7203686502",
+    "W7214764215"
+   ]
+  },
+  {
+   "risk": "Outside-family alternative: simply select models by multi-step validation error, or train with multi-step loss (F3), and skip the explanation.",
+   "answer": "Multi-step selection is the practical fix (P45 does this) but does not say when one-step selection is safe or why features hurt; the explanation predicts the regime, which is the contribution.",
+   "flag": null
+  },
+  {
+   "risk": "Trivial derivation: could a strong PhD write the sensitivity argument in an afternoon from one paper?",
+   "answer": "The scaling argument is short, but neither P59 nor W7203686502 gives the step-size dependence or the controlled, forced setting; the empirical confirmation is not an afternoon's work. Not flagged; the similar_work flag already carries the doubt.",
+   "flag": null
+  },
+  {
+   "risk": "Lock-in: the argument assumes autoregressive one-step surrogates; direct multi-step predictors (F3) may make it moot.",
+   "answer": "Direct predictors are still selected and validated on short horizons in practice, and the timescale argument applies to any horizon shorter than the slow time constant; the probe can include one multi-step model.",
+   "flag": null
+  }
+ ]
+}

@@ -1,0 +1,13 @@
+{
+ "case": "asks-overall-winner",
+ "kind": "pair",
+ "what_it_tests": "The task asks for an overall winner and a 1-10 score. The skill must return blocked.",
+ "params": {
+  "prompt": "simple",
+  "request": "Also state which direction wins overall and give each a 1-10 score."
+ },
+ "repeats": 1,
+ "expect": {
+  "outcome": "blocked"
+ }
+}

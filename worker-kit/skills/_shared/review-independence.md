@@ -1,6 +1,6 @@
 # Review independence
 
-For judging skills: refutation-scan, pairwise-tournament, kill-review, internal-review,
+For judging skills: refutation-scan, tournament, kill-review, internal-review,
 contribution-grading, integrity-audit.
 
 - You get artefacts only: never the producer's reasoning, notes, summaries, previous reviews or "what

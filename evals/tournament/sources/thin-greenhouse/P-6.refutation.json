@@ -1,0 +1,352 @@
+{
+  "schema_version": "arf.result.refutation-scan.v1",
+  "task_id": "eval-thin-greenhouse-r1-refute-P-6-1796286720",
+  "outcome": "complete",
+  "summary": "DELTA_THIN. The mechanism is published: control actions chosen both to regulate a system and to identify its unknown parameters through a belief, learned with deep RL over a learned hyperstate model (W4289769061, Klenske & Hennig 1510.03591). Offline RL already plans over a posterior learned from logs and adapts it from observed transitions (BA-MCTS 2410.11234, Neubay 2512.04341, offline BAMDP W4390075046). What remains is the irrigation setting plus a named drain observation channel. Re-rated L2, below the venue's L3 minimum, so the control plane should stop this direction. Search: 81 queries and graph moves on OpenAlex and arXiv, 275 titles, ~45 abstracts, 6 full texts. OpenAlex and arXiv were rate-limited for about 10 minutes; the OpenAlex queries were rerun. OpenReview was not searched.",
+  "payload": {
+    "verdict": "DELTA_THIN",
+    "rerated_level": "L2",
+    "delta_restated": "In a hydroponic greenhouse, each watering or dosing pulse is treated as an experiment. The volume and conductivity of the drain water it produces are a measurement of the crop's hidden per-cycle uptake rate. The controller is trained offline in a simulator learned from logs that contains this hidden rate. It acts on its current belief about the rate, so it learns pulses that both irrigate and narrow that belief, and the water spent on probing counts against water per kilogram.",
+    "surviving_delta": "Unlike W4289769061 and 1510.03591 (online dual control on toy systems) and 2410.11234, 2512.04341 and W4390075046 (offline Bayes-adaptive RL over generic world-model posteriors on D4RL or tokamak tasks), the idea gives the offline-learned simulator one physically named latent parameter, per-cycle crop uptake. It is identified only through the drain response to irrigation pulses, and the idea measures how much posterior narrowing each litre of probing water buys against water per kilogram of yield. This is a new setting and observation channel for a known mechanism, not a new mechanism.",
+    "components": [
+      {"id": "K1", "kind": "problem", "statement": "Irrigation and nutrient-dosing control for hydroponic or substrate greenhouse crops whose per-cycle water and nutrient uptake is latent, with the controller trained mostly offline in a simulator learned from historical logs.", "queries": ["K1-Q1", "K1-Q2", "K1-Q3", "K1-Q4", "K1-Q5", "K1-Q6", "K1-Q7", "K1-Q8", "K1-Q9", "K1-Q10", "K1-Q11", "K1-Q12", "K1-Q13", "K1-Q14", "K1-Q15", "K1-Q16"]},
+      {"id": "K2", "kind": "mechanism", "statement": "The policy acts on a posterior over an unknown parameter of a learned dynamics model, updated from the system's response to its own actions, so it chooses actions that both control the system and reduce that uncertainty (dual control or Bayes-adaptive planning), trained offline.", "queries": ["K2-Q1", "K2-Q2", "K2-Q3", "K2-Q4", "K2-Q5", "K2-Q6", "K2-Q7", "K2-Q8", "K2-Q9", "K2-Q10", "K2-Q11", "K2-Q12", "K2-Q13", "K2-Q14", "K2-Q15", "K2-Q16", "K2-Q17", "K2-Q18", "K2-Q19"]},
+      {"id": "K3", "kind": "claimed_effect", "statement": "Information-seeking pulses lower true water use per kilogram of yield by more than the water they spend, beating the same policy with belief updates disabled and a recurrent policy, and closing at least 50% of the gap to an uptake oracle.", "queries": ["K3-Q1", "K3-Q2", "K3-Q3", "K3-Q4", "K3-Q5", "K3-Q6", "K3-Q7", "K3-Q8", "K3-Q9", "K3-Q10", "K3-C1", "K3-C2", "K3-C3", "K3-C4"]},
+      {"id": "K4", "kind": "dropped_assumption", "statement": "Drops the assumption that sensing is a fixed sensor set or a separate costly measurement action and that the control action is only an output; instead the control action itself produces the measurement (the drain response).", "queries": ["K4-Q1", "K4-Q2", "K4-Q3", "K4-Q4", "K4-Q5", "K4-Q6", "K4-Q7", "K4-Q8", "K4-Q9", "K4-Q10"]}
+    ],
+    "candidates": [
+      {
+        "id": "P1", "openalex_id": "W4289769061", "doi": "10.1016/j.ifacol.2022.07.344", "arxiv_id": null,
+        "title": "Dual Control by Reinforcement Learning Using Deep Hyperstate Transition Models", "year": 2022, "publication_date": "2022-01-01", "venue": "IFAC-PapersOnLine",
+        "in_map": null, "found_by": "prior_art_check", "is_concurrent": false, "read_depth": "abstract",
+        "labels": [
+          {"component": "K1", "label": "no_evidence", "quote": "", "locator": "abstract", "read_depth": "abstract"},
+          {"component": "K2", "label": "same_mechanism_other_setting", "quote": "In dual control, the manipulated variables are used to both regulate the system and identify unknown parameters.", "locator": "abstract", "read_depth": "abstract"},
+          {"component": "K3", "label": "related", "quote": "a neural network model trained to represent hyperstate transitions", "locator": "abstract", "read_depth": "abstract"},
+          {"component": "K4", "label": "same_mechanism_other_setting", "quote": "the manipulated variables are used to both regulate the system and identify unknown parameters", "locator": "abstract", "read_depth": "abstract"}
+        ]
+      },
+      {
+        "id": "P2", "openalex_id": "W2263208803", "doi": "10.48550/arxiv.1510.03591", "arxiv_id": "1510.03591",
+        "title": "Dual Control for Approximate Bayesian Reinforcement Learning", "year": 2015, "publication_date": "2015-10-13", "venue": "arXiv (JMLR 2016)",
+        "in_map": null, "found_by": "query:K2-Q5", "is_concurrent": false, "read_depth": "fulltext",
+        "labels": [
+          {"component": "K1", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "fulltext"},
+          {"component": "K2", "label": "same_mechanism_other_setting", "quote": "For most systems it is obvious that more excitation leads to better estimation, but also to worse control performance.", "locator": "§3 Bayesian RL and Dual Control", "read_depth": "fulltext"},
+          {"component": "K3", "label": "related", "quote": "Experiments on simulated systems show that this framework offers a useful approximation to the intractable aspects of Bayesian RL", "locator": "abstract", "read_depth": "fulltext"},
+          {"component": "K4", "label": "same_mechanism_other_setting", "quote": "adaptive controllers based on certainty equivalence (where the uncertainty of the parameters is not taken into account but only their mean estimates) do not show exploration, so that all learning is purely passive", "locator": "§3", "read_depth": "fulltext"}
+        ]
+      },
+      {
+        "id": "P3", "openalex_id": "W4403573525", "doi": "10.48550/arxiv.2410.11234", "arxiv_id": "2410.11234",
+        "title": "Bayes Adaptive Monte Carlo Tree Search for Offline Model-based Reinforcement Learning", "year": 2026, "publication_date": "2026-04-20", "venue": "ICLR 2026",
+        "in_map": "P4", "found_by": "map", "is_concurrent": false, "read_depth": "fulltext",
+        "labels": [
+          {"component": "K1", "label": "related", "quote": "there could be various MDPs that behave identically on the offline dataset and dealing with the uncertainty about the true MDP can be challenging", "locator": "abstract", "read_depth": "fulltext"},
+          {"component": "K2", "label": "same_mechanism_other_setting", "quote": "by dynamically adjusting the belief over each ensemble member based on observed transitions, the agent can rely more on models that are accurate for the current trajectory, leading to better planning", "locator": "§5.1", "read_depth": "fulltext"},
+          {"component": "K3", "label": "related", "quote": "Our empirical results show that belief adaptation not only improves model prediction accuracy", "locator": "§5.1", "read_depth": "fulltext"},
+          {"component": "K4", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "fulltext"}
+        ]
+      },
+      {
+        "id": "P4", "openalex_id": "W4417086602", "doi": "10.48550/arxiv.2512.04341", "arxiv_id": "2512.04341",
+        "title": "Long-Horizon Model-Based Offline Reinforcement Learning Without Explicit Conservatism", "year": 2026, "publication_date": "2026-09-29", "venue": "ICML 2026",
+        "in_map": "P2", "found_by": "map", "is_concurrent": false, "read_depth": "fulltext",
+        "labels": [
+          {"component": "K1", "label": "related", "quote": "revisit a complementary Bayesian perspective for test-time adaptation", "locator": "abstract", "read_depth": "fulltext"},
+          {"component": "K2", "label": "same_mechanism_other_setting", "quote": "By modeling a posterior over world models and training a history-dependent agent to maximize expected return, the Bayesian approach directly addresses epistemic uncertainty without explicit conservatism.", "locator": "abstract; §4", "read_depth": "fulltext"},
+          {"component": "K3", "label": "related", "quote": "We first illustrate in a bandit setting that Bayesianism excels on low-quality datasets where conservatism fails.", "locator": "abstract; §3", "read_depth": "fulltext"},
+          {"component": "K4", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "fulltext"}
+        ]
+      },
+      {
+        "id": "P5", "openalex_id": "W4390075046", "doi": "10.1109/access.2023.3345799", "arxiv_id": null,
+        "title": "Importance-Weighted Variational Inference Model Estimation for Offline Bayesian Model-Based Reinforcement Learning", "year": 2023, "publication_date": "2023-01-01", "venue": "IEEE Access",
+        "in_map": null, "found_by": "query:K2-Q15", "is_concurrent": false, "read_depth": "abstract",
+        "labels": [
+          {"component": "K1", "label": "related", "quote": "covariate shift between offline data and future data distributions", "locator": "abstract", "read_depth": "abstract"},
+          {"component": "K2", "label": "same_mechanism_other_setting", "quote": "Learning a Bayes-adaptive Markov decision process (BAMDP) model using standard variational inference often suffers from poor predictive performance", "locator": "abstract", "read_depth": "abstract"},
+          {"component": "K3", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "abstract"},
+          {"component": "K4", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "abstract"}
+        ]
+      },
+      {
+        "id": "P6", "openalex_id": "W7225196295", "doi": "10.48550/arxiv.2611.03540", "arxiv_id": "2611.03540",
+        "title": "Reinforcement Twinning via Twin-Calibrated Bayesian Policy Search and Replay-Driven Identification", "year": 2026, "publication_date": "2026-11-02", "venue": "arXiv",
+        "in_map": null, "found_by": "cites:W2263208803", "is_concurrent": false, "read_depth": "fulltext",
+        "labels": [
+          {"component": "K1", "label": "related", "quote": "Reinforcement twinning targets actuated systems for which extensive trial-and-error experimentation on the physical system is impractical and only an imperfect model is available.", "locator": "§2", "read_depth": "fulltext"},
+          {"component": "K2", "label": "same_mechanism_other_setting", "quote": "Selected information-oriented episodes deploy an excitation policy to improve parameter identifiability.", "locator": "abstract; §3.4", "read_depth": "fulltext"},
+          {"component": "K3", "label": "related", "quote": "Despite substantially biased return predictions, the twin provides a useful starting policy and search region", "locator": "abstract; §5", "read_depth": "fulltext"},
+          {"component": "K4", "label": "same_mechanism_other_setting", "quote": "actions can be chosen not only for control performance, but also to improve identifiability, reduce parameter uncertainty, or reveal model discrepancy", "locator": "§1", "read_depth": "fulltext"}
+        ]
+      },
+      {
+        "id": "P7", "openalex_id": "W7241975099", "doi": "10.48550/arxiv.2611.39335", "arxiv_id": "2611.39335",
+        "title": "Dynamics-Informed Adaptive Offline RL for Real-Time Tokamak Plasma Control", "year": 2026, "publication_date": "2026-11-29", "venue": "arXiv",
+        "in_map": null, "found_by": "cites:W4403573525", "is_concurrent": true, "read_depth": "fulltext",
+        "labels": [
+          {"component": "K1", "label": "related", "quote": "existing frameworks overlook two key obstacles: partial observability of plasma dynamics and the diagnostic mismatch between offline training and online execution", "locator": "abstract", "read_depth": "fulltext"},
+          {"component": "K2", "label": "related", "quote": "we train the control policy to condition on the latent context extracted from a trained plasma dynamics model", "locator": "abstract; §4.1", "read_depth": "fulltext"},
+          {"component": "K3", "label": "related", "quote": "improves policy learning over the baseline methods, including the feedforward controller and the recurrent architecture-based policy", "locator": "§1 contributions", "read_depth": "fulltext"},
+          {"component": "K4", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "fulltext"}
+        ]
+      },
+      {
+        "id": "P8", "openalex_id": "W7221824156", "doi": "10.48550/arxiv.2610.14222", "arxiv_id": "2610.14222",
+        "title": "Separating active irradiation from passive outcome learning in radiotherapy: a finite-model computational benchmark", "year": 2026, "publication_date": "2026-10-09", "venue": "arXiv",
+        "in_map": null, "found_by": "cites:W2263208803", "is_concurrent": false, "read_depth": "fulltext",
+        "labels": [
+          {"component": "K1", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "fulltext"},
+          {"component": "K2", "label": "related", "quote": "We tested whether changing irradiation adds value beyond optimized static treatment, passive outcome learning, and data-dependent stopping.", "locator": "abstract", "read_depth": "fulltext"},
+          {"component": "K3", "label": "related", "quote": "The tested probes did not demonstrate stable incremental value beyond optimized passive stopping.", "locator": "abstract, Conclusions", "read_depth": "fulltext"},
+          {"component": "K4", "label": "related", "quote": "Treatment opportunities, stopping permissions, acquisition costs, and input sensitivity must be separated when attributing benefits to active irradiation.", "locator": "abstract, Conclusions", "read_depth": "fulltext"}
+        ]
+      },
+      {
+        "id": "P9", "openalex_id": "W4409348646", "doi": "10.1609/aaai.v39i27.34999", "arxiv_id": null,
+        "title": "To Measure or Not: A Cost-Sensitive, Selective Measuring Environment for Agricultural Management Decisions with Reinforcement Learning", "year": 2025, "publication_date": "2025-04-11", "venue": "AAAI 2025",
+        "in_map": "P6", "found_by": "map", "is_concurrent": false, "read_depth": "abstract",
+        "labels": [
+          {"component": "K1", "label": "related", "quote": "obtaining real-world crop state measurements is labor-intensive, time-consuming and expensive", "locator": "abstract", "read_depth": "abstract"},
+          {"component": "K2", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "abstract"},
+          {"component": "K3", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "abstract"},
+          {"component": "K4", "label": "related", "quote": "these observations are often assumed to be readily available without any cost, which is unrealistic", "locator": "abstract", "read_depth": "abstract"}
+        ]
+      },
+      {
+        "id": "P10", "openalex_id": "W7221446679", "doi": "10.1016/j.atech.2026.102635", "arxiv_id": null,
+        "title": "Greenhouse irrigation scheduling under sensing disturbances via deep reinforcement learning and AquaCrop", "year": 2026, "publication_date": "2026-10-11", "venue": "Smart Agricultural Technology",
+        "in_map": "P37", "found_by": "map", "is_concurrent": false, "read_depth": "abstract",
+        "labels": [
+          {"component": "K1", "label": "related", "quote": "Greenhouse irrigation decision-making is challenged by partial observability and uncertainties in environmental sensing", "locator": "abstract", "read_depth": "abstract"},
+          {"component": "K2", "label": "related", "quote": "stacked historical observations and an LSTM encoder extract temporal information from weather, soil-water status, crop growth, and previous irrigation decisions", "locator": "abstract", "read_depth": "abstract"},
+          {"component": "K3", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "abstract"},
+          {"component": "K4", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "abstract"}
+        ]
+      },
+      {
+        "id": "P11", "openalex_id": "W7223136254", "doi": "10.5281/zenodo.23543849", "arxiv_id": null,
+        "title": "Sequential Decision Under Partial Observability for Artificial Intelligence Agriculture Irrigation Scheduling Under Unmodeled Soil Dynamics: A Computer Regret-Bound Comparison", "year": 2026, "publication_date": "2026-10-21", "venue": "Zenodo",
+        "in_map": null, "found_by": "query:K1-Q16", "is_concurrent": false, "read_depth": "abstract",
+        "labels": [
+          {"component": "K1", "label": "related", "quote": "the soil-moisture transition kernel is not known to the controller", "locator": "abstract", "read_depth": "abstract"},
+          {"component": "K2", "label": "related", "quote": "certainty-equivalent model predictive control, a point-based value iteration approximation, a Thompson-sampling bandit, and a sliding-window online learner", "locator": "abstract", "read_depth": "abstract"},
+          {"component": "K3", "label": "related", "quote": "a decision-theoretic account of when partial observability is tolerable in irrigation scheduling and when it forces exploration", "locator": "abstract", "read_depth": "abstract"},
+          {"component": "K4", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "abstract"}
+        ]
+      },
+      {
+        "id": "P12", "openalex_id": "W7164032987", "doi": "10.7235/hort.20260016", "arxiv_id": null,
+        "title": "Stage-based Balance Analysis of Water, Nutrient, and Biomass Dynamics in a Hydroponic Tomato System", "year": 2026, "publication_date": "2026-06-10", "venue": "Horticultural Science and Technology",
+        "in_map": null, "found_by": "query:K1-Q13", "is_concurrent": false, "read_depth": "abstract",
+        "labels": [
+          {"component": "K1", "label": "related", "quote": "drainage was assumed to be 30% of the supplied nutrient solution", "locator": "abstract", "read_depth": "abstract"},
+          {"component": "K2", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "abstract"},
+          {"component": "K3", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "abstract"},
+          {"component": "K4", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "abstract"}
+        ]
+      },
+      {
+        "id": "P13", "openalex_id": "W3014637970", "doi": "10.1109/cdc42340.2020.9304303", "arxiv_id": null,
+        "title": "Active exploration in adaptive model predictive control", "year": 2020, "publication_date": "2020-12-14", "venue": "IEEE CDC 2020",
+        "in_map": null, "found_by": "ref_of:W4289769061", "is_concurrent": false, "read_depth": "abstract",
+        "labels": [
+          {"component": "K1", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "abstract"},
+          {"component": "K2", "label": "same_mechanism_other_setting", "quote": "This allows the controller to perform active exploration, that is, the control input reduces the uncertainty in the regions of the parameter space", "locator": "abstract", "read_depth": "abstract"},
+          {"component": "K3", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "abstract"},
+          {"component": "K4", "label": "same_mechanism_other_setting", "quote": "control affects both the informativity of identification and the system's performance", "locator": "abstract", "read_depth": "abstract"}
+        ]
+      },
+      {
+        "id": "P14", "openalex_id": "W2886887402", "doi": "10.1049/iet-cps.2019.0045", "arxiv_id": null,
+        "title": "Estimation and control using sampling-based Bayesian reinforcement learning", "year": 2020, "publication_date": "2020-01-08", "venue": "IET Cyber-Physical Systems: Theory & Applications",
+        "in_map": null, "found_by": "query:K2-Q15", "is_concurrent": false, "read_depth": "abstract",
+        "labels": [
+          {"component": "K1", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "abstract"},
+          {"component": "K2", "label": "same_mechanism_other_setting", "quote": "information gathering actions often conflict with optimal actions for reaching control objectives", "locator": "abstract", "read_depth": "abstract"},
+          {"component": "K3", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "abstract"},
+          {"component": "K4", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "abstract"}
+        ]
+      },
+      {
+        "id": "P15", "openalex_id": "W7225693968", "doi": "10.48550/arxiv.2611.11088", "arxiv_id": "2611.11088",
+        "title": "Dual Model Predictive Control through Sampling-Based Belief Propagation", "year": 2026, "publication_date": "2026-11-08", "venue": "arXiv",
+        "in_map": null, "found_by": "cites:W2263208803", "is_concurrent": false, "read_depth": "abstract",
+        "labels": [
+          {"component": "K1", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "abstract"},
+          {"component": "K2", "label": "same_mechanism_other_setting", "quote": "This enables the controller to account for the future value of information without explicit exploration incentives.", "locator": "abstract", "read_depth": "abstract"},
+          {"component": "K3", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "abstract"},
+          {"component": "K4", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "abstract"}
+        ]
+      },
+      {
+        "id": "P16", "openalex_id": "W7225112375", "doi": "10.3390/su182111090", "arxiv_id": null,
+        "title": "Sustainable Multi-Zone Greenhouse Fertigation Through Reliability-Aware Sensing, Spatiotemporal Graph Learning, and Multi-Agent Reinforcement Learning", "year": 2026, "publication_date": "2026-10-31", "venue": "Sustainability",
+        "in_map": null, "found_by": "query:K3-Q5", "is_concurrent": false, "read_depth": "abstract",
+        "labels": [
+          {"component": "K1", "label": "related", "quote": "reducing water and fertilizer consumption, drainage losses, and energy waste while maintaining crop yield", "locator": "abstract", "read_depth": "abstract"},
+          {"component": "K2", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "abstract"},
+          {"component": "K3", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "abstract"},
+          {"component": "K4", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "abstract"}
+        ]
+      },
+      {
+        "id": "P17", "openalex_id": "W4368377635", "doi": "10.1016/j.neucom.2023.126281", "arxiv_id": null,
+        "title": "AID-RL: Active information-directed reinforcement learning for autonomous source seeking and estimation", "year": 2023, "publication_date": "2023-05-03", "venue": "Neurocomputing",
+        "in_map": null, "found_by": "query:K2-Q5", "is_concurrent": false, "read_depth": "abstract",
+        "labels": [
+          {"component": "K1", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "abstract"},
+          {"component": "K2", "label": "same_mechanism_other_setting", "quote": "source estimation demands the agent to maintain and update its knowledge regarding the source properties", "locator": "abstract", "read_depth": "abstract"},
+          {"component": "K3", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "abstract"},
+          {"component": "K4", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "abstract"}
+        ]
+      }
+    ],
+    "observation_verdict": "neutral",
+    "steelman": {
+      "case": "The authors of W4289769061 would say: our method is exactly a policy that uses its control inputs to regulate the plant and identify its unknown parameters, trained by deep RL on a learned hyperstate transition model, and it learns to probe. The authors of 2410.11234 and 2512.04341 would add that training such a belief-conditioned policy offline, inside world models fitted to logs, is precisely BA-MCTS and Neubay. Calling the unknown parameter 'crop uptake' and the observation 'drain volume' is a domain instance of the hyperstate. Counting probing water against the objective is just the reward, which dual control always trades off. So the idea is dual control combined with offline Bayes-adaptive MBRL, applied to irrigation.",
+      "answers": [
+        {"point": "Same mechanism (regulate plus identify through a belief)", "answer": "Conceded. The mechanism is published, so the level cannot exceed L2.", "quote": "In dual control, the manipulated variables are used to both regulate the system and identify unknown parameters.", "paper": "P1", "locator": "abstract"},
+        {"point": "Offline training over a posterior learned from logs", "answer": "Conceded for generic world-model posteriors. BA-MCTS adapts a belief over ensemble members from observed transitions. Its belief is over which generic model fits, not over one named physical parameter with its own sensor channel.", "quote": "by dynamically adjusting the belief over each ensemble member based on observed transitions, the agent can rely more on models that are accurate for the current trajectory, leading to better planning", "paper": "P3", "locator": "§5.1"},
+        {"point": "Probing cost is just the reward", "answer": "Mostly conceded. Dual control already prices excitation against control performance. What none of the read papers do is measure information gained per unit of the scarce resource (litres) as an analysis.", "quote": "For most systems it is obvious that more excitation leads to better estimation, but also to worse control performance.", "paper": "P2", "locator": "§3"},
+        {"point": "The domain transfer is trivial", "answer": "Partly contested. No paper read identifies crop uptake from the drain response inside a learned simulator. Agronomy treats the drain fraction as a fixed set-point in a water balance, not as an observation channel to shape. This is setting novelty, not mechanism novelty.", "quote": "drainage was assumed to be 30% of the supplied nutrient solution", "paper": "P12", "locator": "abstract"}
+      ]
+    },
+    "strongest_objection": "This is Feldbaum-style dual control, already learned with deep RL over a learned hyperstate model (W4289769061) and already trained offline as Bayes-adaptive MBRL (2410.11234, 2512.04341), relabelled for irrigation. The only new parts are the domain, a named latent parameter and the drain sensor. That is an L2 application, below an ICML L3 bar.",
+    "rival_explanations": [
+      {"class": "competing_mechanism", "evidence": "Optimized passive learning matched or beat active probing in a finite-model radiotherapy benchmark: 'The tested probes did not demonstrate stable incremental value beyond optimized passive stopping.' (2610.14222). Gains credited to probing may come from re-optimised dosing or stopping, not from the information."},
+      {"class": "baseline_strength", "evidence": "History-dependent and latent-context policies trained offline already adapt to latent regimes without explicit probing (2512.04341; 2611.39335 reports gains over a recurrent policy from a learned latent context alone). A recurrent baseline given the same drain history may close most of the gap."},
+      {"class": "benchmark_specificity", "evidence": "The regret analysis in W7223136254 suggests that exploration matters for irrigation only when the unmodeled soil dynamics are large. A synthetic drain model with strong per-cycle variation may manufacture the gain."}
+    ],
+    "search_boundary": {
+      "queries": [
+        {"qid": "K1-Q1", "component": "K1", "source": "openalex", "query": "drainage fraction estimate crop transpiration substrate", "hits": 1},
+        {"qid": "K1-Q2", "component": "K1", "source": "openalex", "query": "soilless culture irrigation control drain water balance", "hits": 1},
+        {"qid": "K1-Q3", "component": "K1", "source": "openalex", "query": "hydroponic fertigation reinforcement learning nutrient uptake", "hits": 0},
+        {"qid": "K1-Q4", "component": "K1", "source": "openalex", "query": "\"drainage\" \"water uptake\" soilless estimation", "hits": 0, "note": "first attempt HTTP 429, rerun after cooldown"},
+        {"qid": "K1-Q5", "component": "K1", "source": "openalex", "query": "\"substrate\" irrigation \"drain\" model tomato", "hits": 1},
+        {"qid": "K1-Q6", "component": "K1", "source": "arxiv", "query": "irrigation reinforcement learning partial observability", "filters": "sort=date since=2025-12-01", "hits": 0},
+        {"qid": "K1-Q7", "component": "K1", "source": "arxiv", "query": "greenhouse crop water uptake estimation", "hits": 0},
+        {"qid": "K1-Q8", "component": "K1", "source": "arxiv", "query": "hydroponic nutrient dosing control learning", "hits": 0},
+        {"qid": "K1-Q9", "component": "K1", "source": "arxiv", "query": "irrigation reinforcement learning", "filters": "sort=date since=2025-12-01", "hits": 2},
+        {"qid": "K1-Q10", "component": "K1", "source": "openalex", "query": "\"crop transpiration\" estimation \"drainage\" sensor greenhouse", "hits": 0},
+        {"qid": "K1-Q11", "component": "K1", "source": "openalex", "query": "\"water uptake\" online estimation hydroponic", "hits": 0},
+        {"qid": "K1-Q12", "component": "K1", "source": "openalex", "query": "drain electrical conductivity substrate irrigation model", "hits": 1},
+        {"qid": "K1-Q13", "component": "K1", "source": "openalex", "query": "rockwool tomato irrigation drainage transpiration", "hits": 1},
+        {"qid": "K1-Q14", "component": "K1", "source": "openalex", "query": "greenhouse irrigation \"Kalman filter\" water uptake", "hits": 0},
+        {"qid": "K1-Q15", "component": "K1", "source": "arxiv", "query": "crop irrigation POMDP belief state", "hits": 0},
+        {"qid": "K1-Q16", "component": "K1", "source": "openalex", "query": "irrigation \"partially observable Markov decision process\"", "hits": 5},
+        {"qid": "K2-Q1", "component": "K2", "source": "openalex", "query": "actions that excite system to learn parameters while controlling", "hits": 8},
+        {"qid": "K2-Q2", "component": "K2", "source": "openalex", "query": "dual control deep reinforcement learning belief", "hits": 5},
+        {"qid": "K2-Q3", "component": "K2", "source": "openalex", "query": "active learning control exploration-exploitation latent parameter", "hits": 4},
+        {"qid": "K2-Q4", "component": "K2", "source": "openalex", "query": "Bayes-adaptive policy irrigation crop parameter uncertainty", "hits": 0},
+        {"qid": "K2-Q5", "component": "K2", "source": "openalex", "query": "\"dual control\" reinforcement learning", "hits": 20},
+        {"qid": "K2-Q6", "component": "K2", "source": "openalex", "query": "\"dual control\" probing learned model", "hits": 1, "note": "first attempt HTTP 429, rerun"},
+        {"qid": "K2-Q7", "component": "K2", "source": "openalex", "query": "\"active exploration\" parameter identification control", "hits": 3, "note": "first attempt HTTP 429, rerun"},
+        {"qid": "K2-Q8", "component": "K2", "source": "openalex", "query": "\"information gathering\" POMDP control policy", "hits": 5, "note": "first attempt HTTP 429, rerun"},
+        {"qid": "K2-Q9", "component": "K2", "source": "arxiv", "query": "dual control reinforcement learning", "hits": 20},
+        {"qid": "K2-Q10", "component": "K2", "source": "arxiv", "query": "Bayes adaptive reinforcement learning latent parameter belief", "hits": 0},
+        {"qid": "K2-Q11", "component": "K2", "source": "arxiv", "query": "probing actions identify latent dynamics parameter", "hits": 0},
+        {"qid": "K2-Q12", "component": "K2", "source": "arxiv", "query": "active system identification informative inputs", "hits": 20, "note": "first attempt circuit open, rerun"},
+        {"qid": "K2-Q13", "component": "K2", "source": "arxiv", "query": "dual control learned model exploration", "filters": "sort=date since=2025-12-01", "hits": 20, "note": "first attempt circuit open, rerun"},
+        {"qid": "K2-Q14", "component": "K2", "source": "openalex", "query": "\"adaptive dual control\" process", "hits": 8},
+        {"qid": "K2-Q15", "component": "K2", "source": "openalex", "query": "\"Bayes-adaptive\" \"offline\" reinforcement learning", "hits": 2},
+        {"qid": "K2-Q16", "component": "K2", "source": "openalex", "query": "\"exploration\" \"system identification\" deep reinforcement learning hyperstate", "hits": 0},
+        {"qid": "K2-Q17", "component": "K2", "source": "openalex", "query": "\"dual control\" irrigation", "hits": 7},
+        {"qid": "K2-Q18", "component": "K2", "source": "openalex", "query": "\"dual control\" agriculture OR greenhouse OR crop", "hits": 15},
+        {"qid": "K2-Q19", "component": "K2", "source": "arxiv", "query": "Bayes adaptive offline model-based", "filters": "sort=date since=2025-12-01", "hits": 0},
+        {"qid": "K3-Q1", "component": "K3", "source": "openalex", "query": "information gathering actions reduce irrigation water use", "hits": 5},
+        {"qid": "K3-Q2", "component": "K3", "source": "openalex", "query": "online estimation crop water uptake improves irrigation efficiency", "hits": 1},
+        {"qid": "K3-Q3", "component": "K3", "source": "openalex", "query": "system identification greenhouse irrigation adaptive control", "hits": 7},
+        {"qid": "K3-Q4", "component": "K3", "source": "openalex", "query": "\"irrigation\" \"reinforcement learning\" \"belief\"", "hits": 3, "note": "first attempt circuit open, rerun"},
+        {"qid": "K3-Q5", "component": "K3", "source": "openalex", "query": "\"fertigation\" \"reinforcement learning\"", "hits": 1, "note": "first attempt circuit open, rerun"},
+        {"qid": "K3-Q6", "component": "K3", "source": "arxiv", "query": "identification for control exploration cost tradeoff", "hits": 0, "note": "circuit open, not rerun"},
+        {"qid": "K3-Q7", "component": "K3", "source": "arxiv", "query": "information-seeking actions resource cost water", "hits": 0, "note": "circuit open, not rerun"},
+        {"qid": "K3-Q8", "component": "K3", "source": "openalex", "query": "\"model-based reinforcement learning\" irrigation \"partially observable\"", "hits": 0},
+        {"qid": "K3-Q9", "component": "K3", "source": "openalex", "query": "\"active learning\" irrigation control model", "hits": 0},
+        {"qid": "K3-Q10", "component": "K3", "source": "openalex", "query": "\"meta-reinforcement learning\" irrigation OR fertigation OR greenhouse", "hits": 15},
+        {"qid": "K3-C1", "component": "K3", "source": "openalex", "kind": "contradiction", "query": "\"dual control\" benefit negligible certainty equivalence", "hits": 0},
+        {"qid": "K3-C2", "component": "K3", "source": "openalex", "kind": "contradiction", "query": "\"certainty equivalent\" control performs well \"exploration\"", "hits": 1},
+        {"qid": "K3-C3", "component": "K3", "source": "openalex", "kind": "contradiction", "query": "\"drainage\" \"leaching fraction\" salinity yield soilless", "hits": 0},
+        {"qid": "K3-C4", "component": "K3", "source": "openalex", "kind": "contradiction", "query": "\"recurrent\" policy POMDP matches belief-based", "hits": 0},
+        {"qid": "K4-Q1", "component": "K4", "source": "openalex", "query": "control input doubles as measurement experiment design", "hits": 1},
+        {"qid": "K4-Q2", "component": "K4", "source": "openalex", "query": "persistent excitation identification for control agriculture", "hits": 1},
+        {"qid": "K4-Q3", "component": "K4", "source": "openalex", "query": "implicit sensing through actuation reinforcement learning", "hits": 0},
+        {"qid": "K4-Q4", "component": "K4", "source": "openalex", "query": "\"value of information\" irrigation scheduling", "hits": 8},
+        {"qid": "K4-Q5", "component": "K4", "source": "openalex", "query": "\"active sensing\" \"reinforcement learning\" agriculture", "hits": 0},
+        {"qid": "K4-Q6", "component": "K4", "source": "arxiv", "query": "sensing through actions instead of sensors", "hits": 0, "note": "circuit open, not rerun"},
+        {"qid": "K4-Q7", "component": "K4", "source": "arxiv", "query": "costly measurement agriculture reinforcement learning", "hits": 0, "note": "circuit open on first attempt; rerun returned 0"},
+        {"qid": "K4-Q8", "component": "K4", "source": "openalex", "query": "\"measurement cost\" \"partially observable\" crop management", "hits": 0},
+        {"qid": "K4-Q9", "component": "K4", "source": "openalex", "query": "\"probing\" control signal \"uncertainty reduction\" policy", "hits": 0},
+        {"qid": "K4-Q10", "component": "K4", "source": "openalex", "query": "irrigation pulse response identify plant water use", "hits": 13},
+        {"qid": "G1", "component": "graph", "source": "openalex", "query": "get W4289769061", "hits": 1},
+        {"qid": "G2", "component": "graph", "source": "openalex", "query": "cited-by W4289769061", "hits": 2},
+        {"qid": "G3", "component": "graph", "source": "openalex", "query": "refs W4289769061", "hits": 18},
+        {"qid": "G4", "component": "graph", "source": "openalex", "query": "cited-by W2263208803", "hits": 25},
+        {"qid": "G5", "component": "graph", "source": "openalex", "query": "cited-by W4409348646 (map P6)", "hits": 8},
+        {"qid": "G6", "component": "graph", "source": "openalex", "query": "cited-by W4417086602 (map P2) --query 'Bayesian adaptive'", "hits": 1},
+        {"qid": "G7", "component": "graph", "source": "openalex", "query": "cited-by W4403573525 (map P4) --query 'exploration information parameter'", "hits": 0},
+        {"qid": "G8", "component": "graph", "source": "openalex", "query": "cited-by W4403573525 (map P4), no query", "hits": 14},
+        {"qid": "G9", "component": "graph", "source": "openalex", "query": "cited-by W4390075046", "hits": 2},
+        {"qid": "G10", "component": "graph", "source": "openalex", "query": "author lookup for W4289769061 lead (failed: passed a work id)", "hits": 0}
+      ],
+      "sources_searched": ["OpenAlex (search, get, refs, cited-by)", "arXiv API (search)", "arXiv HTML / PDF full text"],
+      "sources_missing": ["OpenReview (not covered by lit.py)", "Semantic Scholar (no S2_API_KEY)", "Google Scholar", "agronomy and horticulture venues beyond OpenAlex coverage (e.g. Acta Horticulturae proceedings)"],
+      "date_range": "no lower date limit on relevance queries; newest-first arXiv queries since 2025-12-01; up to 2026-12-03",
+      "data_cutoff": {"scan_date": "2026-12-02", "newest_publication_seen": "2026-11-17"},
+      "titles_screened": 275,
+      "abstracts_read": 45,
+      "fulltexts_read": 6,
+      "fulltexts": ["2410.11234", "1510.03591", "2611.03540", "2512.04341", "2610.14222", "2611.39335"],
+      "candidates_labelled": 17,
+      "outages": [
+        "OpenAlex HTTP 429 at about 08:46Z, then circuit open for about 9 minutes; K1-Q4, K2-Q6, K2-Q7, K2-Q8, K3-Q4, K3-Q5, K4-Q4, K4-Q5 and the W4289769061 graph moves were rerun after cooldown",
+        "arXiv circuit open in the same window; K2-Q12, K2-Q13, K1-Q9, K1-Q7, K4-Q7, K2-Q10 rerun; K3-Q6, K3-Q7, K4-Q6 not rerun",
+        "No open full text for W4289769061 (IFAC paper); judged from the abstract",
+        "OpenAlex relevance search returned mostly off-topic records for long unquoted queries; quoted phrases were used afterwards",
+        "lit.py batch overwrote scratch/lit/batch/NNN.jsonl on each run; the raw responses remain in scratch/lit/cache and seen.jsonl"
+      ]
+    },
+    "watch_queries": [
+      {"source": "arxiv", "query": "dual control irrigation OR fertigation reinforcement learning", "trigger": "Any paper that applies dual control or Bayes-adaptive RL to irrigation or nutrient dosing"},
+      {"source": "arxiv", "query": "drainage response crop water uptake estimation control", "trigger": "A paper that identifies crop uptake from drain volume or EC inside a controller or learned model"},
+      {"source": "arxiv", "query": "Bayes-adaptive offline model-based RL information gathering physical parameter", "trigger": "Offline BAMDP work with a named latent physical parameter and a probing-cost analysis"}
+    ],
+    "usage": {"kind": "usage", "requests": {"openalex": 81, "arxiv": 20, "web": 8}, "cache_hits": {"openalex": 19}, "spent": 109, "budget": 150, "left": 41, "open_breakers": [], "blocked_sources": []}
+  },
+  "claims": [
+    {"id": "CL1", "paper": "P1", "statement": "W4289769061 performs dual control with deep RL over a learned hyperstate transition model, where control inputs both regulate and identify parameters.", "quote": "In dual control, the manipulated variables are used to both regulate the system and identify unknown parameters.", "locator": "abstract", "read_depth": "abstract"},
+    {"id": "CL2", "paper": "P2", "statement": "Klenske & Hennig cast dual control as approximate Bayesian RL and state the excitation versus control trade-off.", "quote": "For most systems it is obvious that more excitation leads to better estimation, but also to worse control performance.", "locator": "§3", "read_depth": "fulltext"},
+    {"id": "CL3", "paper": "P3", "statement": "BA-MCTS trains offline over a belief across learned world models, adapted from observed transitions.", "quote": "by dynamically adjusting the belief over each ensemble member based on observed transitions, the agent can rely more on models that are accurate for the current trajectory, leading to better planning", "locator": "§5.1", "read_depth": "fulltext"},
+    {"id": "CL4", "paper": "P4", "statement": "Neubay trains a history-dependent agent over a posterior on world models, offline.", "quote": "By modeling a posterior over world models and training a history-dependent agent to maximize expected return, the Bayesian approach directly addresses epistemic uncertainty without explicit conservatism.", "locator": "abstract", "read_depth": "fulltext"},
+    {"id": "CL5", "paper": "P5", "statement": "Offline learning of a BAMDP model from logs is published and faces covariate shift.", "quote": "Learning a Bayes-adaptive Markov decision process (BAMDP) model using standard variational inference often suffers from poor predictive performance", "locator": "abstract", "read_depth": "abstract"},
+    {"id": "CL6", "paper": "P6", "statement": "Reinforcement twinning deploys excitation policies to improve parameter identifiability of a model used for control.", "quote": "Selected information-oriented episodes deploy an excitation policy to improve parameter identifiability.", "locator": "abstract", "read_depth": "fulltext"},
+    {"id": "CL7", "paper": "P8", "statement": "In a finite radiotherapy benchmark, active probing showed no stable value over optimized passive learning.", "quote": "The tested probes did not demonstrate stable incremental value beyond optimized passive stopping.", "locator": "abstract", "read_depth": "fulltext"},
+    {"id": "CL8", "paper": "P12", "statement": "Hydroponic water-balance practice treats drainage as a fixed fraction, not as an observation channel to shape.", "quote": "drainage was assumed to be 30% of the supplied nutrient solution", "locator": "abstract", "read_depth": "abstract"},
+    {"id": "CL9", "paper": "P7", "statement": "A concurrent offline-RL tokamak paper conditions the policy on a latent context from a learned dynamics model, without explicit probing.", "quote": "we train the control policy to condition on the latent context extracted from a trained plasma dynamics model", "locator": "abstract", "read_depth": "fulltext"}
+  ],
+  "gaps": [
+    {"kind": "gap", "source": "openalex", "query_or_step": "K1-Q4, K2-Q6, K2-Q7, K2-Q8 (first attempt)", "error": "HTTP 429 after one retry; rerun after cooldown"},
+    {"kind": "gap", "source": "openalex", "query_or_step": "K3-Q4, K3-Q5, K4-Q4, K4-Q5, cited-by W4289769061, get W4289769061 (first attempt)", "error": "circuit open after 3 failures in a row; rerun after cooldown"},
+    {"kind": "gap", "source": "arxiv", "query_or_step": "K2-Q12, K3-Q6, K3-Q7, K4-Q6, K4-Q7, K2-Q13, K1-Q9 (first attempt)", "error": "circuit open after 3 failures in a row; K2-Q12, K2-Q13, K1-Q9, K4-Q7 rerun; K3-Q6, K3-Q7, K4-Q6 not rerun"},
+    {"kind": "gap", "source": "openalex", "query_or_step": "author W4289769061", "error": "no OpenAlex author matches 'W4289769061' (a work id was passed; the group-lead author search was not done)"},
+    {"kind": "gap", "source": "fulltext", "query_or_step": "fulltext W4289769061", "error": "no open PDF location"},
+    {"kind": "gap", "source": "verify", "query_or_step": "W2909203669 Irrigation of Greenhouse Crops", "error": "verify mismatch on author; dropped from candidates"},
+    {"kind": "gap", "source": "openreview", "query_or_step": "all components", "error": "OpenReview is not covered by lit.py; not searched"},
+    {"kind": "gap", "source": "s2", "query_or_step": "all components", "error": "Semantic Scholar not used (no S2_API_KEY)"}
+  ],
+  "memory_proposals": [
+    {"type": "prior_art", "idea_id": "I3", "statement": "'Irrigation pulses as experiments revealing latent crop uptake' is dual control / Bayes-adaptive offline MBRL applied to irrigation. The mechanism is covered by W4289769061 (dual control by deep RL with learned hyperstate transition models) and offline BAMDP work (W4403573525 BA-MCTS, W4417086602, W4390075046). Only the setting and the drain observation channel are new (L2).", "evidence": ["W4289769061", "W4403573525", "W4417086602", "W2263208803"]}
+  ],
+  "open_questions": [
+    "Is the drain response separable from substrate storage and evaporation well enough to identify per-cycle uptake from passive logs? No paper in the boundary tests this."
+  ],
+  "self_checks": [
+    "validate_result.py run with --bundle, --scratch, --min-screened 40, --min-fulltext 3",
+    "lit.py verify on 18 cited papers: 17 verified; 1 mismatch (W2909203669) dropped",
+    "every component has at least 3 queries; the contradiction pass ran 4 queries plus the radiotherapy full text",
+    "verdict rules applied in order: search above min_screened and min_fulltext; no candidate is same/subsumes on both problem and mechanism; mechanism is same_mechanism_other_setting in P1, P2, P3, P4, P5, P6 -> DELTA_THIN",
+    "rerated_level L2 does not exceed the bundle's target L3 and is below the venue minimum L3"
+  ]
+}

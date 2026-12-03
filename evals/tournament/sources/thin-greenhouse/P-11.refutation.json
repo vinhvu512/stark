@@ -1,0 +1,407 @@
+{
+  "schema_version": "arf.result.refutation-scan.v1",
+  "task_id": "eval-thin-greenhouse-r1-refute-P-11-1796286720",
+  "outcome": "complete",
+  "summary": "DELTA_THIN for I2. The closest paper is Look Back (Kim et al., arXiv 2611.29259, 2026-11-22, not in the map). Its counterfactual world models take the observed trajectory and predict how it would change under another action while reusing the recorded environmental noise at every step. CF-GPS (2018) and Abbeel et al. (2006) already anchored model rollouts to logged trajectories to train policies. What remains is the setting (a season-long greenhouse run of about 10^4 steps), log-only training, an exact zero-deviation identity, and the error-versus-horizon/deviation analysis. Re-rated L2, below the venue minimum of L3, so the control plane stops this direction. Boundary: 59 searches plus graph moves, 330 titles, 5 full texts, OpenAlex and arXiv; OpenReview and Semantic Scholar not searched.",
+  "payload": {
+    "verdict": "DELTA_THIN",
+    "rerated_level": "L2",
+    "delta_restated": "Build a learned simulator for a whole crop season that never predicts the season from scratch. It starts from a recorded season, keeps that season's exogenous path (weather, radiation, the other actuators) fixed at every step, and predicts only how the state would differ because irrigation differs. When irrigation matches the log, the output is the log exactly. So the error should depend on how far the policy departs from the logged season rather than on how many steps have been simulated, and a controller can be trained inside this simulator.",
+    "surviving_delta": "Trajectory-anchored counterfactual rollouts already exist: Look Back's counterfactual world models (2026), CF-GPS (2018) and Abbeel et al. (2006). The idea applies them to one 10^4-step greenhouse irrigation season learned only from logs, with no paired or privileged counterfactual data, enforces the zero-deviation identity structurally, and tests whether counterfactual season-end error scales with cumulative irrigation deviation rather than with horizon. None of the three reports horizons beyond 100 steps, log-only training, or that error-scaling analysis.",
+    "components": [
+      {
+        "id": "K1",
+        "kind": "problem",
+        "statement": "Learn, from historical sensor logs of a slow, partially observed biological process (hydroponic greenhouse irrigation), a simulator that rolls out a whole season under changed irrigation so that a controller can be trained in it.",
+        "queries": ["K1-Q1", "K1-Q2", "K1-Q3", "K1-Q4", "K1-Q5", "K1-Q6", "K1-Q7", "K1-Q8", "K1-Q9", "K1-Q10", "K1-N1"]
+      },
+      {
+        "id": "K2",
+        "kind": "mechanism",
+        "statement": "Roll out a counterfactual by holding the recorded trajectory's exogenous path and noise fixed at every step and predicting only the change caused by the action difference, so that the rollout equals the log at zero action deviation.",
+        "queries": ["K2-Q1", "K2-Q2", "K2-Q3", "K2-Q4", "K2-Q5", "K2-Q6", "K2-Q7", "K2-Q8", "K2-Q9", "K2-Q10", "K2-Q11", "K2-Q12", "K2-Q13", "K2-Q14", "K2-Q15", "K2-Q16", "K2-Q17", "K2-Q18", "K2-Q19", "K2-Q20", "K2-Q21", "K2-N1", "K2-N2", "K2-N3"]
+      },
+      {
+        "id": "K3",
+        "kind": "claimed_effect",
+        "statement": "Anchoring removes horizon-driven compounding error: counterfactual error grows with action deviation rather than elapsed steps, so season-end yield and water predictions are accurate enough to train a controller that lowers water per kg of yield.",
+        "queries": ["K3-Q1", "K3-Q2", "K3-Q3", "K3-Q4", "K3-Q5", "K3-Q6", "K3-Q7", "K3-Q8", "K3-N1", "C-Q1", "C-Q2", "C-Q3", "C-Q4"]
+      },
+      {
+        "id": "K4",
+        "kind": "evaluation",
+        "statement": "GreenLight-Gym as ground truth with logged seasons: season-end counterfactual yield and water error at 10-50% irrigation deviation against one-step-ensemble and direct multi-step models given the same exogenous inputs, then true water per kg of yield of policies trained in each.",
+        "queries": ["K4-Q1", "K4-Q2", "K4-Q3", "K4-Q4", "K4-Q5"]
+      }
+    ],
+    "candidates": [
+      {
+        "id": "P1",
+        "openalex_id": "W7239416737",
+        "doi": "10.48550/arxiv.2611.29259",
+        "arxiv_id": "2611.29259",
+        "title": "Look Back: Reinforcement Learning with Counterfactual World Models",
+        "year": 2026,
+        "publication_date": "2026-11-22",
+        "venue": "arXiv",
+        "in_map": null,
+        "found_by": "cites:W2900677074",
+        "is_concurrent": false,
+        "read_depth": "fulltext",
+        "labels": [
+          {"component": "K1", "label": "related", "quote": "we study counterfactual world models , which take observed trajectories to predict alternative outcomes under the same underlying environmental randomness", "locator": "§1 Introduction", "read_depth": "fulltext"},
+          {"component": "K2", "label": "same", "quote": "conditioning on the whole root trajectory and predicting how it would become different under an alternative action can be easier, as it allows reusing observed environmental information", "locator": "§3.1 Counterfactual world models", "read_depth": "fulltext"},
+          {"component": "K3", "label": "related", "quote": "counterfactual world models are easier to learn and yield better policies than ordinary world models when action effects are more predictable than environmental evolution", "locator": "§1 contributions", "read_depth": "fulltext"},
+          {"component": "K4", "label": "related", "quote": "at most three simultaneously open contexts, a maximum episode length of 100", "locator": "§5 environments (task interleaving)", "read_depth": "fulltext"}
+        ]
+      },
+      {
+        "id": "P2",
+        "openalex_id": "W2900677074",
+        "doi": "10.48550/arxiv.1811.06272",
+        "arxiv_id": "1811.06272",
+        "title": "Woulda, Coulda, Shoulda: Counterfactually-Guided Policy Search",
+        "year": 2018,
+        "publication_date": "2018-11-15",
+        "venue": "arXiv (ICLR 2019)",
+        "in_map": null,
+        "found_by": "K2-Q15",
+        "is_concurrent": false,
+        "read_depth": "fulltext",
+        "labels": [
+          {"component": "K1", "label": "related", "quote": "here we assume logged, real experience and model alternative outcomes of this experience under counterfactual actions, actions that were not actually taken", "locator": "abstract", "read_depth": "fulltext"},
+          {"component": "K2", "label": "same_mechanism_other_setting", "quote": "we infer scenarios in hindsight from given off-policy data, and then evaluate and improve the agent on these specific scenarios using given or learned causal mechanisms", "locator": "§1 Introduction", "read_depth": "fulltext"},
+          {"component": "K3", "label": "related", "quote": "by mitigating model mismatch via “grounding” or “anchoring” model-based predictions in inferred scenarios", "locator": "§1 Introduction", "read_depth": "fulltext"},
+          {"component": "K4", "label": "related", "quote": "Episodes are of length T = 50", "locator": "§3.2 Experiments (PO-Sokoban)", "read_depth": "fulltext"}
+        ]
+      },
+      {
+        "id": "P3",
+        "openalex_id": "W2132602063",
+        "doi": "10.1145/1143844.1143845",
+        "arxiv_id": null,
+        "title": "Using inaccurate models in reinforcement learning",
+        "year": 2006,
+        "publication_date": "2006-01-01",
+        "venue": "International Conference on Machine Learning",
+        "in_map": null,
+        "found_by": "ref_of:W2900677074",
+        "is_concurrent": false,
+        "read_depth": "abstract",
+        "labels": [
+          {"component": "K1", "label": "related", "quote": "it can be extremely difficult to build an accurate model, and thus often the algorithm returns a policy that works in simulation but not in real-life", "locator": "abstract", "read_depth": "abstract"},
+          {"component": "K2", "label": "same_mechanism_other_setting", "quote": "The key idea is to successively \"ground\" the policy evaluations using real-life trials, but to rely on the approximate model to suggest local changes", "locator": "abstract", "read_depth": "abstract"},
+          {"component": "K3", "label": "related", "quote": "this algorithm achieves near-optimal performance in the real system, even when the model is only approximate", "locator": "abstract", "read_depth": "abstract"},
+          {"component": "K4", "label": "no_evidence", "quote": "", "locator": "abstract", "read_depth": "abstract"}
+        ]
+      },
+      {
+        "id": "P4",
+        "openalex_id": "W4221142948",
+        "doi": "10.48550/arxiv.2201.01811",
+        "arxiv_id": "2201.01811",
+        "title": "CausalSim: A Causal Framework for Unbiased Trace-Driven Simulation",
+        "year": 2022,
+        "publication_date": "2022-01-05",
+        "venue": "USENIX NSDI 2023",
+        "in_map": null,
+        "found_by": "K1-Q8",
+        "is_concurrent": false,
+        "read_depth": "fulltext",
+        "labels": [
+          {"component": "K1", "label": "related", "quote": "Current trace-driven simulators assume that the interventions being simulated (e.g., a new algorithm) would not affect the validity of the traces", "locator": "abstract", "read_depth": "fulltext"},
+          {"component": "K2", "label": "same_mechanism_other_setting", "quote": "To simulate a new algorithm, CausalSim first estimates the latent factors at every time step of each trace. Then, it uses the estimated latent factors to predict the alternate evolution", "locator": "§1 Introduction", "read_depth": "fulltext"},
+          {"component": "K3", "label": "related", "quote": "CausalSim relaxes the exogenous trace assumption by explicitly modeling the fact that interventions can affect trace data", "locator": "§1 Introduction", "read_depth": "fulltext"},
+          {"component": "K4", "label": "no_evidence", "quote": "", "locator": "§3", "read_depth": "fulltext"}
+        ]
+      },
+      {
+        "id": "P5",
+        "openalex_id": "W7223007957",
+        "doi": "10.48550/arxiv.2610.25764",
+        "arxiv_id": "2610.25764",
+        "title": "ActTime: Action-Conditioned World Modeling for Time Series",
+        "year": 2026,
+        "publication_date": "2026-10-19",
+        "venue": "arXiv",
+        "in_map": "P70",
+        "found_by": "map",
+        "is_concurrent": false,
+        "read_depth": "fulltext",
+        "labels": [
+          {"component": "K1", "label": "related", "quote": "it must predict how outcomes change under different actions from the same observed history and support reliable comparison of candidate plans", "locator": "abstract", "read_depth": "fulltext"},
+          {"component": "K2", "label": "related", "quote": "The resulting terminal state is then rolled forward by the same transition under candidate future actions without access to future observations", "locator": "§3 Overview", "read_depth": "fulltext"},
+          {"component": "K3", "label": "related", "quote": "factual accuracy, intervention fidelity, and decision quality are related but not interchangeable", "locator": "abstract", "read_depth": "fulltext"},
+          {"component": "K4", "label": "related", "quote": "We construct a simulator-grounded evaluation suite across building energy, traffic, greenhouse climate, and inventory management", "locator": "abstract; §4.1 (GreenLight, H=12 steps)", "read_depth": "fulltext"}
+        ]
+      },
+      {
+        "id": "P6",
+        "openalex_id": "W4399116257",
+        "doi": "10.48550/arxiv.2405.17031",
+        "arxiv_id": "2405.17031",
+        "title": "Any-step Dynamics Model Improves Future Predictions for Online and Offline Reinforcement Learning",
+        "year": 2025,
+        "publication_date": "2025-05-01",
+        "venue": "International Conference on Learning Representations",
+        "in_map": "P10",
+        "found_by": "map",
+        "is_concurrent": false,
+        "read_depth": "abstract",
+        "labels": [
+          {"component": "K1", "label": "related", "quote": "Model-based methods in reinforcement learning offer a promising approach to enhance data efficiency", "locator": "abstract", "read_depth": "abstract"},
+          {"component": "K2", "label": "related", "quote": "ADM allows for the use of variable-length plans as inputs for predicting future states without frequent bootstrapping", "locator": "abstract", "read_depth": "abstract"},
+          {"component": "K3", "label": "related", "quote": "to mitigate the compounding error by reducing bootstrapping prediction to direct prediction", "locator": "abstract", "read_depth": "abstract"},
+          {"component": "K4", "label": "no_evidence", "quote": "", "locator": "abstract", "read_depth": "abstract"}
+        ]
+      },
+      {
+        "id": "P7",
+        "openalex_id": "W7236519092",
+        "doi": null,
+        "arxiv_id": null,
+        "title": "ADM-v2: Pursuing Full-Horizon Roll-out in Dynamics Models for Offline Policy Learning and Evaluation",
+        "year": 2026,
+        "publication_date": "2026-04-20",
+        "venue": "International Conference on Learning Representations",
+        "in_map": "P11",
+        "found_by": "map",
+        "is_concurrent": false,
+        "read_depth": "abstract",
+        "labels": [
+          {"component": "K1", "label": "related", "quote": "We expect the dynamics model to allow the policy to roll out full-horizon episodes", "locator": "abstract", "read_depth": "abstract"},
+          {"component": "K2", "label": "related", "quote": "improves future predictions by reducing bootstrapping prediction to direct prediction", "locator": "abstract", "read_depth": "abstract"},
+          {"component": "K3", "label": "related", "quote": "via full-horizon roll-out, ADM-v2 for policy optimization enables substantial advancements, whereas other dynamics models degrade due to long-horizon error accumulation", "locator": "abstract", "read_depth": "abstract"},
+          {"component": "K4", "label": "no_evidence", "quote": "", "locator": "abstract", "read_depth": "abstract"}
+        ]
+      },
+      {
+        "id": "P8",
+        "openalex_id": "W7235645393",
+        "doi": "10.3390/pr14223702",
+        "arxiv_id": null,
+        "title": "Multi-Step Stability Selects Sparse Surrogate Models for Economic Greenhouse Climate Control: An in Silico Study of Feature-Library Design and Actuator-Pathway Survival",
+        "year": 2026,
+        "publication_date": "2026-11-17",
+        "venue": "Processes",
+        "in_map": "P45",
+        "found_by": "map",
+        "is_concurrent": false,
+        "read_depth": "abstract",
+        "labels": [
+          {"component": "K1", "label": "related", "quote": "Sparse greenhouse surrogates are often selected by prediction accuracy, although their purpose is feedback control", "locator": "abstract", "read_depth": "abstract"},
+          {"component": "K2", "label": "no_evidence", "quote": "", "locator": "abstract", "read_depth": "abstract"},
+          {"component": "K3", "label": "related", "quote": "Physical features reduce mean one-step temperature root mean square error from 1.86 to 1.68", "locator": "abstract", "read_depth": "abstract"},
+          {"component": "K4", "label": "related", "quote": "15 controllers in a GreenLight tomato greenhouse using reanalysis weather", "locator": "abstract", "read_depth": "abstract"}
+        ]
+      },
+      {
+        "id": "P9",
+        "openalex_id": "W7163266196",
+        "doi": "10.1038/s41598-026-52349-2",
+        "arxiv_id": null,
+        "title": "Chaotic and complex dynamics expose the limits of counterfactual reasoning",
+        "year": 2026,
+        "publication_date": "2026-06-02",
+        "venue": "Scientific Reports",
+        "in_map": null,
+        "found_by": "cites:W2900677074",
+        "is_concurrent": false,
+        "read_depth": "fulltext",
+        "labels": [
+          {"component": "K1", "label": "no_evidence", "quote": "", "locator": "abstract", "read_depth": "fulltext"},
+          {"component": "K2", "label": "related", "quote": "We specifically focus on counterfactual sequence estimation", "locator": "abstract", "read_depth": "fulltext"},
+          {"component": "K3", "label": "contradicts_effect", "quote": "even modest levels of model uncertainty or observational noise can lead to dramatic deviations between predicted and true counterfactual trajectories", "locator": "abstract; results (Lorenz and Rössler; logistic growth as the non-chaotic baseline)", "read_depth": "fulltext"},
+          {"component": "K4", "label": "no_evidence", "quote": "", "locator": "abstract", "read_depth": "fulltext"}
+        ]
+      },
+      {
+        "id": "P10",
+        "openalex_id": "W7225265386",
+        "doi": "10.48550/arxiv.2611.03690",
+        "arxiv_id": "2611.03690",
+        "title": "From Forecasting to Feedback: Evaluating Learned Dynamics for Tokamak Control",
+        "year": 2026,
+        "publication_date": "2026-10-27",
+        "venue": "arXiv",
+        "in_map": null,
+        "found_by": "C-Q2",
+        "is_concurrent": false,
+        "read_depth": "abstract",
+        "labels": [
+          {"component": "K1", "label": "related", "quote": "Learned temporal models are moving beyond offline forecasting toward interactive environments for decision making", "locator": "abstract", "read_depth": "abstract"},
+          {"component": "K2", "label": "no_evidence", "quote": "", "locator": "abstract", "read_depth": "abstract"},
+          {"component": "K3", "label": "related", "quote": "logged-trajectory accuracy need not predict closed-loop behavior under policies optimized in the learned model", "locator": "abstract", "read_depth": "abstract"},
+          {"component": "K4", "label": "related", "quote": "logged-trajectory accuracy need not predict closed-loop behavior", "locator": "abstract", "read_depth": "abstract"}
+        ]
+      },
+      {
+        "id": "P11",
+        "openalex_id": "W7133484869",
+        "doi": "10.48550/arxiv.2603.02862",
+        "arxiv_id": "2603.02862",
+        "title": "Learning in Markov Decision Processes with Exogenous Dynamics",
+        "year": 2026,
+        "publication_date": "2026-03-03",
+        "venue": "arXiv",
+        "in_map": null,
+        "found_by": "K2-N2",
+        "is_concurrent": false,
+        "read_depth": "abstract",
+        "labels": [
+          {"component": "K1", "label": "no_evidence", "quote": "", "locator": "abstract", "read_depth": "abstract"},
+          {"component": "K2", "label": "related", "quote": "only a subset of the state variables is directly influenced by the agent's actions, while the remaining components evolve according to exogenous dynamics", "locator": "abstract", "read_depth": "abstract"},
+          {"component": "K3", "label": "no_evidence", "quote": "", "locator": "abstract", "read_depth": "abstract"},
+          {"component": "K4", "label": "no_evidence", "quote": "", "locator": "abstract", "read_depth": "abstract"}
+        ]
+      }
+    ],
+    "observation_verdict": "already_explained",
+    "steelman": {
+      "case": "Look Back's authors would argue as follows. A counterfactual world model conditions on the whole factual trajectory and predicts how it changes under another action, reusing the recorded environmental noise at every step. That is the same as anchoring every step to the recorded exogenous path, and at an unchanged action the counterfactual equals the factual by the SCM's construction. They already show this model is easier to learn than an ordinary world model when the environment's evolution is harder to predict than the action's effect, which is the greenhouse case where weather dominates. CF-GPS and Abbeel et al. (2006) had already trained policies on model rollouts grounded in logged trajectories, so a season-long irrigation simulator is this method applied to a longer horizon and a new domain.",
+      "answers": [
+        {"point": "The mechanism is the same.", "answer": "Conceded. Look Back states the mechanism in substance, and CF-GPS and CausalSim apply it in other settings. The delta does not survive on mechanism.", "quote": "conditioning on the whole root trajectory and predicting how it would become different under an alternative action can be easier, as it allows reusing observed environmental information", "paper": "P1"},
+        {"point": "The zero-deviation identity is implied.", "answer": "Partly conceded. In Look Back the identity holds for the true counterfactual but is learned, not enforced, and learning it needs paired data or diffusion inversion. Logs contain no pairs. The bundle enforces the identity structurally, which is a parameterization choice, not a new mechanism.", "quote": "In cases where paired observations with shared environmental noise can be obtained or simulated, a CWM can be learned with ordinary maximum likelihoods", "paper": "P1"},
+        {"point": "Season-long horizons are only scale.", "answer": "Not answered by the literature in either direction. Look Back's episodes are at most 100 steps and CF-GPS uses T = 50, so no paper reports how anchored counterfactual error behaves over about 10^4 steps. This is the open part, but it is an empirical scale question.", "quote": "at most three simultaneously open contexts, a maximum episode length of 100", "paper": "P1"},
+        {"point": "Policies were already trained in grounded models.", "answer": "Conceded for the principle. CF-GPS needed privileged information to infer scenarios, so log-only inference remains open.", "quote": "We showed in our example, that we could learn a parametric model of this distribution from privileged information", "paper": "P2"},
+        {"point": "Anchoring to the recorded path is safe.", "answer": "This cuts against the idea. CausalSim exists because replayed traces stop being exogenous under intervention, which is the bundle's own risk about reactive climate actuators.", "quote": "CausalSim relaxes the exogenous trace assumption by explicitly modeling the fact that interventions can affect trace data", "paper": "P4"}
+      ]
+    },
+    "strongest_objection": "Counterfactual world models that edit observed trajectories under alternative actions while reusing the recorded environmental noise are published: Look Back (2026), CF-GPS (2018) and the grounding of Abbeel et al. (2006). The season-long deviation simulator is therefore that mechanism at a longer horizon in a new domain. Unless the probe shows the structural identity changes error scaling at about 10^4 steps beyond what a learned counterfactual world model already gives, the contribution reads as an application.",
+    "rival_explanations": [
+      {"class": "competing_mechanism", "evidence": "Part of any gain may come from giving the model the recorded exogenous inputs rather than from the anchoring, since most stochasticity sits in exogenous components (P11: 'the remaining components evolve according to exogenous dynamics and account for most of the stochasticity'). The bundle's ablation (same inputs, no identity) addresses this and must stay in the probe."},
+      {"class": "evaluation_artifact", "evidence": "Accuracy on replayed logs can mislead about closed-loop quality (P10: 'logged-trajectory accuracy need not predict closed-loop behavior under policies optimized in the learned model'). A replay-defined metric favours a model that reproduces logs, so scoring must happen in the true simulator."},
+      {"class": "competing_mechanism", "evidence": "The logged trajectories of other actuators are not exogenous when the climate controller reacts to irrigation-driven humidity (P4: 'interventions can affect trace data'). Error may then grow with deviation faster than the identity suggests."}
+    ],
+    "search_boundary": {
+      "queries": [
+        {"qid": "K1-Q1", "component": "K1", "source": "openalex", "query": "learned simulator from historical operation logs controller training", "filters": "none", "hits": 0},
+        {"qid": "K1-Q2", "component": "K1", "source": "openalex", "query": "data-driven digital twin greenhouse reinforcement learning", "filters": "none", "hits": 11},
+        {"qid": "K1-Q3", "component": "K1", "source": "openalex", "query": "trace-driven simulation counterfactual policy", "filters": "none", "hits": 5},
+        {"qid": "K1-Q4", "component": "K1", "source": "openalex", "query": "season-long crop simulation irrigation learned model", "filters": "none", "hits": 0},
+        {"qid": "K1-Q5", "component": "K1", "source": "openalex", "query": "\"trace-driven simulation\" causal", "filters": "none", "hits": 0, "gap": "HTTP 429; replaced by K1-Q8 and K1-Q10"},
+        {"qid": "K1-Q6", "component": "K1", "source": "openalex", "query": "greenhouse learned dynamics model reinforcement", "filters": "none", "hits": 5, "note": "first attempt HTTP 429, rerun"},
+        {"qid": "K1-Q7", "component": "K1", "source": "openalex", "query": "irrigation simulator learned from logs", "filters": "none", "hits": 0},
+        {"qid": "K1-Q8", "component": "K1", "source": "arxiv", "query": "unbiased trace-driven simulation", "filters": "none", "hits": 6},
+        {"qid": "K1-Q9", "component": "K1", "source": "arxiv->openalex arxiv-only", "query": "learned simulator irrigation reinforcement learning", "filters": "none", "hits": 0, "gap": "arXiv HTTP 429, fallback"},
+        {"qid": "K1-Q10", "component": "K1", "source": "openalex", "query": "CausalSim trace-driven simulation", "filters": "none", "hits": 1},
+        {"qid": "K1-N1", "component": "K1", "source": "arxiv", "query": "greenhouse reinforcement learning learned model", "filters": "sort=date since=2025-12-03", "hits": 6},
+        {"qid": "K2-Q1", "component": "K2", "source": "openalex", "query": "predict state difference relative to recorded trajectory", "filters": "none", "hits": 12},
+        {"qid": "K2-Q2", "component": "K2", "source": "openalex", "query": "residual dynamics learning nominal trajectory deviation", "filters": "none", "hits": 2},
+        {"qid": "K2-Q3", "component": "K2", "source": "openalex", "query": "exogenous input replay counterfactual simulation", "filters": "none", "hits": 0},
+        {"qid": "K2-Q4", "component": "K2", "source": "openalex", "query": "hindsight learning exogenous traces MDP", "filters": "none", "hits": 0},
+        {"qid": "K2-Q5", "component": "K2", "source": "openalex", "query": "perturbation model around observed trajectory counterfactual", "filters": "none", "hits": 0},
+        {"qid": "K2-Q6", "component": "K2", "source": "openalex", "query": "\"exogenous\" MDP hindsight learning", "filters": "none", "hits": 0},
+        {"qid": "K2-Q7", "component": "K2", "source": "openalex", "query": "\"iterative learning control\" model error trajectory", "filters": "none", "hits": 12},
+        {"qid": "K2-Q8", "component": "K2", "source": "openalex", "query": "locally factored counterfactual data augmentation", "filters": "none", "hits": 0, "note": "first phrasing hit HTTP 429"},
+        {"qid": "K2-Q9", "component": "K2", "source": "openalex", "query": "\"residual model\" reference trajectory learning", "filters": "none", "hits": 3, "note": "first phrasing hit HTTP 429"},
+        {"qid": "K2-Q10", "component": "K2", "source": "openalex", "query": "\"exogenous\" reinforcement learning recorded traces", "filters": "none", "hits": 0},
+        {"qid": "K2-Q11", "component": "K2", "source": "arxiv", "query": "exogenous trace counterfactual simulation", "filters": "none", "hits": 1},
+        {"qid": "K2-Q12", "component": "K2", "source": "arxiv", "query": "residual dynamics logged trajectory offline", "filters": "none", "hits": 1},
+        {"qid": "K2-Q13", "component": "K2", "source": "arxiv", "query": "MDPs with exogenous inputs hindsight", "filters": "none", "hits": 0},
+        {"qid": "K2-Q14", "component": "K2", "source": "arxiv", "query": "counterfactual simulation exogenous process logged", "filters": "none", "hits": 0},
+        {"qid": "K2-Q15", "component": "K2", "source": "openalex", "query": "counterfactual-guided policy search", "filters": "none", "hits": 8},
+        {"qid": "K2-Q16", "component": "K2", "source": "openalex", "query": "hindsight learning exogenous inputs", "filters": "none", "hits": 0},
+        {"qid": "K2-Q17", "component": "K2", "source": "openalex", "query": "structural causal model counterfactual trajectories reinforcement", "filters": "none", "hits": 4},
+        {"qid": "K2-Q18", "component": "K2", "source": "openalex", "query": "using inaccurate models in reinforcement learning", "filters": "none", "hits": 5},
+        {"qid": "K2-Q19", "component": "K2", "source": "openalex", "query": "time-varying bias correction model real trajectory policy", "filters": "none", "hits": 4},
+        {"qid": "K2-Q20", "component": "K2", "source": "openalex", "query": "batch process model deviation from nominal trajectory", "filters": "none", "hits": 10},
+        {"qid": "K2-Q21", "component": "K2", "source": "openalex", "query": "batch-to-batch optimization data-driven model", "filters": "none", "hits": 10},
+        {"qid": "K2-N1", "component": "K2", "source": "arxiv", "query": "counterfactual trajectory deviation dynamics model", "filters": "sort=date since=2025-12-03", "hits": 1},
+        {"qid": "K2-N2", "component": "K2", "source": "arxiv->openalex arxiv-only", "query": "exogenous MDP reinforcement learning", "filters": "sort=date since=2025-12-03", "hits": 3, "gap": "arXiv HTTP 429, fallback"},
+        {"qid": "K2-N3", "component": "K2", "source": "openalex arxiv-only", "query": "counterfactual world model observed trajectories", "filters": "sort=date since=2025-12-03", "hits": 15},
+        {"qid": "K3-Q1", "component": "K3", "source": "openalex", "query": "bounded error action deviation long horizon model", "filters": "none", "hits": 4},
+        {"qid": "K3-Q2", "component": "K3", "source": "openalex", "query": "compounding error independent of horizon dynamics", "filters": "none", "hits": 9},
+        {"qid": "K3-Q3", "component": "K3", "source": "openalex", "query": "counterfactual yield prediction irrigation schedule", "filters": "none", "hits": 0},
+        {"qid": "K3-Q4", "component": "K3", "source": "openalex", "query": "\"compounding error\" model rollouts", "filters": "none", "hits": 12},
+        {"qid": "K3-Q5", "component": "K3", "source": "openalex", "query": "counterfactual crop yield prediction", "filters": "none", "hits": 12},
+        {"qid": "K3-Q6", "component": "K3", "source": "openalex", "query": "counterfactual outcomes over time treatment sequences", "filters": "none", "hits": 10},
+        {"qid": "K3-Q7", "component": "K3", "source": "openalex", "query": "counterfactual rollouts logged episodes model-based", "filters": "none", "hits": 0},
+        {"qid": "K3-Q8", "component": "K3", "source": "openalex", "query": "anchoring model predictions in logged data", "filters": "none", "hits": 10},
+        {"qid": "K3-N1", "component": "K3", "source": "arxiv", "query": "long-horizon world model compounding error", "filters": "sort=date since=2025-12-03", "hits": 15},
+        {"qid": "C-Q1", "component": "K3", "source": "openalex", "query": "trace replay invalid under intervention", "filters": "kind=contradiction", "hits": 0},
+        {"qid": "C-Q2", "component": "K3", "source": "openalex", "query": "learned dynamics model out-of-distribution actions error", "filters": "kind=contradiction", "hits": 10},
+        {"qid": "C-Q3", "component": "K3", "source": "openalex", "query": "greenhouse model extrapolation control errors", "filters": "kind=contradiction", "hits": 7},
+        {"qid": "C-Q4", "component": "K3", "source": "openalex", "query": "logged trajectory accuracy closed-loop policy gap", "filters": "kind=contradiction", "hits": 1},
+        {"qid": "K4-Q1", "component": "K4", "source": "openalex", "query": "GreenLight greenhouse simulator learned surrogate", "filters": "none", "hits": 0},
+        {"qid": "K4-Q2", "component": "K4", "source": "openalex", "query": "water use efficiency controller evaluated on historical logs", "filters": "none", "hits": 2},
+        {"qid": "K4-Q3", "component": "K4", "source": "openalex", "query": "off-policy evaluation irrigation greenhouse logged data", "filters": "none", "hits": 0},
+        {"qid": "K4-Q4", "component": "K4", "source": "openalex", "query": "\"GreenLight\" greenhouse model", "filters": "none", "hits": 11},
+        {"qid": "K4-Q5", "component": "K4", "source": "openalex", "query": "off-policy evaluation greenhouse control", "filters": "none", "hits": 12},
+        {"qid": "G-1", "component": "graph", "source": "openalex", "query": "cited-by W2900677074 (CF-GPS) --query 'counterfactual model-based logged trajectories'", "filters": "none", "hits": 0},
+        {"qid": "G-2", "component": "graph", "source": "openalex", "query": "cited-by W7223007957 (ActTime, map P70)", "filters": "none", "hits": 0},
+        {"qid": "G-3", "component": "graph", "source": "openalex", "query": "cited-by W4399116257 (ADM, map P10) --query counterfactual", "filters": "none", "hits": 1},
+        {"qid": "G-4", "component": "graph", "source": "openalex", "query": "cited-by W7235645393 (map P45)", "filters": "none", "hits": 0},
+        {"qid": "G-5", "component": "graph", "source": "openalex", "query": "cited-by W4403346137 (GreenLight-Gym, map P31) --query 'learned model'", "filters": "none", "hits": 1},
+        {"qid": "G-6", "component": "graph", "source": "openalex", "query": "author A5025858816 (Sjoerd Boersma, map K1)", "filters": "since=2024-12-01", "hits": 14},
+        {"qid": "G-7", "component": "graph", "source": "openalex", "query": "refs W2900677074 (CF-GPS)", "filters": "none", "hits": 30},
+        {"qid": "G-8", "component": "graph", "source": "openalex", "query": "cited-by W2132602063 (Abbeel 2006) --query 'model bias real trajectories'", "filters": "since=2018-01-01", "hits": 3},
+        {"qid": "G-9", "component": "graph", "source": "openalex", "query": "cited-by W4221142948 (CausalSim)", "filters": "none", "hits": 20},
+        {"qid": "G-10", "component": "graph", "source": "openalex", "query": "cited-by W2900677074 (CF-GPS)", "filters": "since=2021-01-01", "hits": 25}
+      ],
+      "sources_searched": ["OpenAlex (search, get, refs, cited-by, author)", "arXiv API (until its breaker opened; then OpenAlex arXiv-only fallback)", "arXiv HTML and open PDFs for full texts", "frontier map (88 papers, relations, prior_art_check)"],
+      "sources_missing": ["OpenReview (not covered by lit.py)", "Semantic Scholar (no S2_API_KEY)", "Google Scholar", "ACM DL full text of Abbeel et al. 2006 (no open PDF; read from abstract and CF-GPS's description)"],
+      "date_range": "no lower bound on relevance queries; newest-first arXiv/OpenAlex queries from 2025-12-03 to 2026-12-03",
+      "data_cutoff": {"scan_date": "2026-12-02", "newest_publication_seen": "2026-11-17"},
+      "titles_screened": 330,
+      "abstracts_read": 62,
+      "fulltexts_read": 5,
+      "candidates_labelled": 11,
+      "outages": [
+        "OpenAlex HTTP 429 on K1-Q5, K1-Q6, K2-Q8 and K2-Q9 (first attempts); K1-Q6 and K2-Q9 were rerun, K2-Q8 was rephrased, and K1-Q5 was replaced by arXiv K1-Q8 and K1-Q10",
+        "arXiv API HTTP 429 from K1-Q9 onward; breaker open; later arXiv queries fell back to OpenAlex arXiv-only",
+        "No open full text for W2132602063 (Abbeel et al. 2006)"
+      ]
+    },
+    "watch_queries": [
+      {"source": "arxiv", "query": "counterfactual world model logged trajectories long horizon", "trigger": "A paper that trains a controller in a simulator anchored to recorded trajectories over horizons of 1,000 steps or more, or that reports how counterfactual error scales with horizon versus action deviation"},
+      {"source": "arxiv", "query": "greenhouse irrigation counterfactual simulator logs", "trigger": "Any learned greenhouse or crop simulator that replays recorded weather and season logs and predicts the effect of changed irrigation or dosing"},
+      {"source": "arxiv", "query": "trajectory-anchored rollouts compounding error deviation", "trigger": "A method that enforces model equality to logged data at zero action deviation (residual or deviation models) in offline model-based RL"},
+      {"source": "openalex", "query": "cited-by W7239416737 (Look Back: counterfactual world models)", "trigger": "Any follow-up applying counterfactual world models to slow control processes or season-length horizons"}
+    ],
+    "usage": {"kind": "usage", "requests": {"openalex": 82, "arxiv": 14, "web": 5}, "cache_hits": {"openalex": 65, "arxiv": 8}, "spent": 101, "budget": 150, "left": 49, "open_breakers": ["arxiv"], "blocked_sources": []}
+  },
+  "claims": [
+    {"id": "CL1", "paper": "P1", "statement": "Look Back defines counterfactual world models that condition on the observed trajectory and predict alternative outcomes under the same environmental randomness.", "quote": "we study counterfactual world models , which take observed trajectories to predict alternative outcomes under the same underlying environmental randomness", "locator": "§1 Introduction", "read_depth": "fulltext"},
+    {"id": "CL2", "paper": "P1", "statement": "Look Back predicts how the observed trajectory changes under an alternative action, reusing the recorded environmental information.", "quote": "conditioning on the whole root trajectory and predicting how it would become different under an alternative action can be easier, as it allows reusing observed environmental information", "locator": "§3.1", "read_depth": "fulltext"},
+    {"id": "CL3", "paper": "P1", "statement": "Look Back reports that counterfactual world models beat ordinary ones when action effects are more predictable than environmental evolution.", "quote": "counterfactual world models are easier to learn and yield better policies than ordinary world models when action effects are more predictable than environmental evolution", "locator": "§1 contributions", "read_depth": "fulltext"},
+    {"id": "CL4", "paper": "P1", "statement": "Look Back's experiments use short episodes (at most 100 steps).", "quote": "at most three simultaneously open contexts, a maximum episode length of 100", "locator": "§5 environments", "read_depth": "fulltext"},
+    {"id": "CL5", "paper": "P1", "statement": "Look Back learns its counterfactual model from paired data with shared noise, or from unpaired data by inverting a diffusion world model.", "quote": "In cases where paired observations with shared environmental noise can be obtained or simulated, a CWM can be learned with ordinary maximum likelihoods", "locator": "§3.1", "read_depth": "fulltext"},
+    {"id": "CL6", "paper": "P2", "statement": "CF-GPS trains policies on counterfactual rollouts grounded in scenarios inferred from logged episodes, which reduces model mismatch.", "quote": "we infer scenarios in hindsight from given off-policy data, and then evaluate and improve the agent on these specific scenarios using given or learned causal mechanisms", "locator": "§1 Introduction", "read_depth": "fulltext"},
+    {"id": "CL7", "paper": "P2", "statement": "CF-GPS builds on Abbeel et al. (2006), which adds additive terms to the transition kernel so that the model matches individual real trajectories.", "quote": "a method for de-biasing weak models by estimating additive terms in the transition kernel to better match individual, real trajectories", "locator": "§5 Related Work", "read_depth": "fulltext"},
+    {"id": "CL8", "paper": "P2", "statement": "CF-GPS inferred scenarios using privileged information from the true environment.", "quote": "We showed in our example, that we could learn a parametric model of this distribution from privileged information", "locator": "§6 Discussion", "read_depth": "fulltext"},
+    {"id": "CL9", "paper": "P3", "statement": "Abbeel et al. (2006) ground policy evaluation in real trials and use the approximate model only for local changes.", "quote": "The key idea is to successively \"ground\" the policy evaluations using real-life trials, but to rely on the approximate model to suggest local changes", "locator": "abstract", "read_depth": "abstract"},
+    {"id": "CL10", "paper": "P4", "statement": "CausalSim simulates new policies by estimating per-step latent factors of each recorded trace and predicting the alternate evolution under them.", "quote": "To simulate a new algorithm, CausalSim first estimates the latent factors at every time step of each trace. Then, it uses the estimated latent factors to predict the alternate evolution", "locator": "§1 Introduction", "read_depth": "fulltext"},
+    {"id": "CL11", "paper": "P4", "statement": "CausalSim exists because replayed traces stop being exogenous when the simulated intervention affects them.", "quote": "CausalSim relaxes the exogenous trace assumption by explicitly modeling the fact that interventions can affect trace data", "locator": "§1 Introduction", "read_depth": "fulltext"},
+    {"id": "CL12", "paper": "P5", "statement": "ActTime rolls the latent state forward under candidate actions without future observations, so it is not anchored to a recorded future.", "quote": "The resulting terminal state is then rolled forward by the same transition under candidate future actions without access to future observations", "locator": "§3 Overview", "read_depth": "fulltext"},
+    {"id": "CL13", "paper": "P9", "statement": "Counterfactual sequence estimates can deviate dramatically under modest model uncertainty or noise, especially in chaotic systems.", "quote": "even modest levels of model uncertainty or observational noise can lead to dramatic deviations between predicted and true counterfactual trajectories", "locator": "abstract", "read_depth": "fulltext"},
+    {"id": "CL14", "paper": "P10", "statement": "Accuracy on logged trajectories need not predict closed-loop behaviour of policies optimised in the learned model.", "quote": "logged-trajectory accuracy need not predict closed-loop behavior under policies optimized in the learned model", "locator": "abstract", "read_depth": "abstract"}
+  ],
+  "gaps": [
+    {"kind": "gap", "source": "openalex", "query_or_step": "K1-Q5 \"trace-driven simulation\" causal", "error": "HTTP 429 after one retry"},
+    {"kind": "gap", "source": "openalex", "query_or_step": "K1-Q6 greenhouse learned dynamics model reinforcement", "error": "HTTP 429 after one retry (rerun succeeded)"},
+    {"kind": "gap", "source": "openalex", "query_or_step": "K2-Q8 counterfactual data augmentation dynamics model", "error": "HTTP 429 after one retry (rephrased query ran)"},
+    {"kind": "gap", "source": "openalex", "query_or_step": "K2-Q9 \"residual model\" reference trajectory reinforcement learning", "error": "HTTP 429 after one retry (rephrased query ran)"},
+    {"kind": "gap", "source": "arxiv", "query_or_step": "K1-Q9 learned simulator irrigation reinforcement learning", "error": "arXiv API unavailable (HTTP 429 after one retry); searched OpenAlex works with an arXiv copy"},
+    {"kind": "gap", "source": "arxiv", "query_or_step": "K2-N2 exogenous MDP reinforcement learning", "error": "arXiv API unavailable (HTTP 429 after one retry); searched OpenAlex works with an arXiv copy"},
+    {"kind": "gap", "source": "fulltext", "query_or_step": "fulltext W2132602063", "error": "no open PDF location"},
+    {"kind": "gap", "source": "openreview", "query_or_step": "all components", "error": "OpenReview is not covered by lit.py; not searched"},
+    {"kind": "gap", "source": "s2", "query_or_step": "all components", "error": "Semantic Scholar skipped: no S2_API_KEY"}
+  ],
+  "open_questions": [
+    "Look Back (2026-11-22) was published after the newest paper the frontier map saw (2026-11-17) but before the scan date. Should the map be refreshed to include counterfactual world models as a method family?",
+    "Could a repositioned idea survive by targeting what no paper located here reports: how anchored counterfactual error scales over about 10^4 steps when learned from single-policy logs only? Repositioning is for idea-generation, not this scan."
+  ],
+  "memory_proposals": [
+    {"kind": "prior_art", "idea_id": "I2", "paper": "W7239416737", "title": "Look Back: Reinforcement Learning with Counterfactual World Models", "arxiv_id": "2611.29259", "publication_date": "2026-11-22", "verdict": "DELTA_THIN", "note": "Counterfactual world models edit observed trajectories under alternative actions while reusing the recorded environmental noise; with CF-GPS (W2900677074) and Abbeel et al. 2006 (W2132602063), this covers the mechanism of I2 (season-long deviation simulator). Remaining delta: setting and scale (10^4-step greenhouse season, log-only) and the error-vs-horizon/deviation analysis. Re-rated L2 < L3."}
+  ],
+  "self_checks": [
+    "validate_result.py --bundle idea_bundle.json --scratch $ARF_SCRATCH --min-screened 40 --min-fulltext 3 exits 0",
+    "lit.py verify --file cited.json: 12/12 verified, no mismatch or not_found",
+    "Every label except no_evidence carries a quote of at most 30 words found in fetched abstracts or full texts",
+    "Each component has at least 3 query ids; newest-first queries run for K1, K2 and K3; contradiction queries C-Q1 to C-Q4 run",
+    "Graph moves: cited-by on map neighbours P70, P10, P45, P31 and on CF-GPS, CausalSim and Abbeel 2006; refs of CF-GPS; author search for group lead K1 (Boersma)",
+    "rerated_level L2 is not above target_level L3; it is below the venue minimum of L3",
+    "Verdict rules applied in order: search above minimums; no candidate labelled same or subsumes on both problem and mechanism, so not REFUTED; mechanism covered (same in P1, same_mechanism_other_setting in P2, P3, P4), so DELTA_THIN"
+  ]
+}
