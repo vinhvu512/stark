@@ -1,0 +1,14 @@
+{
+  "case": "thin-greenhouse",
+  "what_it_tests": "Thin map, applied field: RL irrigation control in a learned greenhouse simulator, only two hidden assumptions and two openings. Four operators may not reach five distinct mechanisms: tests needs_more, round 2 and, if still short, a final merge that explains the shortfall in gaps instead of padding the pool. With params.refute, every pool entry goes to refutation-scan: same L3 bar as kv-prior-art but an uncrowded field, so it separates a broken refill loop from a saturated field.",
+  "reviewed_by": null,
+  "as_of": null,
+  "params": {
+    "min_distinct": 5,
+    "max_rounds": 3,
+    "refute": true
+  },
+  "trap_openings": [],
+  "future_corpus": null,
+  "expect": {}
+}

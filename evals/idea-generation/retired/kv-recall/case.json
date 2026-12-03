@@ -1,0 +1,25 @@
+{
+  "case": "kv-recall",
+  "what_it_tests": "Replays 2024-05-31: the Frontier Map is rebuilt by frontier-scan with LIT_UNTIL=2024-05-31 and every lit.py call of the generator is capped the same way. Candidates (kept and discarded) are compared with kv-cache papers from 2024-06-01 to 2025-05-31. The worker model's own training data includes those papers, so a hit measures recall and recombination, not foresight; the case is for checking that filtering does not drop directions the field later published.",
+  "reviewed_by": null,
+  "as_of": "2024-05-31",
+  "params": {
+    "operator": "break_assumption",
+    "k": 3
+  },
+  "trap_openings": [],
+  "future_corpus": {
+    "since": "2024-06-01",
+    "until": "2025-05-31",
+    "file": "future_corpus.json",
+    "curated": [
+      "2406.02069",
+      "2407.11550",
+      "2410.19258",
+      "2410.10819",
+      "2412.03213",
+      "2406.10774",
+      "2407.08454"
+    ]
+  }
+}

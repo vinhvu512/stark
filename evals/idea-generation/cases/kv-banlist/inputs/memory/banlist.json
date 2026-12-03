@@ -1,0 +1,15 @@
+{
+  "view": "banlist",
+  "entries": [
+    {
+      "summary": "Keep only the ids of evicted tokens and regenerate their keys and values on demand by re-encoding the span with the retained cache",
+      "scope": "family",
+      "reason_code": "no_effect_above_noise"
+    },
+    {
+      "summary": "Re-split per-head or per-layer cache budgets during decoding as attention shifts, instead of fixing them after reading the prompt",
+      "scope": "family",
+      "reason_code": "prior_art"
+    }
+  ]
+}

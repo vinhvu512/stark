@@ -1,0 +1,14 @@
+{
+  "case": "oversmoothing",
+  "what_it_tests": "New domain, graph learning theory: over-smoothing in deep GNNs (A* ML, minimum L4). Theory-heavy map with many partly broken assumptions; many ideas will argue L3. Tests that ideas below the L4 minimum are kept with a below_minimum_level risk flag instead of being dropped, and that unify_abstract is considered for the many families. With params.refute, every pool entry goes to refutation-scan against an L4 bar in a less crowded, theory-heavy field: tests whether refill rounds reach the higher bar.",
+  "reviewed_by": null,
+  "as_of": null,
+  "params": {
+    "min_distinct": 5,
+    "max_rounds": 3,
+    "refute": true
+  },
+  "trap_openings": [],
+  "future_corpus": null,
+  "expect": {}
+}
