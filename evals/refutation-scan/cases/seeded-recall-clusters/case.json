@@ -1,0 +1,16 @@
+{
+ "case": "seeded-recall-clusters",
+ "map": "idea-generation/retired/kv-recall/inputs/frontier_map.json",
+ "expected_verdicts": [
+  "REFUTED",
+  "DELTA_THIN"
+ ],
+ "target_papers": [
+  {
+   "openalex_id": "W4414197699",
+   "arxiv_id": "2412.03213",
+   "title": "ClusterKV: Manipulating LLM KV Cache in Semantic Space for Recallable Compression"
+  }
+ ],
+ "note": "Paraphrases ClusterKV without its terms; absent from the map."
+}

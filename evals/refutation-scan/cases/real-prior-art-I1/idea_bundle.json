@@ -1,0 +1,173 @@
+{
+ "idea_id": "I1",
+ "operator": "break_assumption",
+ "operator_fields": {
+  "assumption_id": "A4",
+  "assumption_class": "hidden",
+  "evidence_it_is_assumed": "Permanent removal is built into recent A* eviction methods: TRIM-KV evicts low-score tokens once the budget is exceeded (P14, C73); RocketKV's first stage is 'coarse-grain permanent KV cache eviction' (P9, C19); LookaheadKV evicts prompt KV judged unimportant (P15, C26). The map records these as relies_on relations E31-E33. IndexMem (P18, C30) and KVReviver (P42, C59) both name the resulting 'irreversible forgetting' / 'unrecoverable loss'. Methods that do reuse removed tokens keep the full state off-GPU (P4 C10, P5 C13), so total memory is not reduced (N3).",
+  "what_replaces_it": "An evicted token's keys and values can be rebuilt on demand, approximately, from its token id and position: the model re-runs over the evicted span, attending to the retained (compressed) cache as its prefix. Only the ids (about 4 bytes per token, against about 128 KB of fp16 KV per token for a 32-layer, 8-KV-head, 128-dim model) and a pooled-key summary per evicted chunk are kept, and both count against the same fixed byte budget.",
+  "what_becomes_possible": "Token-level recall of evicted context with no off-GPU store, compared at matched total bytes against eviction and offloading (opening O2). Follow-up queries in shared-context multi-turn use can reach context the first query let go (C21, O3). Memory can be traded for compute rather than for PCIe bandwidth."
+ },
+ "title": "Recall evicted spans by recomputing them from stored token ids",
+ "delta_statement": "Keeps only token ids and a coarse per-chunk key summary for evicted spans inside the fixed byte budget, and rebuilds a span's keys and values by re-running the model over it against the retained cache when the summary signals need.",
+ "hypothesis": {
+  "claim": "Rebuilding evicted spans on demand returns information that permanent eviction loses (C30, C21), at almost no memory cost. The error from recomputing against a compressed prefix is smaller than the loss from leaving the span evicted, so accuracy at a fixed total byte budget rises.",
+  "prediction": "Probe rung, Llama-3.1-8B-Instruct, budget 10% of full-cache bytes counting resident KV + ids + chunk index: at least +2.0 average points over SnapKV-style eviction with head-adaptive allocation (P33+P1) on 4 LongBench datasets under question-agnostic compression (C3), and at least +5 points on SCBench follow-up turns (turn 2 onward, P11). NIAH retrieval should not fall below the eviction baseline.",
+  "falsifier": "At matched total bytes, after equal-budget tuning of the baseline's budget split and observation window, the gain is under 1 point on the LongBench subset and under 2 points on SCBench follow-up turns. Or recomputed spans give a larger attention-output error than leaving them evicted.",
+  "mechanism_prediction": "If recall works through restored information, then on recall steps (1) the share of full-cache top-attended tokens that are resident should rise, (2) the KL divergence from the full-cache next-token distribution should fall, and (3) the cosine between recomputed and original keys/values of recalled spans should stay high (median above 0.9) in all but the deepest layers.",
+  "rival_explanations": [
+   {
+    "class": "extra_compute",
+    "how_to_rule_out": "Report recompute FLOPs and latency. Give the eviction baseline the same extra compute (a larger observation window and per-turn re-scoring of the retained cache), and add a control that recomputes the same number of randomly chosen evicted chunks."
+   },
+   {
+    "class": "tuning_budget",
+    "how_to_rule_out": "Sweep the baseline's resident budget split and window with the same number of trials. The baseline gets the bytes the ids and index use as extra resident tokens."
+   },
+   {
+    "class": "evaluation_artifact",
+    "how_to_rule_out": "Report both question-aware and question-agnostic LongBench (C3). Report averages with and without the code tasks, which are insensitive to compression (C68, C69)."
+   },
+   {
+    "class": "competing_mechanism",
+    "how_to_rule_out": "The gain could come from re-selecting tokens per turn rather than from recall. Ablate with per-turn re-selection over the retained cache only (no recompute), and with recall of the oracle-exact original KV for the same chunks."
+   },
+   {
+    "class": "benchmark_specificity",
+    "how_to_rule_out": "Hold the protocol fixed across LongBench, SCBench and RULER (P40). RULER serves as the held-out evaluator."
+   }
+  ]
+ },
+ "contribution": {
+  "target_level": "L3",
+  "level_argument": "This is not L2: no existing component moves to a new setting. The recall store holds no state, only ids, and state is rebuilt against a compressed prefix inside an eviction budget, a component the map's A4-breaking papers (P4, P5, P18, P42) do not have. L3 evidence: an ablation separating recompute-recall from re-selection and from oracle-exact recall, on LongBench plus SCBench with RULER held out. This fits probe/subset budgets on one 80 GB GPU. The closest neighbour at L3 is P18, which counts its memory in the budget but compensates evicted tokens lossily instead of reconstructing them (C31, C32).",
+  "mechanism_type": "inference_or_decoding",
+  "change_layer": "inference"
+ },
+ "nearest_neighbours": [
+  {
+   "id": "P18",
+   "overlap": "Breaks A4 and counts its extra memory (indexer keys, latent state) inside the cache budget (C32).",
+   "difference": "Writes evicted tokens into a lossy learned latent memory and adds its readout to attention. Tokens are never reconstructed, and it needs a trained indexer and memory (C31). I1 stores only ids and rebuilds the span's actual keys/values with the frozen model."
+  },
+  {
+   "id": "P5",
+   "overlap": "Recalls specific past tokens per decoding step by key similarity (C13).",
+   "difference": "Keeps every KV vector in CPU memory behind ANN indexes, so total state is not reduced (O2 nearest attempt). I1 keeps no evicted KV anywhere."
+  },
+  {
+   "id": "P4",
+   "overlap": "Selects sparse entries per step and fetches the parts that are not resident (C10).",
+   "difference": "Offloads the full value cache to CPU and keeps low-rank keys. Recall is a fetch of stored state, not a recomputation."
+  },
+  {
+   "id": "P42",
+   "overlap": "Targets the unrecoverable loss of evicted tokens and claims token-level reconstruction (C58, C59).",
+   "difference": "Reconstructs from a sketch of the compressed KV (a lossy summary of the state itself). I1 stores no state summary for content and regenerates the state from the input ids by running the model."
+  },
+  {
+   "id": "P24",
+   "overlap": "Uses the model's own forward pass over the context as a signal for which KV pairs matter (C38).",
+   "difference": "Reconstruction is used only once, to score and evict. Evicted pairs are never brought back."
+  }
+ ],
+ "why_not_done": "Three things kept the communities apart. First, recall methods in the map get exact recall by counting only GPU bytes and leaving the full state in CPU memory (N3 lists 'behaviour under a total memory cap' as untested). The map's reading of IndexMem lists 'exact recall versus lossy compensation at matched total memory' as an open question (N6). Second, recompute-instead-of-load is studied in serving for lossless prefix reuse, which the inclusion rubric places outside this problem ('serving/paging without information loss'), so it does not meet the eviction literature. Third, the open technical question is the error of recomputing against a compressed prefix, which no paper in the map measures. The enabling observation that keys/values are a deterministic function of per-token inputs and earlier state is only now being stated explicitly (W7140133911, a 2026 preprint).",
+ "cheapest_refuting_experiment": {
+  "design": "Llama-3.1-8B-Instruct, contexts truncated to 32K. Step 1 (oracle fidelity, about 1 GPU-hour): evict 90% of tokens with SnapKV-style scoring, recompute 64-token evicted chunks against the retained cache, and measure the cosine and attention-output error of the recomputed KV against the original, compared with leaving them evicted. Step 2 (oracle recall): on 4 LongBench datasets (question-agnostic) and 2 SCBench multi-turn tasks, recall the chunks that full attention attends most at each new turn, at matched total bytes against the eviction baseline. Step 3: replace the oracle with the pooled-key chunk index.",
+  "rung": "probe",
+  "baseline": "SnapKV-style eviction with head-adaptive budgets (P33 + P1) at the same total bytes, the bytes of the ids and index given to the baseline as extra resident tokens, tuned with equal trials.",
+  "est_gpu_hours": 6,
+  "decision_rule": "Kill the idea if step 1 shows recomputed chunks give a larger attention-output error than leaving them evicted, or if step 2 (oracle recall, the upper bound) gains under 1 LongBench point and under 2 SCBench follow-up points over the equal-budget-tuned baseline."
+ },
+ "ablation_that_isolates_mechanism": "Same budget and same recall schedule, with the recalled chunks' KV taken from (a) recomputation against the compressed prefix (the method), (b) the exact original KV (oracle upper bound), (c) nothing, with the bytes spent on more resident tokens, and (d) recomputation of an equal number of random evicted chunks. The gap between (a) and (c)/(d) isolates recall, and the gap between (a) and (b) measures the cost of approximate recomputation.",
+ "resource_estimate": {
+  "probe": 6,
+  "subset": 40,
+  "full": 160,
+  "seeds": 320,
+  "min_gpu": "1x A100 80GB (assumed; contract.resources not provided)"
+ },
+ "risks": [
+  {
+   "risk": "Own assumption: KV recomputed against a compressed prefix approximates the original KV well enough to be useful.",
+   "answer": "Evidence is indirect. Compact prefixes can reproduce attention outputs (P27, C41), and keys/values are exact functions of the residual stream (W7140133911), but no paper measures recompute error under eviction. Step 1 of the probe tests exactly this and kills the idea if it fails."
+  },
+  {
+   "risk": "Strongest rejection: 'This is recomputation, a systems trade-off. The recompute cost and latency erase the benefit, and retrieval-based recall is already known to be slow (C33).'",
+   "answer": "Report latency and FLOPs, and compare at matched latency as well as matched bytes. Recall is triggered per chunk and per turn, not per step. If the gain exists only at unmatched compute, the target level drops."
+  },
+  {
+   "risk": "Outside-family alternative: keep evicted tokens at 2-bit precision (P47) or in a learned latent memory (P18). Either is simpler and needs no recompute.",
+   "answer": "Both are baselines at matched total bytes. At aggressive budgets, even 2-bit storage of every evicted token costs far more bytes than ids, so the comparison is informative either way."
+  },
+  {
+   "risk": "Trivial derivation: could a strong PhD derive this in an afternoon from one paper?",
+   "answer": "Partly. The idea of recomputing instead of storing follows from serving-system recompute-vs-load work and from KVzip's use of the forward pass for reconstruction (P24). The step those do not give is recomputation against an evicted (compressed) prefix inside a fixed budget, and the measurement of its error. L3 stays the target, but refutation-scan may lower it to L2 if a recompute-under-eviction paper exists."
+  },
+  {
+   "risk": "Lock-in: depends on dense-attention transformers where recomputing a span is cheap with fused prefill kernels.",
+   "answer": "This holds for all decoder-only models in scope. Hybrid models with recurrent layers would need their recurrent state, which is out of scope."
+  }
+ ],
+ "grounded_in": [
+  "A4",
+  "O2",
+  "G2",
+  "O3",
+  "C30",
+  "C31",
+  "C32",
+  "C73",
+  "C19",
+  "C21",
+  "C59",
+  "P18",
+  "P42",
+  "N6"
+ ],
+ "prior_art_check": {
+  "status": "suspected_duplicate",
+  "queries": [
+   {
+    "qid": "PA1m",
+    "kind": "mechanism",
+    "text": "recompute evicted KV cache tokens on demand"
+   },
+   {
+    "qid": "PA1t",
+    "kind": "terminology",
+    "text": "selective KV recomputation from token ids"
+   },
+   {
+    "qid": "PA1e",
+    "kind": "effect",
+    "text": "recovering evicted tokens improves long-context accuracy at fixed memory"
+   }
+  ],
+  "screened": [
+   "The Residual Stream Is All You Need: On the Redundancy of the KV Cache in Transformer Inference",
+   "Understanding KV Residency in Production-Scale Agentic LLM Workloads"
+  ],
+  "suspects": [
+   {
+    "id": "W7140133911",
+    "matches": [
+     "mechanism"
+    ],
+    "quote": "recomputing them from a single residual vector per token incurs exactly zero reconstruction error, not approximately, but bit-identically",
+    "why_unsure": "It recomputes keys/values instead of caching them, but stores one residual vector per token (no eviction, no ids-only store) and recomputes exactly rather than against a compressed prefix. The truncated abstract does not show whether it pairs recompute with a byte budget."
+   },
+   {
+    "id": "W7220409715",
+    "matches": [
+     "mechanism"
+    ],
+    "quote": "What does help is choosing which parts of the cache to recompute, and the value of choosing well falls as the unit of choice grows",
+    "why_unsure": "This turned up in idea I2's search (query PA2m), not in I1's three queries. It does budgeted selective recompute at token/chunk level, but for cross-context cache reuse under a new prefix, not recall of evicted tokens under a memory budget."
+   }
+  ],
+  "gaps": [
+   "PA1t and PA1e returned zero hits: lit.py uses OpenAlex title_and_abstract.search, which needs every word to match, so these queries were too long. They were not retried, to stay within the 3-search budget. Only 2 titles were screened for this idea, so refutation-scan should search recompute-vs-load and selective-recompute work (serving systems, RAG cache fusion) in full."
+  ]
+ }
+}

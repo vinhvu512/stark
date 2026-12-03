@@ -1,0 +1,215 @@
+{
+ "idea_id": "I2",
+ "operator": "break_assumption",
+ "operator_fields": {
+  "assumption_id": "A4",
+  "assumption_class": "hidden",
+  "evidence_it_is_assumed": "Eviction methods remove a token's state for good once dropped (P14 C73, P9 C19, P15 C26; relies_on relations E31-E33). Even layer-aware eviction only changes how many tokens each layer keeps (PyramidKV C48, D2O C17): a token dropped from a layer is gone from that layer. Cross-layer redundancy is used only for compressing tokens that stay resident (AQUA-KV, P13, C24), never for bringing back removed ones. IndexMem states that eviction 'permanently discards their information' (C30).",
+  "what_replaces_it": "Removal happens per (token, layer) and is reversible from what is kept. If a token's keys/values in layer l are dropped, they can be regenerated at attention time from the same token's state kept in an anchor layer, through a per-layer linear map calibrated once on generic text (keys predicted before RoPE, then rotated to the token's position). The weaker condition is that a token's state in some layers is predictable from its state in others, not that every removed entry is lost.",
+  "what_becomes_possible": "At a fixed byte budget, more distinct tokens stay reachable in every layer, because bytes are saved on predictable entries rather than whole tokens. Eviction can be scored by how predictable an entry is rather than only by how important it is. The family split between 'compress every kept token' (F4) and 'drop whole tokens' (F1/F2) is replaced by a single per-entry choice."
+ },
+ "title": "Per-layer eviction that regenerates dropped entries from anchor layers",
+ "delta_statement": "Drops a token's keys and values only in layers where a calibrated map from its kept state in an anchor layer predicts them well, and regenerates them at attention time, so removal is per token-layer and reversible within the same byte budget.",
+ "hypothesis": {
+  "claim": "For many tokens, keys and values in adjacent layers are linearly predictable from each other. Dropping predictable (token, layer) entries therefore costs less attention-output fidelity per byte saved than dropping whole tokens, so at matched bytes more information stays usable and accuracy rises.",
+  "prediction": "Probe rung, Llama-3.1-8B-Instruct, budget 10-20% of full-cache bytes counting anchor state and map weights: at least +1.5 average points over SnapKV-style eviction with head-adaptive allocation (P33+P1) and over layer-wise budgets (P34) on 4 LongBench datasets (question-agnostic), with NIAH retrieval no worse. The gap should grow as the budget shrinks.",
+  "falsifier": "The calibrated maps give a held-out median R^2 below 0.5 for keys or values in most layer pairs. Or, at matched bytes after equal-budget tuning, the method gains under 1 point over the better of whole-token eviction and layer-wise budgets.",
+  "mechanism_prediction": "If the gain comes from reversible per-entry removal, then at matched bytes (1) the number of distinct tokens reachable per layer rises, (2) the attention-output error per byte saved is lower for predicted entries than for evicted tokens, and (3) per-layer accuracy loss tracks the map's R^2.",
+  "rival_explanations": [
+   {
+    "class": "tuning_budget",
+    "how_to_rule_out": "Tune the baselines' layer and head budget splits with the same number of trials. Use the same calibration-free scoring for which tokens are kept."
+   },
+   {
+    "class": "extra_compute",
+    "how_to_rule_out": "Count the map's weights in the byte budget and report the FLOPs of on-demand prediction. Compare with a baseline given those bytes as extra resident tokens."
+   },
+   {
+    "class": "data_leakage",
+    "how_to_rule_out": "Calibrate the maps on generic web text (C4/RedPajama samples) that does not overlap LongBench or SCBench sources, and report R^2 on held-out evaluation contexts."
+   },
+   {
+    "class": "competing_mechanism",
+    "how_to_rule_out": "The gain could come from layer-wise budget reallocation alone. Ablate by dropping the same (token, layer) entries without regenerating them (zero contribution), and by regenerating randomly chosen entries."
+   },
+   {
+    "class": "benchmark_specificity",
+    "how_to_rule_out": "Evaluate on LongBench, NIAH and RULER (held out), and on a second model family (Qwen2.5-7B) at the subset rung."
+   }
+  ]
+ },
+ "contribution": {
+  "target_level": "L3",
+  "level_argument": "This is not L1: it does not combine cross-layer quantization (P13) with eviction. It changes the unit of removal to (token, layer) and makes removal reversible by prediction, a component that neither family has, and the ablation can isolate it by dropping the same entries without regeneration. L3 evidence: that ablation, plus LongBench and NIAH with RULER held out, on two model families. This fits subset budgets. The nearest neighbour, P13, uses cross-layer dependencies only to shrink tokens that stay resident and never removes or regenerates entries.",
+  "mechanism_type": "representation",
+  "change_layer": "inference"
+ },
+ "nearest_neighbours": [
+  {
+   "id": "P13",
+   "overlap": "Exploits cross-layer key-value dependencies of the same token to compress the cache (C24).",
+   "difference": "Quantizes prediction residuals for every token in every layer, so all tokens stay resident. I2 removes predictable (token, layer) entries entirely and regenerates them on demand."
+  },
+  {
+   "id": "P34",
+   "overlap": "Treats layers differently under one cache budget (C48).",
+   "difference": "Sets how many tokens each layer keeps. A token dropped from a layer is lost there, and nothing is predicted across layers."
+  },
+  {
+   "id": "P8",
+   "overlap": "Sets eviction strength per layer and compensates discarded state at token level (C17, C18).",
+   "difference": "Compensation merges discarded tokens into retained ones within a layer. It does not regenerate a token's own state from another layer."
+  },
+  {
+   "id": "P44",
+   "overlap": "Composes cross-layer cache sharing with rank and precision under one budget (C61).",
+   "difference": "Learned during supervised fine-tuning with whole-layer grouping, for all tokens alike. I2 is training-free per (token, layer) and is chosen at inference."
+  },
+  {
+   "id": "W7225406562",
+   "overlap": "Reconstructs part of the cache from a test-time-fitted predictor and uses cross-layer low-rank keys; composes with eviction.",
+   "difference": "Predicts values from same-layer keys and stores low-rank keys for all tokens. It does not drop a token's entries in some layers and regenerate them from an anchor layer."
+  }
+ ],
+ "why_not_done": "The map's families split along one line: compress every kept token (F4: P13, P10, P12) or drop whole tokens (F1, F2: P14, P34, P8). Cross-layer prediction lives only in the first family (P13), so nobody has asked whether a removed entry could be predicted back. Evidence that same-token state is linearly predictable across heads and layers in pretrained LLMs is recent: the screened preprints from March to October 2026 (W7138293750, W7221530462) report it for heads or for video models. Eviction work also measures budgets in tokens per layer rather than bytes per entry (open question on the budget unit, C3), which hides the per-entry trade.",
+ "cheapest_refuting_experiment": {
+  "design": "Step 1 (about 1 GPU-hour): on Llama-3.1-8B-Instruct, fit ridge maps from layer l-1 (and l-2) pre-RoPE keys/values to layer l for each layer, using 2M tokens of generic text. Measure held-out R^2 and the attention-output error when layer-l entries are replaced by predictions. Step 2 (about 4 GPU-hours): at matched bytes (10% and 20%), choose (token, layer) entries to drop by importance times predictability, regenerate them at attention time, and evaluate 4 LongBench datasets (question-agnostic) and NIAH.",
+  "rung": "probe",
+  "baseline": "SnapKV-style eviction with head-adaptive budgets (P33 + P1) and layer-wise pyramid budgets (P34) at the same total bytes, with the map weights' bytes given to the baselines as extra resident tokens, tuned with equal trials.",
+  "est_gpu_hours": 5,
+  "decision_rule": "Kill the idea if held-out median R^2 is below 0.5 for keys or values in most layer pairs, or if step 2 gains under 1 LongBench point over the better equal-budget-tuned baseline at both budgets."
+ },
+ "ablation_that_isolates_mechanism": "Hold the set of dropped (token, layer) entries fixed and compare (a) regenerating them through the cross-layer map, (b) leaving them dropped (zero contribution), (c) regenerating through a map fitted on shuffled token pairs, and (d) dropping an equal-byte set of whole tokens. (a) against (b)/(c) isolates prediction, and (a) against (d) isolates the per-entry removal unit.",
+ "resource_estimate": {
+  "probe": 5,
+  "subset": 35,
+  "full": 140,
+  "seeds": 280,
+  "min_gpu": "1x A100 80GB (assumed; contract.resources not provided)"
+ },
+ "risks": [
+  {
+   "risk": "Own assumption: same-token keys/values are linearly predictable across layers with enough fidelity for attention.",
+   "answer": "The evidence is partial. P13 relies on cross-layer dependencies. Screened preprints report inter-head linear predictability (W7138293750, R^2 about 0.76 for keys) and cross-layer prediction in video models (W7221530462). Values may be much less predictable than keys, and the probe's step 1 measures this directly."
+  },
+  {
+   "risk": "Strongest rejection: 'This is AQUA-KV with zero-bit residuals plus layer-wise eviction, a combination, and the paper should be L1.'",
+   "answer": "The ablation dropping the same entries without regeneration is what separates a new removal unit from a combination. If regeneration adds nothing over layer-wise budgets, the idea is dead, not L1."
+  },
+  {
+   "risk": "Outside-family alternative: depth-wise cache sharing, where whole layers reuse another layer's cache (W7156599233), or MLA-style latent caches. These are simpler and hardware-friendly.",
+   "answer": "Whole-layer sharing is a baseline. Latent caches need training, which is out of scope. The per-entry choice is the claimed advantage and has to beat whole-layer sharing at matched bytes."
+  },
+  {
+   "risk": "Trivial derivation: could it be derived from one paper in an afternoon?",
+   "answer": "Possibly from P13: setting its residual to zero bits for selected entries gives the regeneration step. The parts P13 does not give are the per-(token, layer) removal decision and the use of predictability as an eviction criterion. Keep L3, but refutation-scan should read P13 and LowRAM in full and may lower the level to L2."
+  },
+  {
+   "risk": "Lock-in: relies on pre-RoPE keys and standard per-layer KV caches.",
+   "answer": "Models with shared or latent KV (cross-layer attention, MLA) already remove this redundancy, so the gain may shrink on them. Report one such model at the subset rung if available."
+  }
+ ],
+ "grounded_in": [
+  "A4",
+  "O2",
+  "G1",
+  "C24",
+  "C30",
+  "C48",
+  "C17",
+  "C73",
+  "C61",
+  "P13",
+  "F4",
+  "F2"
+ ],
+ "prior_art_check": {
+  "status": "suspected_duplicate",
+  "queries": [
+   {
+    "qid": "PA4m",
+    "kind": "mechanism",
+    "text": "cross-layer KV cache prediction"
+   },
+   {
+    "qid": "PA4t",
+    "kind": "terminology",
+    "text": "inter-layer key value redundancy"
+   },
+   {
+    "qid": "PA4e",
+    "kind": "effect",
+    "text": "layer-wise token eviction KV cache"
+   }
+  ],
+  "screened": [
+   "CORAL-KV: Compact Cross-Layer Prediction and Residual Coding for Autoregressive Video KV Caches",
+   "Cross-Layer Head Prediction and KV-Cache Prefetching for High-Performance MoH LLM",
+   "StrataKV: Cross-Layer Context Representation and Multi-Tier Reconstruction Cost Analysis for Agentic LLM Inference",
+   "chat log: Claude AI - discussing KV Cache Architecture translation (Zenodo)",
+   "Tiny Recursive Speculative Decoding (Zenodo)",
+   "A training-inference consistent framework for early exiting in language models with parallel decoding",
+   "CSP (Context Selection Process Specification) (Zenodo)",
+   "Xiaomi Auto World Model 2.0",
+   "Attention Degradation, Function Token Anchoring, and the Limits of Attention-Based Intervention in Large Language Models",
+   "Memory, Retrieval, and the Architecture of Persistent Cognition in AI Systems",
+   "SimLayerKV: A Simple Framework for Layer-Level KV Cache Reduction",
+   "LoKR: Memory-Efficient Long Video Understanding via Low-Rank Key Residual Decomposition",
+   "System Agency Theory (Zenodo)",
+   "Linear Predictability of Attention Heads in Large Language Models",
+   "Secure color image encryption using a fractional-order chaotic PRNG and DNA-level operations",
+   "Secure Sudoku Mapping for Dual-Image Reversible Data Hiding",
+   "BlazeVGGT: 13x Faster VGGT at 2,000 Frames via Camera Token without Training",
+   "A new RGB image encryption algorithm based on hyper-chaotic-discrete-wavelet-packet-transform",
+   "Block Diagonalization in the 5G SA Network",
+   "Role of soil nutrient elements transport on Camellia oleifera yield under different soil types",
+   "Beyond Mean Attention: Diversity-Aware, Layer-Wise Scoring for KV Cache Eviction",
+   "Reformulating KV Cache Eviction Problem for Long-Context LLM Inference",
+   "Stochastic KV Routing: Enabling Adaptive Depth-Wise Cache Sharing",
+   "GHOST: Geometry-Hierarchical Online Streaming Token Eviction for Efficient 3D Reconstruction",
+   "PolyKV: Heterogeneous Retention and Allocation for KV Cache Compression",
+   "TideKV: Delayed KV eviction via layer-wise chunked prefill for memory-efficient long-context LLM inference",
+   "ReasonAlloc: Hierarchical Decoding-Time KV Cache Budget Allocation for Reasoning Models",
+   "From Cache to Cognition: Functional Parallels Between KV Cache Memory Management and Cognitive Memory Systems in LLM Inference",
+   "Cross-Modal Variance-Aware KV Cache Optimization for Efficient Multimodal Long-Context Inference",
+   "From Cache to Cognition: Structural Parallels Between KV-Cache Memory Management and Working Memory Theory in LLM Inference"
+  ],
+  "suspects": [
+   {
+    "id": "W7221530462",
+    "matches": [
+     "mechanism"
+    ],
+    "quote": "uses cache states in each layer to predict keys and values in subsequent layers, then quantizes the remain[ing residual]",
+    "why_unsure": "Same cross-layer prediction mechanism, but for autoregressive video diffusion (out of scope) and with residual coding of every entry rather than removal and regeneration of selected entries."
+   },
+   {
+    "id": "W7156599233",
+    "matches": [
+     "mechanism",
+     "problem"
+    ],
+    "quote": "we argue that the \\emph{depth} dimension offers an orthogonal and robust avenue for optimization",
+    "why_unsure": "Drops a layer's cache and reuses another layer's (depth-wise sharing) for LLM serving. The truncated abstract does not show whether this is per token or uses a predictor, so the per-entry regeneration may or may not be covered."
+   },
+   {
+    "id": "W7138293750",
+    "matches": [
+     "mechanism"
+    ],
+    "quote": "the Query, Key, and Value (QKV) vectors of an attention head can often be reconstructed as a linear combination of a small number of peer heads",
+    "why_unsure": "Linear prediction of one head's keys/values from peer heads in the same layer (my discarded cross-head variant). The abstract is an analysis, and it is not shown whether it is used to drop entries under a budget."
+   },
+   {
+    "id": "W7225406562",
+    "matches": [
+     "mechanism",
+     "problem"
+    ],
+    "quote": "We pair value amortisation with cross-layer low-rank key compression to produce LowRAM, an asymmetric compression pipeline",
+    "why_unsure": "Uses cross-layer structure for keys and predicts values from keys, reconstructing a selected subset per step. It does not appear to remove per-layer entries and regenerate them from an anchor layer, but refutation-scan should read it in full."
+   }
+  ],
+  "gaps": []
+ }
+}

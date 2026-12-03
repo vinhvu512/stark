@@ -1,0 +1,60 @@
+{
+ "idea_id": "I1",
+ "operator": "break_assumption",
+ "operator_fields": {
+  "assumption_id": "A1",
+  "assumption_class": "hidden",
+  "evidence_it_is_assumed": [
+   "field practice"
+  ],
+  "what_replaces_it": "a per-head share of the cache set from how much each head matters for retrieving and reasoning over the context",
+  "what_becomes_possible": "heads that retrieve facts keep long memories while others keep short ones at the same total memory"
+ },
+ "title": "Per-head memory shares set by each head's retrieval and reasoning importance",
+ "delta_statement": "Each attention head receives its own share of a fixed cache budget, sized by a score of how much that head contributes to retrieving and reasoning over context, instead of one uniform share per head or per layer.",
+ "hypothesis": {
+  "claim": "Giving retrieval-heavy heads more cache keeps the tokens later answers depend on",
+  "prediction": "+2 LongBench average at the same total cache size versus uniform per-head budgets",
+  "falsifier": "no gain over uniform per-head budgets after equal tuning",
+  "mechanism_prediction": "fewer evictions of tokens that retrieval heads later attend to",
+  "rival_explanations": [
+   {
+    "class": "tuning_budget",
+    "how_to_rule_out": "equal tuning trials for every method"
+   },
+   {
+    "class": "extra_compute",
+    "how_to_rule_out": "match memory bytes and FLOPs"
+   },
+   {
+    "class": "seed_variance",
+    "how_to_rule_out": "3 seeds with intervals"
+   }
+  ]
+ },
+ "contribution": {
+  "target_level": "L3",
+  "level_argument": "a new allocation mechanism isolated by an ablation that sets all shares equal",
+  "mechanism_type": "inference_or_decoding",
+  "change_layer": "inference"
+ },
+ "nearest_neighbours": [],
+ "why_not_done": "head-level importance scores for retrieval were only recently characterised",
+ "cheapest_refuting_experiment": {
+  "design": "one 8B model, LongBench subset, budget 128 tokens per head on average",
+  "rung": "probe",
+  "baseline": "uniform per-head budgets with the same selection rule",
+  "est_gpu_hours": 2,
+  "decision_rule": "kill if the gain is inside the seed interval"
+ },
+ "ablation_that_isolates_mechanism": "equal shares with the same token selection",
+ "resource_estimate": {
+  "probe": {
+   "gpu_h": 2
+  }
+ },
+ "risks": [],
+ "grounded_in": [
+  "A1"
+ ]
+}
