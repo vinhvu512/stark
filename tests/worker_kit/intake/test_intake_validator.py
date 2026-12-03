@@ -131,6 +131,9 @@ def build_contract_result(**changes: Any) -> dict[str, Any]:
             "lifting_decision": {"option_id": "LP2", "user_edits": "", "rounds": 1},
             "intake_assumptions": [{"id": "IA1", "source": "defaults"}],
             "below_bar_assessment": {"applies": False},
+            "resolved_sources": [
+                {"id": "arXiv:2406.02069", "title": "PyramidKV", "found_by": "gap_check"}
+            ],
             "changed_by_notes": [],
         },
         "open_questions": [],
@@ -144,6 +147,7 @@ def build_question_check(failing: tuple[str, ...] = (), **payload: Any) -> dict[
         {"id": c, "passes": c not in failing, "reason": "r", "quote": "q"} for c in CRITERIA
     ]
     verdict = "needs_revision" if set(failing) - {"not_answered"} else "accepted"
+    relation = "answers" if "not_answered" in failing else "close"
     body: dict[str, Any] = {
         "verdict": verdict,
         "criteria": criteria,
@@ -151,6 +155,7 @@ def build_question_check(failing: tuple[str, ...] = (), **payload: Any) -> dict[
         "suggested_rewrites": [],
         "suggested_venues": [],
         "materials_checks": [],
+        "related_papers": [{"id": "arXiv:2406.02069", "title": "PyramidKV", "relation": relation}],
         "message_to_user": "next: lifting",
     }
     body.update(payload)
@@ -264,6 +269,39 @@ def test_an_already_answered_question_is_still_accepted(validator: Any) -> None:
     result = build_question_check(failing=("not_answered",))
 
     assert find_errors(validator, result, "check_question") == []
+
+
+def test_an_answered_question_must_list_the_answering_paper(validator: Any) -> None:
+    result = build_question_check(failing=("not_answered",))
+    result["payload"]["related_papers"][0]["relation"] = "close"
+
+    assert "not_answered failed: list the answering paper with relation answers" in find_errors(
+        validator, result, "check_question"
+    )
+
+
+def test_related_papers_need_a_list_of_identified_papers(validator: Any) -> None:
+    missing = build_question_check()
+    del missing["payload"]["related_papers"]
+    unidentified = build_question_check(related_papers=[{"title": "x", "relation": "near"}])
+
+    assert find_errors(validator, missing, "check_question") == [
+        "related_papers must be a list (empty when the searches found nothing close)"
+    ]
+    assert find_errors(validator, unidentified, "check_question") == [
+        "related_papers[0] needs a title and an id or openalex_id",
+        "related_papers[0].relation must be answers or close",
+    ]
+
+
+def test_resolved_sources_say_how_intake_found_them(validator: Any) -> None:
+    result = build_contract_result()
+    result["payload"]["resolved_sources"][0]["found_by"] = "memory"
+
+    assert (
+        "resolved_sources[0].found_by must be one of ['gap_check', 'lifting', 'reference', 'taste']"
+        in find_errors(validator, result, "write_contract")
+    )
 
 
 def test_accepting_a_question_that_fails_a_criterion_is_rejected(validator: Any) -> None:

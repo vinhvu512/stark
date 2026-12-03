@@ -139,7 +139,7 @@ note in `summary`.
 | `intake_assumptions` | `{id, field, value, source, why}`; `id` `IA1`...; `source` is `user_profile`, `defaults`, `inferred` or `human_notes` (V) |
 | `question_check` | `{verdict: "accepted", rounds}` copied from the accepted stage 1 result (V) |
 | `below_bar_assessment` | `{applies, current_level, evidence, options}`; `options` from `raise_level`, `lower_tier`, `stop`; no `lower_tier` for a `B` campaign (V when `applies`) |
-| `resolved_sources` | `lit.py` records of every paper the input named or the contract cites |
+| `resolved_sources` | Every paper intake used, as `{id, openalex_id, title, year, found_by, note}` from `lit.py`. `found_by` is `reference` (the user's material), `gap_check` (every stage 1 `related_papers` entry), `lifting` (cited by the chosen option, an assumption's source or the resource analogy) or `taste` (a contribution model); `note` says in one line how it bears on the question (V) |
 | `changed_by_notes` | `{field, before, after, note}` per field a stage 3 answer changed |
 
 ## Views other tasks read
@@ -148,10 +148,13 @@ The control plane writes two files from the locked contract; every Explore task 
 
 | View | Fields |
 | --- | --- |
-| `contract.problem` | `problem` block, plus `benchmarks` and `metric` |
+| `contract.problem` | `problem` block, plus `lifting_chain` and `intake_papers` (the payload's `resolved_sources`) |
 | `contract.venue` | `target` block, plus `minimum_contribution_level` |
 
 Keep these field names exactly: frontier-scan, idea-generation and refutation-scan read them.
+Frontier-scan starts from `intake_papers` instead of finding them again, and searches with the wording of
+every `lifting_chain` level, so the papers must be complete and the chain must state each level in its
+own words.
 
 ## Stage results before the contract
 
@@ -159,5 +162,5 @@ Stages 1 and 3 return no contract. Their payloads:
 
 | Stage | `payload` fields |
 | --- | --- |
-| `check_question` | `verdict` (`accepted` or `needs_revision`), `criteria[]` (`{id, passes, reason, quote}`, one per criterion in `question-check.md`), `issues[]`, `suggested_rewrites[]` (`{question, changes}`), `suggested_venues[]`, `materials_checks[]` (`{material, status, note}`; `status` is `ok`, `issue` or `warning`), `message_to_user` (V) |
+| `check_question` | `verdict` (`accepted` or `needs_revision`), `criteria[]` (`{id, passes, reason, quote}`, one per criterion in `question-check.md`), `issues[]`, `suggested_rewrites[]` (`{question, changes}`), `suggested_venues[]`, `materials_checks[]` (`{material, status, note}`; `status` is `ok`, `issue` or `warning`), `related_papers[]` (`question-check.md`), `message_to_user` (V) |
 | `propose_lifting` | `lifting_round`, `question_kind`, `materials`, `below_bar_assessment`, `lifting_options[]` (`lifting.md`), `recommended`, `recommended_reason` (V) |

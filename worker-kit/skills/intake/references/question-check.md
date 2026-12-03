@@ -37,6 +37,15 @@ The optional materials must be real and readable, because the contract will rely
 - A material that has nothing to do with the question is a warning in `materials_checks`, not an issue:
   say why, and ask in the message whether to keep it.
 
+## Related papers
+
+Frontier-scan starts from the papers you found instead of searching for them again, so record them. In
+`related_papers[]`, list every paper the `not_answered` searches surfaced that answers the question or
+comes close (same object, same outcome, or the same mechanism under another name), at most 10, whatever
+the verdict: `{id, openalex_id, title, year, relation, note}`. `relation` is `answers` or `close`;
+`note` says in one line how it bears on the question. Take every field from `lit.py` output, never from
+memory. When `not_answered` fails, the paper it quotes is listed with `relation: "answers"`.
+
 ## Verdict
 
 - `accepted`: every blocking criterion passes and no material has an issue. `message_to_user` says what

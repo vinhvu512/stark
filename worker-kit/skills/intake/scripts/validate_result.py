@@ -76,6 +76,9 @@ ASSUMPTION_SOURCES = {"user_profile", "defaults", "inferred", "human_notes"}
 BELOW_BAR_OPTIONS = {"raise_level", "lower_tier", "stop"}
 MIN_ASSUMPTIONS, MAX_ASSUMPTIONS = 3, 8
 MAX_QUESTIONS = 9
+MAX_RELATED_PAPERS = 10
+PAPER_RELATIONS = {"answers", "close"}
+SOURCE_ORIGINS = {"reference", "gap_check", "lifting", "taste"}
 
 
 def to_list(value: Any) -> list[Any]:
@@ -315,6 +318,41 @@ def build_revision_errors(payload: Json, failed: set[str]) -> list[str]:
     return errors
 
 
+def build_paper_record_errors(name: str, paper: Json) -> list[str]:
+    """A paper record from lit.py: a title and at least one id."""
+    if is_filled(paper.get("title")) and (is_filled(paper.get("id")) or paper.get("openalex_id")):
+        return []
+    return [f"{name} needs a title and an id or openalex_id"]
+
+
+def build_related_paper_errors(related: Any, criteria: list[Json]) -> list[str]:
+    if not isinstance(related, list):
+        return ["related_papers must be a list (empty when the searches found nothing close)"]
+    papers = cast(list[Json], related)
+    errors: list[str] = []
+    if len(papers) > MAX_RELATED_PAPERS:
+        errors.append(f"related_papers holds at most {MAX_RELATED_PAPERS} papers")
+    for index, paper in enumerate(papers):
+        errors += build_paper_record_errors(f"related_papers[{index}]", paper)
+        if paper.get("relation") not in PAPER_RELATIONS:
+            errors.append(f"related_papers[{index}].relation must be answers or close")
+    is_answered = any(c.get("id") == "not_answered" and c.get("passes") is False for c in criteria)
+    if is_answered and not any(p.get("relation") == "answers" for p in papers):
+        errors.append("not_answered failed: list the answering paper with relation answers")
+    return errors
+
+
+def build_resolved_source_errors(sources: list[Json]) -> list[str]:
+    errors: list[str] = []
+    for index, source in enumerate(sources):
+        errors += build_paper_record_errors(f"resolved_sources[{index}]", source)
+        if source.get("found_by") not in SOURCE_ORIGINS:
+            errors.append(
+                f"resolved_sources[{index}].found_by must be one of {sorted(SOURCE_ORIGINS)}"
+            )
+    return errors
+
+
 def build_check_question_errors(result: Json) -> list[str]:
     payload = to_object(result.get("payload"))
     criteria = to_list(payload.get("criteria"))
@@ -328,6 +366,7 @@ def build_check_question_errors(result: Json) -> list[str]:
             errors.append(f"criterion {criterion.get('id')} needs passes and a reason")
     if any(m.get("status") not in MATERIAL_STATUSES for m in materials_checks):
         errors.append("materials_checks status must be ok, issue or warning")
+    errors += build_related_paper_errors(payload.get("related_papers"), criteria)
     verdict = payload.get("verdict")
     expected = calculate_verdict(criteria, materials_checks)
     if verdict not in VERDICTS:
@@ -462,6 +501,7 @@ def build_write_contract_errors(result: Json) -> list[str]:
         errors.append("lifting_decision.option_id must be an option id (LP1...) or own")
     if not isinstance(decision.get("rounds"), int) or decision["rounds"] < 1:
         errors.append("lifting_decision.rounds must be 1 or more")
+    errors += build_resolved_source_errors(to_list(payload.get("resolved_sources")))
     for assumption in to_list(payload.get("intake_assumptions")):
         if assumption.get("source") not in ASSUMPTION_SOURCES:
             errors.append(f"intake assumption {assumption.get('id')} has source outside the enum")
