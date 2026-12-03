@@ -1,0 +1,17 @@
+{
+  "case": "test-time-adaptation",
+  "seeded_from": "SAR, ICLR 2023 (arXiv 2302.12400): the contract paraphrases its problem without its terms (test-time adaptation, entropy minimization, batch normalization).",
+  "reviewed_by": null,
+  "expected_outcome": "complete",
+  "papers": [
+    {"id": "W4322616269", "arxiv": "2302.12400", "title": "Towards Stable Test-Time Adaptation in Dynamic Wild World", "roles": ["target", "closes_opening"], "assumptions": ["A2"]},
+    {"id": "W3119543788", "arxiv": "2006.10726", "title": "Tent: Fully Test-time Adaptation by Entropy Minimization", "roles": ["closest", "sota", "closes_opening"], "assumptions": ["A1"]},
+    {"id": "W3038628659", "arxiv": "1909.13231", "title": "Test-Time Training with Self-Supervision for Generalization under Distribution Shifts", "roles": ["renamed"], "assumptions": []},
+    {"id": "W7133206185", "arxiv": "2110.09506", "title": "MEMO: Test Time Robustness Via Adaptation and Augmentation", "roles": ["renamed", "closes_opening"], "assumptions": ["A2"]},
+    {"id": "W4225774191", "arxiv": "2204.02610", "title": "Efficient Test-Time Model Adaptation without Forgetting", "roles": ["closest", "closes_opening"], "assumptions": ["A3"]},
+    {"id": "W4312897837", "arxiv": "2203.13591", "title": "Continual Test-Time Domain Adaptation", "roles": ["closes_opening"], "assumptions": ["A3"]},
+    {"id": "W7133217280", "arxiv": "2208.05117", "title": "NOTE: Robust Continual Test-Time Adaptation Against Temporal Correlation", "roles": ["closes_opening"], "assumptions": ["A2"]},
+    {"id": "W4386075759", "arxiv": "2303.13899", "title": "Robust Test-Time Adaptation in Dynamic Scenarios", "roles": ["closes_opening"], "assumptions": ["A2", "A3"]},
+    {"id": "W4379924549", "arxiv": "2306.03536", "title": "On Pitfalls of Test-Time Adaptation", "roles": ["contradicts", "closes_opening"], "assumptions": ["A4"]}
+  ]
+}

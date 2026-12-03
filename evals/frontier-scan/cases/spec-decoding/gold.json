@@ -1,0 +1,17 @@
+{
+  "case": "spec-decoding",
+  "seeded_from": "EAGLE, ICML 2024 (arXiv 2401.15077): the contract paraphrases its problem without its terms (speculative decoding, draft model, verification).",
+  "reviewed_by": null,
+  "expected_outcome": "complete",
+  "papers": [
+    {"id": "W4391335474", "arxiv": "2401.15077", "title": "EAGLE: Speculative Sampling Requires Rethinking Feature Uncertainty", "roles": ["target", "closes_opening"], "assumptions": ["A2"]},
+    {"id": "W4310561894", "arxiv": "2211.17192", "title": "Fast Inference from Transformers via Speculative Decoding", "roles": ["closest", "closes_opening"], "assumptions": ["A1"]},
+    {"id": "W4319166707", "arxiv": "2302.01318", "title": "Accelerating Large Language Model Decoding with Speculative Sampling", "roles": ["renamed", "closes_opening"], "assumptions": ["A1"]},
+    {"id": "W2890152612", "arxiv": "1811.03115", "title": "Blockwise Parallel Decoding for Deep Autoregressive Models", "roles": ["renamed", "closes_opening"], "assumptions": ["A1"]},
+    {"id": "W4391124766", "arxiv": "2401.10774", "title": "Medusa: Simple LLM Inference Acceleration Framework with Multiple Decoding Heads", "roles": ["closest", "closes_opening"], "assumptions": ["A2", "A3"]},
+    {"id": "W4395112660", "arxiv": "2305.09781", "title": "SpecInfer: Accelerating Large Language Model Serving with Tree-based Speculative Inference and Verification", "roles": ["closes_opening"], "assumptions": ["A3"]},
+    {"id": "W4391590701", "arxiv": "2402.02057", "title": "Break the Sequential Dependency of LLM Inference Using Lookahead Decoding", "roles": ["renamed", "closes_opening"], "assumptions": ["A2"]},
+    {"id": "W4402672007", "arxiv": "2309.08168", "title": "Draft& Verify: Lossless Large Language Model Acceleration via Self-Speculative Decoding", "roles": ["renamed", "closes_opening"], "assumptions": ["A2"]},
+    {"id": "W4402696815", "arxiv": "2408.11049", "title": "MagicDec: Breaking the Latency-Throughput Tradeoff for Long Context Generation with Speculative Decoding", "roles": ["closes_opening"], "assumptions": ["A4"]}
+  ]
+}

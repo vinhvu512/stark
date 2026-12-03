@@ -1,0 +1,37 @@
+{
+  "research_question": "Can a language model make its answers to reasoning problems more accurate by reviewing and revising its own answers, when no external signal says whether an answer is correct?",
+  "scope": "Language models on reasoning and question-answering tasks with checkable answers; revisions made by the same model. Human feedback at test time is out of scope.",
+  "lifted_problem": "A model that could find and fix its own errors at test time would trade extra computation for accuracy; the question is under which conditions a second pass by the same model changes wrong answers into right ones more often than the reverse, and what must be learned or given for that to happen.",
+  "hidden_assumptions": [
+    {
+      "id": "A1",
+      "statement": "Asking the model to critique and revise its answer improves accuracy on its own.",
+      "class": "hidden"
+    },
+    {
+      "id": "A2",
+      "statement": "Reported gains do not depend on knowing when to stop revising, that is, on knowing which answers are already correct.",
+      "class": "hidden"
+    },
+    {
+      "id": "A3",
+      "statement": "The ability to revise is elicited by prompting, not trained.",
+      "class": "soft"
+    },
+    {
+      "id": "A4",
+      "statement": "The critique must come from the model alone, without tools or environment feedback.",
+      "class": "soft"
+    }
+  ],
+  "benchmarks": [
+    "GSM8K",
+    "MATH",
+    "HotpotQA"
+  ],
+  "metric": {
+    "name": "accuracy after revision minus accuracy before revision",
+    "direction": "higher"
+  },
+  "named_papers": []
+}
