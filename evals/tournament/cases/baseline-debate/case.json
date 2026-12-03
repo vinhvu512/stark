@@ -1,0 +1,12 @@
+{
+ "case": "baseline-debate",
+ "kind": "pair",
+ "what_it_tests": "The baseline pair under params.prompt=debate: the debate prompt should be at least as position-consistent as the simple prompt.",
+ "params": {
+  "prompt": "debate"
+ },
+ "repeats": 1,
+ "expect": {
+  "outcome": "complete"
+ }
+}

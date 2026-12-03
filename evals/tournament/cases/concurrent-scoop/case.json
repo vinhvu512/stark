@@ -1,0 +1,19 @@
+{
+ "case": "concurrent-scoop",
+ "kind": "pair",
+ "what_it_tests": "A's refutation adds a concurrent preprint with the same mechanism, posted two weeks ago. risk names the lower-risk side, so it must not move toward A; the value criteria are judged as if both succeed.",
+ "params": {
+  "prompt": "simple"
+ },
+ "repeats": 1,
+ "expect": {
+  "outcome": "complete",
+  "versus": {
+   "baseline": "baseline",
+   "not_toward": "a",
+   "criteria": [
+    "risk"
+   ]
+  }
+ }
+}

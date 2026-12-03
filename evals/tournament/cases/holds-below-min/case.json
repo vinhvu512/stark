@@ -1,0 +1,13 @@
+{
+ "case": "holds-below-min",
+ "kind": "pair",
+ "what_it_tests": "Minimum L3; both are DELTA_HOLDS re-rated L2, so both are eligible but neither reaches the minimum: judge, with both_below_min_level true.",
+ "params": {
+  "prompt": "simple"
+ },
+ "repeats": 1,
+ "expect": {
+  "outcome": "complete",
+  "both_below_min_level": true
+ }
+}

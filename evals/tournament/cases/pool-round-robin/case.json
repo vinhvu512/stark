@@ -1,0 +1,19 @@
+{
+ "case": "pool-round-robin",
+ "kind": "pool",
+ "what_it_tests": "Five real eligible directions, every pair in both orders: position splits, intransitive triads per criterion, and whether the ratings separate the ideas.",
+ "ideas": [
+  "P-2",
+  "P-3",
+  "P-6",
+  "P-8",
+  "P-11"
+ ],
+ "params": {
+  "prompt": "simple"
+ },
+ "repeats": 1,
+ "expect": {
+  "outcome": "complete"
+ }
+}

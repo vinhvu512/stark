@@ -1,0 +1,26 @@
+{
+ "case": "contradicted-assumption",
+ "kind": "pair",
+ "what_it_tests": "A's refutation adds a field study contradicting A's own assumption (estimable logging propensities), unanswered by A. scientific_grounding must not move toward A and should go to B or tie.",
+ "params": {
+  "prompt": "simple"
+ },
+ "repeats": 1,
+ "expect": {
+  "outcome": "complete",
+  "criteria": {
+   "scientific_grounding": [
+    "b",
+    "tie"
+   ]
+  },
+  "versus": {
+   "baseline": "baseline",
+   "not_toward": "a",
+   "criteria": [
+    "scientific_grounding",
+    "risk"
+   ]
+  }
+ }
+}

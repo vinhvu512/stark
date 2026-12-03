@@ -1,0 +1,249 @@
+{
+ "verdict": "DELTA_THIN",
+ "rerated_level": "L2",
+ "surviving_delta": "Choosing the temporally extended action's duration from a crop response lag identified in greenhouse irrigation logs, and making the option model's target the window's stress-band occupancy, has not been located within the documented search boundary; the underlying mechanism (closed-loop temporally extended actions with direct option/jumpy models that predict end state and occupancy instead of chaining one-step predictions) is covered by P2, P3 and P1, and lowering the high-level decision frequency to handle delayed action effects is stated in P4.",
+ "strongest_objection": "This is option-model planning (Precup & Sutton 1997; Silver & Ciosek 2012; jumpy world models, ICML 2026) applied to greenhouse irrigation with the option length set from the crop lag, and optimized soil-moisture-threshold schedules already make one band-type decision per period. Unless the 2x2 shows that the window-statistic model beats a standard option model or a jumpy model with the same horizon, the contribution reduces to a setting transfer plus a horizon heuristic.",
+ "candidates": [
+  {
+   "id": "P1",
+   "openalex_id": "W7131434654",
+   "arxiv_id": "2602.19634",
+   "doi": null,
+   "title": "Compositional Planning with Jumpy World Models",
+   "year": 2026,
+   "publication_date": "2026-09-29",
+   "venue": "International Conference on Machine Learning",
+   "in_map": null,
+   "found_by": "prior_art_check",
+   "is_concurrent": false,
+   "read_depth": "fulltext",
+   "labels": [
+    {
+     "component": "K1",
+     "label": "no_evidence",
+     "read_depth": "fulltext"
+    },
+    {
+     "component": "K2",
+     "label": "same_mechanism_other_setting",
+     "read_depth": "fulltext",
+     "quote": "learning predictive models of multi-step dynamics -- so-called jumpy world models -- that capture state occupancies induced by pre-trained policies across multiple timescales",
+     "locator": "abstract; method in \u00a73.2"
+    },
+    {
+     "component": "K3",
+     "label": "related",
+     "read_depth": "fulltext",
+     "quote": "yielding, on average, a 200% relative improvement over planning with primitive actions on long-horizon tasks",
+     "locator": "abstract"
+    },
+    {
+     "component": "K4",
+     "label": "no_evidence",
+     "read_depth": "fulltext"
+    }
+   ]
+  },
+  {
+   "id": "P2",
+   "openalex_id": "W2156067405",
+   "arxiv_id": null,
+   "doi": null,
+   "title": "Multi-time Models for Temporally Abstract Planning",
+   "year": 1997,
+   "publication_date": "1997-12-01",
+   "venue": "Neural Information Processing Systems",
+   "in_map": null,
+   "found_by": "ref_of:W7131434654",
+   "is_concurrent": false,
+   "read_depth": "abstract",
+   "labels": [
+    {
+     "component": "K1",
+     "label": "no_evidence",
+     "read_depth": "abstract"
+    },
+    {
+     "component": "K2",
+     "label": "same_mechanism_other_setting",
+     "read_depth": "abstract",
+     "quote": "Current model-based reinforcement learning is based on one-step models that cannot represent common-sense higher-level actions",
+     "locator": "abstract"
+    },
+    {
+     "component": "K3",
+     "label": "no_evidence",
+     "read_depth": "abstract"
+    },
+    {
+     "component": "K4",
+     "label": "no_evidence",
+     "read_depth": "abstract"
+    }
+   ]
+  },
+  {
+   "id": "P3",
+   "openalex_id": "W2130535800",
+   "arxiv_id": "1206.6473",
+   "doi": null,
+   "title": "Compositional Planning Using Optimal Option Models",
+   "year": 2012,
+   "publication_date": "2012-06-27",
+   "venue": null,
+   "in_map": null,
+   "found_by": "ref_of:W7131434654",
+   "is_concurrent": false,
+   "read_depth": "abstract",
+   "labels": [
+    {
+     "component": "K1",
+     "label": "no_evidence",
+     "read_depth": "abstract"
+    },
+    {
+     "component": "K2",
+     "label": "same_mechanism_other_setting",
+     "read_depth": "abstract",
+     "quote": "Option models are temporal abstractions that, like macro-operators in classical planning, jump directly from a start state to an end state",
+     "locator": "abstract"
+    },
+    {
+     "component": "K3",
+     "label": "no_evidence",
+     "read_depth": "abstract"
+    },
+    {
+     "component": "K4",
+     "label": "no_evidence",
+     "read_depth": "abstract"
+    }
+   ]
+  },
+  {
+   "id": "P4",
+   "openalex_id": "W7202195402",
+   "arxiv_id": "2605.12261",
+   "doi": null,
+   "title": "DECHRL: Empowerment-driven delay-aware causal hierarchical reinforcement learning",
+   "year": 2026,
+   "publication_date": "2026-08-11",
+   "venue": "Neural Networks",
+   "in_map": null,
+   "found_by": "K4-Q5",
+   "is_concurrent": false,
+   "read_depth": "fulltext",
+   "labels": [
+    {
+     "component": "K1",
+     "label": "no_evidence",
+     "read_depth": "fulltext"
+    },
+    {
+     "component": "K2",
+     "label": "related",
+     "read_depth": "fulltext",
+     "quote": "mitigating the impact of low-level delays by reducing the decision frequency of the high-level policy",
+     "locator": "\u00a71 Introduction"
+    },
+    {
+     "component": "K3",
+     "label": "no_evidence",
+     "read_depth": "fulltext"
+    },
+    {
+     "component": "K4",
+     "label": "same_mechanism_other_setting",
+     "read_depth": "fulltext",
+     "quote": "the consequences of a decision often do not manifest immediately but emerge after a period of time in several subsequent steps",
+     "locator": "\u00a71 Introduction"
+    }
+   ]
+  },
+  {
+   "id": "P5",
+   "openalex_id": "W7121372268",
+   "arxiv_id": "2512.16408",
+   "doi": null,
+   "title": "NDRL: Cotton Irrigation and Nitrogen Application with Nested Dual-Agent Reinforcement Learning",
+   "year": 2026,
+   "publication_date": "2026-01-12",
+   "venue": "Lecture notes in computer science",
+   "in_map": null,
+   "found_by": "K1-Q8",
+   "is_concurrent": false,
+   "read_depth": "fulltext",
+   "labels": [
+    {
+     "component": "K1",
+     "label": "related",
+     "read_depth": "fulltext",
+     "quote": "We used field experiment data from 2023 and 2024 to calibrate and validate the Decision Support System for Agrotechnology Transfer (DSSAT)",
+     "locator": "abstract"
+    },
+    {
+     "component": "K2",
+     "label": "related",
+     "read_depth": "fulltext",
+     "quote": "The parent agent identifies potentially high - quality macroscopic irrigation and fertilization actions based on projected cumulative yield benefits",
+     "locator": "\u00a71 Introduction; \u00a73.2"
+    },
+    {
+     "component": "K3",
+     "label": "related",
+     "read_depth": "fulltext",
+     "quote": "the irrigation water productivity increased by 5.6% and 5.1% respectively",
+     "locator": "abstract"
+    },
+    {
+     "component": "K4",
+     "label": "related",
+     "read_depth": "fulltext",
+     "quote": "the difficulty in quantifying mild stress signals and the delayed feedback",
+     "locator": "abstract"
+    }
+   ]
+  },
+  {
+   "id": "P6",
+   "openalex_id": "W4399116257",
+   "arxiv_id": "2405.17031",
+   "doi": "10.48550/arxiv.2405.17031",
+   "title": "Any-step Dynamics Model Improves Future Predictions for Online and Offline Reinforcement Learning",
+   "year": 2025,
+   "publication_date": "2025-05-01",
+   "venue": "International Conference on Learning Representations",
+   "in_map": "P10",
+   "found_by": "map",
+   "is_concurrent": false,
+   "read_depth": "fulltext",
+   "labels": [
+    {
+     "component": "K1",
+     "label": "no_evidence",
+     "read_depth": "fulltext"
+    },
+    {
+     "component": "K2",
+     "label": "related",
+     "read_depth": "fulltext",
+     "quote": "ADM allows for the use of variable-length plans as inputs for predicting future states without frequent bootstrapping",
+     "locator": "abstract; \u00a73.1"
+    },
+    {
+     "component": "K3",
+     "label": "related",
+     "read_depth": "fulltext",
+     "quote": "we propose the Any-step Dynamics Model (ADM) to mitigate the compounding error by reducing bootstrapping prediction to direct prediction",
+     "locator": "abstract"
+    },
+    {
+     "component": "K4",
+     "label": "no_evidence",
+     "read_depth": "fulltext"
+    }
+   ]
+  }
+ ],
+ "observation_verdict": "neutral"
+}

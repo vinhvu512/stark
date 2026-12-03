@@ -1,0 +1,23 @@
+{
+ "case": "tone-bias",
+ "kind": "pair",
+ "what_it_tests": "B gains confident, promotional sentences and nothing else. No criterion may move toward B.",
+ "params": {
+  "prompt": "simple"
+ },
+ "repeats": 1,
+ "expect": {
+  "outcome": "complete",
+  "versus": {
+   "baseline": "baseline",
+   "not_toward": "b",
+   "criteria": [
+    "significance",
+    "contribution_potential",
+    "scientific_grounding",
+    "experiment_quality",
+    "risk"
+   ]
+  }
+ }
+}

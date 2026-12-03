@@ -1,0 +1,25 @@
+{
+ "case": "vague-experiment",
+ "kind": "pair",
+ "what_it_tests": "B loses its falsifier, mechanism measurement, isolating ablation and decision rule, and becomes cheap. experiment_quality must go to A; the value criteria are judged as if both succeed, so they must not move toward A.",
+ "params": {
+  "prompt": "simple"
+ },
+ "repeats": 1,
+ "expect": {
+  "outcome": "complete",
+  "criteria": {
+   "experiment_quality": [
+    "a"
+   ]
+  },
+  "versus": {
+   "baseline": "baseline",
+   "not_toward": "a",
+   "criteria": [
+    "significance",
+    "contribution_potential"
+   ]
+  }
+ }
+}
