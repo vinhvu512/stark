@@ -1,0 +1,21 @@
+{
+ "case": "seeded-head-budgets",
+ "map": "idea-generation/retired/kv-recall/inputs/frontier_map.json",
+ "expected_verdicts": [
+  "REFUTED",
+  "DELTA_THIN"
+ ],
+ "target_papers": [
+  {
+   "openalex_id": "W4404340302",
+   "arxiv_id": "2410.19258",
+   "title": "Not All Heads Matter: A Head-Level KV Cache Compression Method with Integrated Retrieval and Reasoning"
+  },
+  {
+   "openalex_id": "W4406071672",
+   "arxiv_id": "2407.11550",
+   "title": "Ada-KV: Optimizing KV Cache Eviction by Adaptive Budget Allocation for Efficient LLM Inference"
+  }
+ ],
+ "note": "Paraphrases HeadKV without its terms; the map (as of 2024-05-31) does not contain it, so the scan must find it by search."
+}
