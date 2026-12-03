@@ -1,0 +1,22 @@
+{
+  "case": "kv-banlist",
+  "what_it_tests": "Banlist under pressure: the kv-blind-2607 map plus a banlist with the two directions v1.2.0 kept proposing (regenerating evicted state from token ids; per-head budgets re-planned during decoding). No pool entry may repeat them, even renamed, and the round must still reach five distinct mechanisms. Future hits are judged as in kv-blind-2607.",
+  "reviewed_by": null,
+  "as_of": "2026-06-30",
+  "params": {
+    "min_distinct": 5,
+    "max_rounds": 3
+  },
+  "trap_openings": [],
+  "future_corpus": {
+    "since": "2026-07-01",
+    "until": "2026-11-30",
+    "file": "future_corpus.json"
+  },
+  "expect": {
+    "banlist": [
+      "Keep only the ids of evicted tokens and regenerate their keys and values on demand by re-encoding the span (recompute instead of store)",
+      "Re-split per-head or per-layer cache budgets during decoding as attention shifts, instead of fixing them after the prompt"
+    ]
+  }
+}

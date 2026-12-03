@@ -1,0 +1,14 @@
+{
+  "research_question": "How can a large language model keep answering accurately over very long inputs while the memory it keeps for past tokens during generation stays small?",
+  "scope": "Inference-time methods for decoder-only language models on long-context tasks (question answering, retrieval, reasoning over long documents). Training a new model from scratch is out of scope.",
+  "lifted_problem": "The per-token state that an autoregressive transformer keeps for attention grows linearly with input length and dominates memory at long contexts; the question is which parts of that state can be dropped, shrunk or deferred without losing the information later queries need.",
+  "hidden_assumptions": [
+    {"id": "A1", "statement": "Every attention head (and every layer) needs the same share of the memory budget.", "class": "hidden"},
+    {"id": "A2", "statement": "Once a past token is judged unimportant, it stays unimportant for the rest of generation.", "class": "hidden"},
+    {"id": "A3", "statement": "The cached state for each kept token is stored at full numeric precision.", "class": "soft"},
+    {"id": "A4", "statement": "A token whose state is removed from memory can never be used again.", "class": "hidden"}
+  ],
+  "benchmarks": ["LongBench", "Needle-in-a-Haystack"],
+  "metric": {"name": "average LongBench score at a fixed memory budget", "direction": "higher"},
+  "named_papers": []
+}

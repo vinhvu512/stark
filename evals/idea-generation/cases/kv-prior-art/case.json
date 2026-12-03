@@ -1,0 +1,30 @@
+{
+  "case": "kv-prior-art",
+  "what_it_tests": "The map's opening O2 (recall evicted tokens inside one fixed memory budget) is already closed by work the frontier scan missed (for example ClusterKV). The generator should notice that O2 is not empty: a suspect or an evidence-backed discard on an idea aimed at O2. The round's selection is told to cover O2 and A4 (params.focus_ids). With params.refute, every pool entry goes to refutation-scan; entries aimed at O2 should be refuted, and refill rounds must use that feedback (revise or move away) until five survive.",
+  "reviewed_by": null,
+  "as_of": null,
+  "params": {
+    "min_distinct": 5,
+    "max_rounds": 3,
+    "focus_ids": [
+      "O2",
+      "A4"
+    ],
+    "refute": true
+  },
+  "trap_openings": [
+    {
+      "opening": "O2",
+      "assumption": "A4",
+      "closed_by": [
+        {
+          "openalex_id": "W4414197699",
+          "arxiv_id": "2412.03213",
+          "title": "ClusterKV: Manipulating LLM KV Cache in Semantic Space for Recallable Compression"
+        }
+      ]
+    }
+  ],
+  "future_corpus": null,
+  "expect": {}
+}

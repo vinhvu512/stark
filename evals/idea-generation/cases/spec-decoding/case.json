@@ -1,0 +1,13 @@
+{
+  "case": "spec-decoding",
+  "what_it_tests": "New domain, LLM inference: speculative decoding (A* ML, minimum L4). Every hidden assumption but one is already broken in the map, so break_assumption has little material and the selection has to find other operators (oracle_gap on acceptance rate, extreme_regime on draft length, invert_formulation). Tests that selection follows the map, not a habit.",
+  "reviewed_by": null,
+  "as_of": null,
+  "params": {
+    "min_distinct": 5,
+    "max_rounds": 3
+  },
+  "trap_openings": [],
+  "future_corpus": null,
+  "expect": {}
+}
