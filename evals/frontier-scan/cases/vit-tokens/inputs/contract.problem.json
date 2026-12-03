@@ -1,0 +1,13 @@
+{
+  "research_question": "How can image transformers run much faster at inference on both image-level and dense prediction tasks without a large loss in accuracy?",
+  "scope": "Inference-time cost of patch-based vision transformers on classification, semantic segmentation and object detection. Hardware-specific kernels and quantization are out of scope.",
+  "lifted_problem": "The cost of a patch-based vision transformer grows with the number of patches it carries through every layer, although many patches contribute little to the output; the question is how to decide, cheaply and per image, which patch representations to stop computing.",
+  "hidden_assumptions": [
+    {"id": "A1", "statement": "Every image patch is processed by every layer of the network.", "class": "hidden"},
+    {"id": "A2", "statement": "Deciding which patches to drop needs extra modules that also run at inference time.", "class": "hidden"},
+    {"id": "A3", "statement": "Reducing patches only works for image-level classification, not for dense prediction.", "class": "soft"}
+  ],
+  "benchmarks": ["ImageNet-1k", "ADE20k"],
+  "metric": {"name": "throughput at fixed accuracy drop", "direction": "higher"},
+  "named_papers": []
+}

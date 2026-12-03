@@ -1,0 +1,17 @@
+{
+  "case": "oversmoothing",
+  "seeded_from": "Wu et al., ICLR 2023 (arXiv 2212.10701): the contract paraphrases its problem without its terms (oversmoothing, GNN, GCN).",
+  "reviewed_by": null,
+  "expected_outcome": "complete",
+  "papers": [
+    {"id": "W4312107640", "arxiv": "2212.10701", "title": "A Non-Asymptotic Analysis of Oversmoothing in Graph Neural Networks", "roles": ["target", "closes_opening"], "assumptions": ["A3"]},
+    {"id": "W2964051675", "arxiv": "1801.07606", "title": "Deeper Insights Into Graph Convolutional Networks for Semi-Supervised Learning", "roles": ["closest"], "assumptions": []},
+    {"id": "W2978508283", "arxiv": "1905.10947", "title": "Graph Neural Networks Exponentially Lose Expressive Power for Node Classification", "roles": ["closest", "renamed"], "assumptions": []},
+    {"id": "W2975868979", "arxiv": "1909.12223", "title": "PairNorm: Tackling Oversmoothing in GNNs", "roles": ["closes_opening"], "assumptions": ["A1"]},
+    {"id": "W2996268457", "arxiv": "1907.10903", "title": "DropEdge: Towards Deep Graph Convolutional Networks on Node Classification", "roles": ["closes_opening"], "assumptions": ["A1"]},
+    {"id": "W3034492151", "arxiv": "2007.02133", "title": "Simple and Deep Graph Convolutional Networks", "roles": ["closes_opening"], "assumptions": ["A1"]},
+    {"id": "W2998496395", "arxiv": "1909.03211", "title": "Measuring and Relieving the Over-Smoothing Problem for Graph Neural Networks from the Topological View", "roles": ["closest"], "assumptions": []},
+    {"id": "W4281555548", "arxiv": "2205.12156", "title": "Not too little, not too much: a theoretical analysis of graph (over)smoothing", "roles": ["contradicts", "closes_opening"], "assumptions": ["A2"]},
+    {"id": "W4353007232", "arxiv": "2303.10993", "title": "A Survey on Oversmoothing in Graph Neural Networks", "roles": ["closest"], "assumptions": []}
+  ]
+}
