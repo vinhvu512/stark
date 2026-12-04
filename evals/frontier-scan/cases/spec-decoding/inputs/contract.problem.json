@@ -1,0 +1,37 @@
+{
+  "research_question": "How can a large language model emit several output tokens for each expensive forward pass of the full model while its outputs keep exactly the same distribution as ordinary one-token-at-a-time generation?",
+  "scope": "Inference-time methods for autoregressive decoder-only language models; the model's output distribution must not change. Training a new base model is out of scope.",
+  "lifted_problem": "Generation from an autoregressive model is sequential, so latency grows with output length even when hardware sits idle; the question is how to use the idle parallel capacity to commit more than one token per pass of the large model without changing what the model would have produced.",
+  "hidden_assumptions": [
+    {
+      "id": "A1",
+      "statement": "Each output token needs its own full forward pass of the large model.",
+      "class": "hidden"
+    },
+    {
+      "id": "A2",
+      "statement": "Cheap guesses of future tokens must come from a separate, smaller model.",
+      "class": "hidden"
+    },
+    {
+      "id": "A3",
+      "statement": "Guessed tokens are checked as a single linear sequence.",
+      "class": "soft"
+    },
+    {
+      "id": "A4",
+      "statement": "A speedup measured for one request at a time also holds when many long requests are served together.",
+      "class": "hidden"
+    }
+  ],
+  "benchmarks": [
+    "MT-Bench",
+    "HumanEval",
+    "GSM8K"
+  ],
+  "metric": {
+    "name": "wall-clock speedup over standard decoding at identical output distribution",
+    "direction": "higher"
+  },
+  "named_papers": []
+}

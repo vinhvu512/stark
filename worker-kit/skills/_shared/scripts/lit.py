@@ -22,11 +22,13 @@ Environment:
 from __future__ import annotations
 
 import argparse
+import contextlib
 import datetime
 import fcntl
 import functools
 import hashlib
 import html
+import io
 import json
 import math
 import os
@@ -87,6 +89,67 @@ OWN_CODE_PHRASE = re.compile(
     flags=re.I,
 )
 VENUES_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "venues.json")
+CORE_RANKS_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "core_ranks.json")
+GENERIC_WORKS_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "generic_works.json")
+TOPIC_KEY = "_topic"
+FIELD_ALIASES = {
+    "nlp": "ai",
+    "robotics": "ai",
+    "vision": "cv",
+    "ir": "data",
+    "db": "data",
+    "se": "se_pl",
+    "pl": "se_pl",
+}
+CORE_RANK_CLASSES = {"A*": "astar", "A": "a"}
+CORE_TITLE_STOPWORDS = frozenset(
+    {
+        "a",
+        "an",
+        "and",
+        "the",
+        "of",
+        "on",
+        "in",
+        "for",
+        "to",
+        "with",
+        "its",
+        "acm",
+        "ieee",
+        "usenix",
+        "siam",
+        "international",
+        "intl",
+        "int",
+        "annual",
+        "conference",
+        "conf",
+        "proceedings",
+        "proc",
+        "symposium",
+        "symp",
+        "meeting",
+        "joint",
+        "jt",
+    }
+)
+MIN_CORE_TITLE_SIMILARITY = 0.75
+SEEN_KINDS = ("paper", "root_candidate")
+SEEN_FIELDS = (
+    "openalex_id",
+    "arxiv_id",
+    "doi",
+    "title",
+    "year",
+    "venue_class",
+    "core_rank",
+    "cited_by_count",
+    "found_by",
+)
+SEEN_ABSTRACT_CHARS = 1500
+MIN_TERM_WORDS = 2
+CONFERENCE_WORDS = re.compile(r"\b(conference|symposium|proceedings|meeting|congress)\b", re.I)
 VENUE_ALIASES = {
     "nips": "NeurIPS",
     "s&p": "SP",
@@ -107,6 +170,7 @@ BRIEF_FIELDS = (
     "publication_date",
     "venue_class",
     "venue_acronym",
+    "core_rank",
     "cited_by_count",
     "citations_per_month",
     "last_author",
@@ -171,7 +235,15 @@ def resolve_until() -> str | None:
     return until if re.fullmatch(r"\d{4}-\d{2}-\d{2}", until) else None
 
 
-VERSION_FIELDS = ("doi", "venue", "venue_type", "venue_class", "venue_acronym", "venue_evidence")
+VERSION_FIELDS = (
+    "doi",
+    "venue",
+    "venue_type",
+    "venue_class",
+    "venue_acronym",
+    "venue_evidence",
+    "core_rank",
+)
 
 
 def to_list(value: Any) -> list[Any]:
@@ -229,7 +301,17 @@ def publish_record(record: dict[str, Any]) -> None:
     if capped is None:
         HIDDEN_AFTER_UNTIL.append(str(record.get("kind")))
         return
+    if capped.get("kind") in SEEN_KINDS:
+        save_seen_paper(capped)
     print(json.dumps(capped, ensure_ascii=False), flush=True)
+
+
+def save_seen_paper(record: dict[str, Any]) -> None:
+    """Log every paper lit.py printed, so `pool` can see what the worker saw but never screened."""
+    seen = {k: record.get(k) for k in SEEN_FIELDS if record.get(k) is not None}
+    seen["abstract"] = str(record.get("abstract") or "")[:SEEN_ABSTRACT_CHARS]
+    with open(os.path.join(resolve_scratch_dir(), "seen.jsonl"), "a") as handle:
+        handle.write(json.dumps(seen, ensure_ascii=False) + "\n")
 
 
 def publish_gap(source: str, step: str, error: str) -> None:
@@ -427,6 +509,206 @@ def assert_source_open(usage: dict[str, Any], source: str) -> None:
         )
 
 
+def read_seen_papers() -> dict[str, dict[str, Any]]:
+    """Every paper lit.py printed in this task, merged by its first id; abstracts kept if any."""
+    path = os.path.join(resolve_scratch_dir(), "seen.jsonl")
+    merged: dict[str, dict[str, Any]] = {}
+    if not os.path.exists(path):
+        return merged
+    with open(path) as handle:
+        for line in handle:
+            paper = json.loads(line)
+            key = paper.get("openalex_id") or paper.get("arxiv_id") or paper.get("doi")
+            if not key:
+                continue
+            known = merged.setdefault(key, {})
+            abstract = known.get("abstract") or paper.get("abstract") or ""
+            known.update({k: v for k, v in paper.items() if v})
+            known["abstract"] = abstract
+    return merged
+
+
+def read_terms_file(path: str | None) -> dict[str, list[str]]:
+    """terms.json as {key: [lowercased phrases]}; {} without a file."""
+    if not path:
+        return {}
+    with open(path) as handle:
+        terms = to_object(json.load(handle))
+    return {
+        str(k): [str(t).lower().strip() for t in to_list(v) if str(t).strip()]
+        for k, v in terms.items()
+    }
+
+
+def to_assumption_terms(terms: dict[str, list[str]]) -> dict[str, list[str]]:
+    """Assumption phrases of at least two words; `_topic` (names of the problem) is not one."""
+    return {
+        key: [t for t in phrases if len(t.split()) >= MIN_TERM_WORDS]
+        for key, phrases in terms.items()
+        if key != TOPIC_KEY
+    }
+
+
+@functools.lru_cache(maxsize=1)
+def read_generic_patterns() -> list[tuple[str, re.Pattern[str]]]:
+    """(category, pattern) for background works; [] when the list is not installed."""
+    if not os.path.exists(GENERIC_WORKS_PATH):
+        return []
+    with open(GENERIC_WORKS_PATH) as handle:
+        listed = to_object(json.load(handle))
+    return [
+        (category, re.compile(str(pattern)))
+        for category, patterns in listed.items()
+        if not category.startswith("_")
+        for pattern in to_list(patterns)
+    ]
+
+
+def is_topic_paper(paper: dict[str, Any], terms: dict[str, list[str]]) -> bool:
+    """True when the title or abstract names the problem: any phrase in terms.json, whole words."""
+    text = f"{paper.get('title') or ''} {paper.get('abstract') or ''}".lower()
+    phrases = [t for phrases in terms.values() for t in phrases]
+    return any(re.search(r"\b" + re.escape(t) + r"\b", text) for t in phrases)
+
+
+def find_generic_reason(
+    candidate: dict[str, Any], paper: dict[str, Any], terms: dict[str, list[str]]
+) -> str | None:
+    """Why a pool candidate is a background work to skip, or None to screen it.
+
+    Only works found through citations alone whose title matches generic_works.json qualify, and
+    never one whose title or abstract contains a task phrase (citation counts are not used: highly
+    cited works such as Reflexion are often exactly the closest work)."""
+    if any(not r.startswith("cited by") for r in candidate["reasons"]) or is_topic_paper(
+        paper, terms
+    ):
+        return None
+    title = str(paper.get("title") or "").lower()
+    for category, pattern in read_generic_patterns():
+        if pattern.search(title):
+            return f"generic {category}: title matches '{pattern.pattern}'"
+    return None
+
+
+def find_term_matches(
+    seen: dict[str, dict[str, Any]], terms: dict[str, list[str]]
+) -> dict[str, list[str]]:
+    """Seen papers whose title or abstract contains an assumption phrase: id -> reasons."""
+    matches: dict[str, list[str]] = {}
+    for key, paper in seen.items():
+        text = f"{paper.get('title') or ''} {paper.get('abstract') or ''}".lower()
+        hits = [f"{a}: {t}" for a, phrases in terms.items() for t in phrases if t in text]
+        if hits:
+            matches[key] = hits
+    return matches
+
+
+def read_pool_file() -> dict[str, dict[str, Any]]:
+    path = os.path.join(resolve_scratch_dir(), "must_screen.json")
+    if not os.path.exists(path):
+        return {}
+    with open(path) as handle:
+        return {c["key"]: c for c in to_list(json.load(handle).get("candidates"))}
+
+
+def build_pool_candidate(key: str, paper: dict[str, Any], reasons: list[str]) -> dict[str, Any]:
+    fields = ("openalex_id", "arxiv_id", "doi", "title", "year", "venue_class", "core_rank")
+    return {"key": key, **{k: paper.get(k) for k in fields}, "reasons": reasons}
+
+
+def publish_pool(args: argparse.Namespace) -> int:
+    """The must-screen pool, computed from what the task saw; it only grows between calls.
+
+    Intake papers, works cited by at least --min-count core papers (any year, any venue), and
+    seen papers matching an assumption's phrases (the --max-term-matches most cited)."""
+    pool = read_pool_file()
+    seen = read_seen_papers()
+
+    def add(key: str, paper: dict[str, Any], reason: str) -> None:
+        candidate = pool.setdefault(key, build_pool_candidate(key, paper, []))
+        if reason not in candidate["reasons"]:
+            candidate["reasons"].append(reason)
+
+    try:
+        for paper in read_openalex_batch(args.intake or [], "intake"):
+            add(paper["openalex_id"], paper, "intake")
+        core_ids = resolve_openalex_ids(args.core or [])
+        references = read_reference_lists(core_ids)
+    except SourceError as err:
+        publish_gap("openalex", "pool", str(err))
+        return 2
+    citing_core: dict[str, set[str]] = {}
+    for core_id, cited in references.items():
+        for work_id in cited:
+            citing_core.setdefault(work_id, set()).add(core_id)
+    min_count = max(args.min_count, math.ceil(len(references) * args.min_share))
+    frequent = sorted(
+        (w for w, c in citing_core.items() if len(c) >= min_count),
+        key=lambda w: -len(citing_core[w]),
+    )
+    terms = read_terms_file(args.terms)
+    fetched: dict[str, dict[str, Any]] = {}
+    try:
+        for paper in read_openalex_batch(frequent, "pool"):
+            count = len(citing_core[paper["openalex_id"]])
+            fetched[paper["openalex_id"]] = paper
+            add(paper["openalex_id"], paper, f"cited by {count} of {len(references)} core")
+    except SourceError as err:
+        publish_gap("openalex", "pool batch", str(err))
+    if terms:
+        matches = find_term_matches(seen, to_assumption_terms(terms))
+        ranked = sorted(
+            matches, key=lambda k: (-len(matches[k]), -(seen[k].get("cited_by_count") or 0))
+        )
+        for key in ranked[: args.max_term_matches]:
+            for reason in matches[key]:
+                add(key, seen[key], "assumption " + reason)
+    for key, candidate in pool.items():
+        paper = fetched.get(key) or seen.get(key) or candidate
+        reason = find_generic_reason(candidate, paper, terms)
+        if reason:
+            candidate["auto_excluded"] = reason
+        else:
+            candidate.pop("auto_excluded", None)
+    with open(os.path.join(resolve_scratch_dir(), "must_screen.json"), "w") as handle:
+        json.dump({"candidates": list(pool.values())}, handle, ensure_ascii=False, indent=1)
+    skipped = [c for c in pool.values() if c.get("auto_excluded")]
+    for candidate in pool.values():
+        if not candidate.get("auto_excluded"):
+            publish_record({"kind": "pool_candidate", **candidate})
+    for candidate in skipped:
+        title = str(candidate.get("title"))[:70]
+        print(f"# auto_excluded {candidate['key']} {title}: {candidate['auto_excluded']}")
+    save_ledger_entry(
+        {
+            "step": "pool",
+            "core": len(references),
+            "min_count": min_count,
+            "candidates": len(pool),
+            "auto_excluded": len(skipped),
+        }
+    )
+    return 0
+
+
+def publish_core_ranks(args: argparse.Namespace) -> int:
+    """CORE ICORE2026 entries for a venue name or acronym: exact acronym first, then by title."""
+    query = args.name.strip()
+    conferences = read_core_ranks()
+    exact = [c for c in conferences if str(c.get("acronym", "")).lower() == query.lower()]
+    scored = sorted(
+        ((calculate_core_title_similarity(str(c.get("title")), query), c) for c in conferences),
+        key=lambda pair: -pair[0],
+    )
+    similar = [c for score, c in scored[:5] if score >= MIN_CORE_TITLE_SIMILARITY / 2]
+    matches = exact + [c for c in similar if c not in exact]
+    for conference in matches:
+        publish_record({"kind": "core_rank", "query": query, **conference})
+    if not matches:
+        publish_record({"kind": "core_rank", "query": query, "rank": "not found"})
+    return 0
+
+
 def publish_usage(args: argparse.Namespace) -> int:
     """Print requests, cache hits, budget left and open breakers for this task."""
     usage = read_usage()
@@ -576,6 +858,24 @@ def find_venue_claim(comment: str) -> dict[str, str] | None:
                 "venue_acronym": venue["acronym"],
                 "venue_evidence": "arxiv comment: " + comment[:160],
             }
+    return find_core_venue_claim(text, comment)
+
+
+def find_core_venue_claim(text: str, comment: str) -> dict[str, str] | None:
+    """A CORE A* or A conference the curated list lacks, named with a year in an arXiv comment."""
+    for conference in read_core_ranks():
+        rank_class = CORE_RANK_CLASSES.get(str(conference.get("rank")))
+        acronym = str(conference.get("acronym") or "")
+        if rank_class is None or len(acronym) < 3:
+            continue
+        pattern = r"\b" + re.escape(acronym.lower()) + r"\s*['’]?\s*(19|20)?\d{2}\b"
+        if re.search(pattern, text):
+            return {
+                "venue_class": rank_class + "_claimed",
+                "venue_acronym": acronym,
+                "venue_evidence": "arxiv comment: " + comment[:160],
+                "core_rank": str(conference.get("rank")),
+            }
     return None
 
 
@@ -618,11 +918,86 @@ def build_author_fields(authorships: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
+@functools.lru_cache(maxsize=1)
+def read_core_ranks() -> list[dict[str, Any]]:
+    """CORE ICORE2026 conferences ({acronym, title, rank}); [] when the list is not installed."""
+    if not os.path.exists(CORE_RANKS_PATH):
+        return []
+    with open(CORE_RANKS_PATH) as handle:
+        return to_list(json.load(handle).get("conferences"))
+
+
+def to_core_title_tokens(name: str) -> frozenset[str]:
+    words = re.findall(r"[a-z]+", name.lower())
+    return frozenset(w for w in words if w not in CORE_TITLE_STOPWORDS and len(w) > 1)
+
+
+def calculate_core_title_similarity(core_title: str, source_name: str) -> float:
+    """Jaccard similarity of content words; for titles of 4+ words, the share of them the source
+    name contains, since proceedings names add words ("Human Language Technologies")."""
+    core_words, source_words = to_core_title_tokens(core_title), to_core_title_tokens(source_name)
+    if len(core_words) < 2 or not source_words:
+        return 0.0
+    shared = len(core_words & source_words)
+    containment = shared / len(core_words) if len(core_words) >= 4 else 0.0
+    return max(shared / len(core_words | source_words), containment)
+
+
+def find_core_conference(source_name: str) -> tuple[dict[str, Any], str] | None:
+    """The CORE entry a conference source name refers to: by its acronym, then by its title.
+
+    Title matching needs a conference word in the name, so journals ("Machine Learning",
+    "Neural Networks") never match a conference that shares their words."""
+    name = source_name.strip()
+    if not name or re.search(read_venue_list()["global_exclude"], name.lower()):
+        return None
+    conferences = read_core_ranks()
+    by_acronym = {str(c.get("acronym", "")).lower(): c for c in conferences}
+    named = re.findall(r"\(([A-Za-z][\w&-]{1,15})\)", name) + re.findall(r"\b[A-Z]{3,}\b", name)
+    for acronym in named:
+        if acronym.lower() in by_acronym:
+            return by_acronym[acronym.lower()], "CORE acronym in source name: " + name
+    if not CONFERENCE_WORDS.search(name):
+        return None
+    scored = [(calculate_core_title_similarity(str(c.get("title")), name), c) for c in conferences]
+    best_score, best = max(scored, key=lambda pair: pair[0], default=(0.0, None))
+    if best is None or best_score < MIN_CORE_TITLE_SIMILARITY:
+        return None
+    return best, f"CORE title match ({best_score:.2f}, check it): {best.get('title')} ~ {name}"
+
+
+def find_core_venue(source_names: list[str]) -> dict[str, str | None] | None:
+    """Venue fields from the CORE list for a source the curated list does not name."""
+    for name in source_names:
+        match = find_core_conference(name or "")
+        if match is None:
+            continue
+        conference, evidence = match
+        rank = str(conference.get("rank"))
+        return {
+            "venue_class": CORE_RANK_CLASSES.get(rank, "other"),
+            "venue_acronym": conference.get("acronym"),
+            "venue_evidence": evidence,
+            "core_rank": rank,
+        }
+    return None
+
+
 def build_venue_fields(source_names: list[str], fallback_class: str) -> Mapping[str, str | None]:
+    """Curated list first, then the CORE list; `core_rank` is "not found" when neither knows it."""
     venue = find_venue(source_names)
     if venue:
-        return venue
-    return {"venue_class": fallback_class, "venue_acronym": None, "venue_evidence": None}
+        rank = "A*" if venue["venue_class"] == "astar" else None
+        return {**venue, "core_rank": rank}
+    core_venue = find_core_venue(source_names) if fallback_class != "preprint" else None
+    if core_venue:
+        return core_venue
+    return {
+        "venue_class": fallback_class,
+        "venue_acronym": None,
+        "venue_evidence": None,
+        "core_rank": "not found",
+    }
 
 
 def to_paper_from_openalex(work: dict[str, Any], found_by: str) -> dict[str, Any]:
@@ -830,6 +1205,13 @@ def read_openalex_batch(openalex_ids: list[str], found_by: str) -> list[dict[str
         id_filter = "openalex_id:" + "|".join(short_ids[start : start + 50])
         works = read_openalex_works([id_filter], sort=None, limit=50)
         papers += [to_paper_from_openalex(w, found_by) for w in works]
+    # The id filter silently misses some works that /works/{id} returns, so fetch those one by one.
+    returned = {p.get("openalex_id") for p in papers}
+    for missing_id in [i for i in short_ids if i and i not in returned]:
+        try:
+            papers.append(to_paper_from_openalex(get_openalex_work(missing_id), found_by))
+        except SourceError as err:
+            publish_gap("openalex", f"{found_by} {missing_id}", str(err))
     return papers
 
 
@@ -842,8 +1224,17 @@ def resolve_venue_selection(selection: str) -> list[dict[str, Any]]:
         return [v for c, v in pairs if c == "astar"]
     if wanted == {"top"}:
         return [v for _, v in pairs]
+    fields = set(read_venue_list()["fields"])
+    acronyms = {v["acronym"].lower() for _, v in pairs}
+    wanted = {FIELD_ALIASES.get(w, w) for w in wanted}
+    unknown = sorted(wanted - fields - acronyms)
+    if unknown:
+        raise SourceError(
+            f"--venues: unknown field or venue {unknown}; fields are {sorted(fields)}"
+        )
     by_field = [v for _, v in pairs if wanted & set(v["fields"])]
-    return by_field or [v for _, v in pairs if v["acronym"].lower() in wanted]
+    by_acronym = [v for _, v in pairs if v["acronym"].lower() in wanted and v not in by_field]
+    return by_field + by_acronym
 
 
 def build_venue_filter(venues: list[dict[str, Any]], step: str) -> str:
@@ -1143,6 +1534,17 @@ def read_reference_lists(openalex_ids: list[str]) -> dict[str, list[str]]:
         for work in works:
             cited = [to_short_openalex_id(r) or "" for r in to_list(work.get("referenced_works"))]
             references[to_short_openalex_id(work["id"]) or ""] = cited
+    for missing_id in [i for i in short_ids if i and i not in references]:
+        try:
+            path = build_openalex_work_path(missing_id)
+            work = read_json_url(
+                "openalex", build_openalex_url(path, {"select": "referenced_works"})
+            )
+        except SourceError as err:
+            publish_gap("openalex", f"references {missing_id}", str(err))
+            continue
+        cited = [to_short_openalex_id(r) or "" for r in to_list(work.get("referenced_works"))]
+        references[missing_id] = cited
     return references
 
 
@@ -1172,7 +1574,8 @@ def publish_roots(args: argparse.Namespace) -> int:
     for core_id, cited in references.items():
         for work_id in cited:
             citing_core.setdefault(work_id, set()).add(core_id)
-    threshold = max(2, math.ceil(len(references) * args.min_share))
+    share_threshold = math.ceil(len(references) * args.min_share)
+    threshold = max(2, args.min_count if args.min_count else share_threshold)
     ranked = sorted(
         (w for w, c in citing_core.items() if len(c) >= threshold),
         key=lambda w: -len(citing_core[w]),
@@ -1182,7 +1585,8 @@ def publish_roots(args: argparse.Namespace) -> int:
     except SourceError as err:
         publish_gap("openalex", "roots batch", str(err))
         return 2
-    older = [p for p in papers if (p.get("publication_date") or "9999") < args.before]
+    before = args.before or "9999"
+    older = [p for p in papers if (p.get("publication_date") or "9999") < before]
     older.sort(key=lambda p: (-len(citing_core[p["openalex_id"]]), -(p.get("cited_by_count") or 0)))
     for paper in older[: args.cap]:
         cited_by_core = len(citing_core[paper["openalex_id"]])
@@ -1294,7 +1698,7 @@ def publish_venue(args: argparse.Namespace) -> int:
             publish_gap("openalex", f"venue {identifier}", "; ".join(errors) or "not found")
             exit_code = 2
             continue
-        is_listed = paper.get("venue_class") in ("astar", "top_journal", "extra_approved")
+        is_listed = paper.get("venue_class") in ("astar", "a", "top_journal", "extra_approved")
         if not is_listed and paper.get("arxiv_id") and paper.get("source") != "arxiv":
             try:
                 arxiv_paper = find_arxiv_paper(paper["arxiv_id"], "venue")
@@ -1305,8 +1709,8 @@ def publish_venue(args: argparse.Namespace) -> int:
                 paper = {
                     **paper,
                     **{
-                        k: arxiv_paper[k]
-                        for k in ("venue_class", "venue_acronym", "venue_evidence")
+                        k: arxiv_paper.get(k)
+                        for k in ("venue_class", "venue_acronym", "venue_evidence", "core_rank")
                     },
                 }
         publish_record(
@@ -1322,6 +1726,7 @@ def publish_venue(args: argparse.Namespace) -> int:
                     "venue_class",
                     "venue_acronym",
                     "venue_evidence",
+                    "core_rank",
                 )
             }
             | {"kind": "venue"}
@@ -1736,9 +2141,14 @@ def build_parser() -> argparse.ArgumentParser:
     add_abstract_option(expand)
     expand.set_defaults(handler=publish_expansion)
 
-    roots = commands.add_parser("roots", help="older works cited by many core papers")
-    roots.add_argument("core", nargs="+", help="ids of the recent core papers")
-    roots.add_argument("--before", required=True, help="YYYY-MM-DD; only works published earlier")
+    roots = commands.add_parser(
+        "roots", help="works cited by many core papers (older ones with --before)"
+    )
+    roots.add_argument("core", nargs="+", help="ids of the core papers")
+    roots.add_argument("--before", help="YYYY-MM-DD; only works published earlier (default: any)")
+    roots.add_argument(
+        "--min-count", type=int, help="cited by at least this many core papers (overrides share)"
+    )
     roots.add_argument(
         "--min-share", type=float, default=0.25, help="share of core papers citing it"
     )
@@ -1784,9 +2194,81 @@ def build_parser() -> argparse.ArgumentParser:
     verify.add_argument("--file", help='JSON list of {"id", "title", "year", "author"}')
     verify.set_defaults(handler=publish_verdicts)
 
+    batch = commands.add_parser("batch", help="run a JSON list of commands; one deduped table")
+    batch.add_argument(
+        "file", help='JSON list of argument lists, e.g. [["search", "--query", "x"]]'
+    )
+    batch.set_defaults(handler=publish_batch)
+
+    pool = commands.add_parser("pool", help="the must-screen pool (only grows; see SKILL.md)")
+    pool.add_argument("--core", nargs="*", help="ids of every core paper kept so far")
+    pool.add_argument("--intake", nargs="*", help="ids of the intake papers")
+    pool.add_argument("--terms", help='JSON file {"A1": ["two-word phrase", ...], ...}')
+    pool.add_argument("--min-count", type=int, default=3)
+    pool.add_argument(
+        "--min-share", type=float, default=0.0, help="and at least this share of the core papers"
+    )
+    pool.add_argument("--max-term-matches", type=int, default=40)
+    pool.set_defaults(handler=publish_pool)
+
+    core_rank = commands.add_parser("core-rank", help="CORE ICORE2026 rank of a conference")
+    core_rank.add_argument("name", help="acronym or name, e.g. DAC or 'Design Automation'")
+    core_rank.set_defaults(handler=publish_core_ranks)
+
     usage = commands.add_parser("usage", help="requests, cache hits, budget left, open breakers")
     usage.set_defaults(handler=publish_usage)
     return parser
+
+
+def to_table_row(record: dict[str, Any], sources: list[str]) -> str:
+    """One compact line per paper for title screening."""
+    venue = " ".join(
+        str(record.get(k)) for k in ("venue_class", "venue_acronym", "core_rank") if record.get(k)
+    )
+    paper_id = record.get("openalex_id") or record.get("arxiv_id") or record.get("doi")
+    return (
+        f"{paper_id} | {record.get('year')} | {venue} | {record.get('cited_by_count') or 0} cites"
+        f" | {str(record.get('title') or '')[:110]} | {','.join(sources)}"
+    )
+
+
+def publish_batch(args: argparse.Namespace) -> int:
+    """Run many lit.py commands in one call; save each one's records, print one deduped table.
+
+    The batch file is a JSON list of argument lists, e.g. [["search", "--query", "x", "--qid",
+    "Q1"]]. Full records go to <scratch>/batch/<n>.jsonl; the table shows each paper once."""
+    with open(args.file) as handle:
+        commands = [[str(a) for a in to_list(c)] for c in to_list(json.load(handle))]
+    out_dir = os.path.join(resolve_scratch_dir(), "batch")
+    os.makedirs(out_dir, exist_ok=True)
+    first_seen: dict[str, dict[str, Any]] = {}
+    sources: dict[str, list[str]] = {}
+    for index, command in enumerate(commands, start=1):
+        if command[:1] == ["batch"]:
+            continue
+        label = command[command.index("--qid") + 1] if "--qid" in command else f"#{index}"
+        buffer = io.StringIO()
+        with contextlib.redirect_stdout(buffer):
+            try:
+                main(command)
+            except SystemExit:
+                print(json.dumps({"kind": "gap", "query_or_step": label, "error": "bad arguments"}))
+        lines = buffer.getvalue().splitlines()
+        with open(os.path.join(out_dir, f"{index:03d}.jsonl"), "w") as handle:
+            handle.write("\n".join(lines) + "\n")
+        records = [json.loads(line) for line in lines if line.startswith("{")]
+        papers = [r for r in records if r.get("kind") in SEEN_KINDS]
+        print(f"# {label} {' '.join(command[:1])}: {len(papers)} papers -> batch/{index:03d}.jsonl")
+        for record in records:
+            if record.get("kind") in ("gap", "note"):
+                print("# " + json.dumps(record, ensure_ascii=False))
+        for paper in papers:
+            key = str(paper.get("dedup_key") or paper.get("openalex_id") or paper.get("title"))
+            first_seen.setdefault(key, paper)
+            sources.setdefault(key, []).append(label)
+    for key, paper in first_seen.items():
+        print(to_table_row(paper, sources[key]))
+    return 0
 
 
 def main(argv: list[str] | None = None) -> int:
