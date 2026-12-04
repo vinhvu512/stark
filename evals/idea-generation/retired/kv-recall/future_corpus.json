@@ -1,0 +1,650 @@
+[
+ {
+  "id": "W4399414358",
+  "arxiv_id": "2406.02069",
+  "title": "PyramidKV: Dynamic KV Cache Compression based on Pyramidal Information Funneling",
+  "earliest_date": "2024-06-01",
+  "venue": "arXiv",
+  "abstract": "In this study, we investigate whether attention-based information flow inside large language models (LLMs) is aggregated through noticeable patterns for long context processing. Our observations reveal that LLMs aggregate information through Pyramidal Information Funneling where attention is scattering widely in lower layers, progressively consolidating within specific contexts, and ultimately focusing on critical tokens (a.k.a massive activation or attention sink) in higher layers. Motivated by these insights, we developed PyramidKV, a novel and effective KV cache compression method. This approach dynamically adjusts the KV cache size across different layers, allocating more cache in lower layers and less in higher ones, diverging from traditional methods that maintain a uniform KV cache size. Our experimental evaluations, utilizing the LongBench benchmark, show that PyramidKV matches the performance of models with a full KV cache while retaining only 12% of the KV cache, thus significantly reducing memory usage. In scenarios emphasizing memory efficiency, where only 0.7% of the KV cache is maintained, PyramidKV surpasses other KV cache compression techniques, achieving up to a 20.5 absolute accuracy improvement on TREC dataset. In the Needle-in-a-Haystack experiment, PyramidKV outperforms competing methods in maintaining long-context comprehension in LLMs; notably, retaining just 128 KV cache entries enables the LLAMA-3-70B model to achieve 100.0 Acc. performance.",
+  "found_by": "kv cache compression"
+ },
+ {
+  "id": "W4404088479",
+  "arxiv_id": "2410.15252",
+  "title": "Lossless KV Cache Compression to 2%",
+  "earliest_date": "2024-10-01",
+  "venue": "arXiv",
+  "abstract": "Large language models have revolutionized data processing in numerous domains, with their ability to handle extended context reasoning receiving notable recognition. To speed up inference, maintaining a key-value (KV) cache memory is essential. Nonetheless, the growing demands for KV cache memory create significant hurdles for efficient implementation. This work introduces a novel architecture, Cross-Layer Latent Attention (CLLA), aimed at compressing the KV cache to less than 2% of its original size while maintaining comparable performance levels. CLLA integrates multiple aspects of KV cache compression, including attention head/dimension reduction, layer sharing, and quantization techniques, into a cohesive framework. Our extensive experiments demonstrate that CLLA achieves lossless performance on most tasks while utilizing minimal KV cache, marking a significant advancement in practical KV cache compression.",
+  "found_by": "kv cache compression"
+ },
+ {
+  "id": "W4403928595",
+  "arxiv_id": "2410.00161",
+  "title": "KV-Compress: Paged KV-Cache Compression with Variable Compression Rates per Attention Head",
+  "earliest_date": "2024-10-01",
+  "venue": "arXiv",
+  "abstract": "Context lengths of Large Language Models (LLMs) have exploded in recent years, with 128k-token context becoming a standard and million-token context becoming a reality. Efficiently supporting long-context inference remains challenging as the memory that must be allocated in key-value (KV) cache for a generation scales with its context length, limiting the number of long-context requests that can be served concurrently under a given memory budget. KV cache compression can mitigate this issue by removing under-utilized KVs from each attention head's cache and reducing its memory footprint. Higher theoretical compression rates can be achieved when the number of removed KVs varies across attention heads, but application of such a strategy within existing inference frameworks adds fragmentation and cannot realize the theoretical compression rates in physical memory. We introduce KV-Compress, a novel compression method that evicts contiguous KV blocks within a PagedAttention framework, reducing the memory footprint of the KV cache proportionally to this theoretical compression rate. Our method achieves state-of-the-art performance on LongBench for both Mistral-7B-Instruct-v0.2 and Llama-3.1-8B-Instruct while lowering the total number of compressed KVs by 4x compared with prior methods. Evaluations on Llama-3.1-8B-Instruct and Llama-3.1-70B-Instruct-FP8 achieve compression rates up to 8x with negligible impact on performance, and up to 64x while retaining over 90% of full-cache perf [...]",
+  "found_by": "kv cache compression"
+ },
+ {
+  "id": "W4415155461",
+  "arxiv_id": "2504.09261",
+  "title": "Head-Aware KV Cache Compression for Efficient Visual Autoregressive Modeling",
+  "earliest_date": "2025-04-01",
+  "venue": "AAAI Publications (The Association for the Advancement of Artificial Intelligence (AAAI))",
+  "abstract": "Visual Autoregressive (VAR) models adopt a next-scale prediction paradigm, offering high-quality content generation with substantially fewer decoding steps. However, existing VAR models suffer from significant attention complexity and severe memory overhead due to the accumulation of key-value (KV) caches across scales. In this paper, we tackle this challenge by introducing KV cache compression into the next-scale generation paradigm. We begin with a crucial observation: attention heads in VAR models can be divided into two functionally distinct categories: Contextual Heads focus on maintaining semantic consistency, while Structural Heads are responsible for preserving spatial coherence. This structural divergence causes existing one-size-fits-all compression methods to perform poorly on VAR models. To address this, we propose HACK, a training-free Head-Aware KV cache Compression frameworK. HACK utilizes an offline classification scheme to separate head types, enabling it to apply pattern-specific compression strategies with asymmetric cache budgets for each category. By doing so, HACK effectively constrains the average KV cache length within a fixed budget $B$, reducing the theoretical attention complexity from $\\mathcal{O}(n^4)$ to $\\mathcal{O}(Bn^2)$. Extensive experiments on multiple VAR models across text-to-image and class-conditional tasks validate the effectiveness and generalizability of HACK. It achieves up to 70% KV cache compression without degrading output qualit [...]",
+  "found_by": "kv cache compression"
+ },
+ {
+  "id": "W4415335909",
+  "arxiv_id": "2503.02812",
+  "title": "Q-Filters: Leveraging QK Geometry for Efficient KV Cache Compression",
+  "earliest_date": "2025-03-01",
+  "venue": "arXiv",
+  "abstract": "Autoregressive language models rely on a Key-Value (KV) Cache, which avoids re-computing past hidden states during generation, making it faster. As model sizes and context lengths grow, the KV Cache becomes a significant memory bottleneck, which calls for compression methods that limit its size during generation. In this paper, we discover surprising properties of Query (Q) and Key (K) vectors that allow us to efficiently approximate attention scores without computing the attention maps. We propose Q-Filters, a training-free KV Cache compression method that filters out less crucial Key-Value pairs based on a single context-agnostic projection. Contrarily to many alternatives, Q-Filters is compatible with FlashAttention, as it does not require direct access to attention weights. Experimental results in long-context settings demonstrate that Q-Filters is competitive with attention-based compression methods such as SnapKV in retrieval tasks while consistently outperforming efficient compression schemes such as Streaming-LLM in generation setups. Notably, Q-Filters achieves a 99% accuracy in the needle-in-a-haystack task with a x32 compression level while reducing the generation perplexity drop by up to 65% in text generation compared to Streaming-LLM.",
+  "found_by": "kv cache compression"
+ },
+ {
+  "id": "W4416130961",
+  "arxiv_id": "2505.24357",
+  "title": "ReCalKV: Low-Rank KV Cache Compression via Head Reordering and Offline Calibration",
+  "earliest_date": "2025-05-01",
+  "venue": "arXiv",
+  "abstract": "Large language models (LLMs) have demonstrated remarkable performance, but their long-context reasoning remains constrained by the excessive memory required for the Key-Value (KV) cache. This makes KV cache compression a critical step toward efficient long-context inference. Recent methods have explored low-rank techniques to reduce the hidden size of the KV cache. However, they neglect the distinct roles and varying importance of Keys and Values, leading to significant performance drops under high compression. To address this, we propose ReCalKV, a post-training low-rank KV cache compression approach with tailored strategies for Keys and Values. For Keys, we propose Head-wise Similarity aware Reordering (HSR), which clusters structurally similar heads into groups, enabling more accurate low-rank approximation via grouped SVD. For Values, we propose Offline Value Calibration (OVC), which efficiently calibrates the value projection matrix using calibration data without training, ensuring an accurate representation of contextual information. Extensive experiments show that ReCalKV consistently outperforms existing low-rank compression methods, achieving high compression ratios with minimal performance loss. The code and models will be available at:https://github.com/XIANGLONGYAN/ReCalKV.",
+  "found_by": "kv cache compression"
+ },
+ {
+  "id": "W4408938444",
+  "arxiv_id": "2503.11108",
+  "title": "Time and Memory Trade-off of KV-Cache Compression in Tensor Transformer Decoding",
+  "earliest_date": "2025-03-01",
+  "venue": "arXiv",
+  "abstract": "The key-value (KV) cache in the tensor version of transformers presents a significant bottleneck during inference. While previous work analyzes the fundamental space complexity barriers in standard attention mechanisms [Haris and Onak, 2025], our work generalizes the space complexity barriers result to tensor attention version. Our theoretical contributions rely on a reduction from communication complexity and deduce the memory lower bound for tensor-structured attention mechanisms when $d = \u03a9(\\log n)$. Furthermore, we introduce two types of tensor attention cache and present a trade-off between time and memory for two scenarios. Overall, our work provides a theoretical foundation for us to understand the time-memory tradeoff of KV-Cache compression in tensor attention decoding and offers more perspectives in developing more memory-efficient tensor attention Transformer architectures.",
+  "found_by": "kv cache compression"
+ },
+ {
+  "id": "W4405354869",
+  "arxiv_id": "2412.09036",
+  "title": "ZigZagkv: Dynamic KV Cache Compression for Long-context Modeling based on Layer Uncertainty",
+  "earliest_date": "2024-12-01",
+  "venue": "arXiv",
+  "abstract": "Large Language models (LLMs) have become a research hotspot. To accelerate the inference of LLMs, storing computed caches in memory has become the standard technique. However, as the inference length increases, growing KV caches might lead to out-of-memory issues. Many existing methods address this issue through KV cache compression, primarily by preserving key tokens throughout all layers to reduce information loss. Most of them allocate a uniform budget size for each layer to retain. However, we observe that the minimum budget sizes needed to retain essential information vary across layers and models based on the perspectives of attention and hidden state output. Building on this observation, this paper proposes a simple yet effective KV cache compression method that leverages layer uncertainty to allocate budget size for each layer. Experimental results show that the proposed method can reduce memory usage of the KV caches to only $\\sim$20\\% when compared to Full KV inference while achieving nearly lossless performance.",
+  "found_by": "kv cache compression"
+ },
+ {
+  "id": "W4416371376",
+  "arxiv_id": "2503.10714",
+  "title": "ZSMerge: Zero-Shot KV Cache Compression for Memory-Efficient Long-Context LLMs",
+  "earliest_date": "2025-03-01",
+  "venue": "arXiv",
+  "abstract": "The linear growth of key-value (KV) cache memory and quadratic computational in attention mechanisms complexity pose significant bottlenecks for large language models (LLMs) in long-context processing. While existing KV cache optimization methods address these challenges through token pruning or feature merging, they often incur irreversible information loss or require costly parameter retraining. To this end, we propose ZSMerge, a dynamic KV cache compression framework designed for efficient cache management, featuring three key operations: (1) fine-grained memory allocation guided by multi-dimensional token importance metrics at head-level granularity, (2) a residual merging mechanism that preserves critical context through compensated attention scoring, and (3) a zero-shot adaptation mechanism compatible with diverse LLM architectures without requiring retraining. ZSMerge significantly enhances memory efficiency and inference speed with negligible performance degradation across LLMs. When applied to LLaMA2-7B, it demonstrates a 20:1 compression ratio for key-value cache retention (reducing memory footprint to 5\\% of baseline) while sustaining comparable generation quality, coupled with triple throughput gains at extreme 54k-token contexts that eliminate out-of-memory failures. The code is available at https://github.com/SusCom-Lab/ZSMerge.",
+  "found_by": "kv cache compression"
+ },
+ {
+  "id": "W4414578287",
+  "arxiv_id": "2503.08461",
+  "title": "FastCache: Optimizing Multimodal LLM Serving through Lightweight KV-Cache Compression Framework",
+  "earliest_date": "2025-03-01",
+  "venue": "arXiv",
+  "abstract": "Multi-modal Large Language Models (MLLMs) serving systems commonly employ KV-cache compression to reduce memory footprint. However, existing compression methods introduce significant processing overhead and queuing delays, particularly in concurrent serving scenarios. We present \\texttt{FastCache}, a novel serving framework that effectively addresses these challenges through two key innovations: (1) a dynamic batching strategy that optimizes request scheduling across prefill, compression, and decode stages, and (2) an efficient KV-cache memory pool mechanism that eliminates memory fragmentation while maintaining high GPU utilization. Our comprehensive experiments on the GQA and MileBench datasets demonstrate that \\texttt{FastCache} achieves up to 19.3$\\times$ reduction in Time-To-First-Token (TTFT) and 12.1$\\times$ improvement in throughput compared to state-of-the-art baselines. The system maintains stable performance under high-concurrency scenarios (up to 40 req/s) while reducing average memory consumption by 20\\%. These results establish \\texttt{FastCache} as an efficient solution for real-world LLM serving systems with KV-cache compression.",
+  "found_by": "kv cache compression"
+ },
+ {
+  "id": "W4415085075",
+  "arxiv_id": "2503.01586",
+  "title": "EliteKV: Scalable KV Cache Compression via RoPE Frequency Selection and Joint Low-Rank Projection",
+  "earliest_date": "2025-03-01",
+  "venue": "arXiv",
+  "abstract": "Rotary Position Embedding (RoPE) enables each attention head to capture multi-frequency information along the sequence dimension and is widely applied in foundation models. However, the nonlinearity introduced by RoPE complicates optimization of the key state in the Key-Value (KV) cache for RoPE-based attention. Existing KV cache compression methods typically store key state before rotation and apply the transformation during decoding, introducing additional computational overhead. This paper introduces EliteKV, a flexible modification framework for RoPE-based models supporting variable KV cache compression ratios. EliteKV first identifies the intrinsic frequency preference of each head using RoPElite, selectively restoring linearity to certain dimensions of key within attention computation. Building on this, joint low-rank compression of key and value enables partial cache sharing. Experimental results show that with minimal uptraining on only $0.6\\%$ of the original training data, RoPE-based models achieve a $75\\%$ reduction in KV cache size while preserving performance within a negligible margin. Furthermore, EliteKV consistently performs well across models of different scales within the same family.",
+  "found_by": "kv cache compression"
+ },
+ {
+  "id": "W4403749471",
+  "arxiv_id": "2407.12077",
+  "title": "GoldFinch: High Performance RWKV/Transformer Hybrid with Linear Pre-Fill and Extreme KV-Cache Compression",
+  "earliest_date": "2024-07-01",
+  "venue": "arXiv",
+  "abstract": "We introduce GoldFinch, a hybrid Linear Attention/Transformer sequence model that uses a new technique to efficiently generate a highly compressed and reusable KV-Cache in linear time and space with respect to sequence length. GoldFinch stacks our new GOLD transformer on top of an enhanced version of the Finch (RWKV-6) architecture. We train up to 1.5B parameter class models of the Finch, Llama, and GoldFinch architectures, and find dramatically improved modeling performance relative to both Finch and Llama. Our cache size savings increase linearly with model layer count, ranging from 756-2550 times smaller than the traditional transformer cache for common sizes, enabling inference of extremely large context lengths even on limited hardware. Although autoregressive generation has O(n) time complexity per token because of attention, pre-fill computation of the entire initial cache state for a submitted context costs only O(1) time per token due to the use of a recurrent neural network (RNN) to generate this cache. We release our trained weights and training code under the Apache 2.0 license for community use.",
+  "found_by": "kv cache compression"
+ },
+ {
+  "id": "W4400337965",
+  "arxiv_id": "2407.01527",
+  "title": "KV Cache Compression, But What Must We Give in Return? A Comprehensive Benchmark of Long Context Capable Approaches",
+  "earliest_date": "2024-07-01",
+  "venue": "arXiv",
+  "abstract": "Long context capability is a crucial competency for large language models (LLMs) as it mitigates the human struggle to digest long-form texts. This capability enables complex task-solving scenarios such as book summarization, code assistance, and many more tasks that are traditionally manpower-intensive. However, transformer-based LLMs face significant challenges with long context input due to the growing size of the KV cache and the intrinsic complexity of attending to extended inputs; where multiple schools of efficiency-driven approaches - such as KV cache quantization, token dropping, prompt compression, linear-time sequence models, and hybrid architectures - have been proposed to produce efficient yet long context-capable models. Despite these advancements, no existing work has comprehensively benchmarked these methods in a reasonably aligned environment. In this work, we fill this gap by providing a taxonomy of current methods and evaluating 10+ state-of-the-art approaches across seven categories of long context tasks. Our work reveals numerous previously unknown phenomena and offers insights - as well as a friendly workbench - for the future development of long context-capable LLMs. The source code is available at https://github.com/henryzhongsc/longctx_bench.",
+  "found_by": "kv cache compression"
+ },
+ {
+  "id": "W4405307151",
+  "arxiv_id": "2412.08521",
+  "title": "EMS: Adaptive Evict-then-Merge Strategy for Head-wise KV Cache Compression Based on Global-Local Importance",
+  "earliest_date": "2024-12-01",
+  "venue": "arXiv",
+  "abstract": "As large language models (LLMs) continue to advance, the demand for higher quality and faster processing of long contexts across various applications is growing. KV cache is widely adopted as it stores previously generated key and value tokens, effectively reducing redundant computations during inference. However, as memory overhead becomes a significant concern, efficient compression of KV cache has gained increasing attention. Most existing methods perform compression from two perspectives: identifying important tokens and designing compression strategies. However, these approaches often produce biased distributions of important tokens due to the influence of accumulated attention scores or positional encoding. Furthermore, they overlook the sparsity and redundancy across different heads, which leads to difficulties in preserving the most effective information at the head level. To this end, we propose EMS to overcome these limitations, while achieving better KV cache compression under extreme compression ratios. Specifically, we introduce a Global-Local score that combines accumulated attention scores from both global and local KV tokens to better identify the token importance. For the compression strategy, we design an adaptive and unified Evict-then-Merge framework that accounts for the sparsity and redundancy of KV tokens across different heads. Additionally, we implement the head-wise parallel compression through a zero-class mechanism to enhance efficiency. Extensive  [...]",
+  "found_by": "kv cache compression"
+ },
+ {
+  "id": "W4405253360",
+  "arxiv_id": "2412.05693",
+  "title": "Batch-Max: Higher LLM Throughput using Larger Batch Sizes and KV Cache Compression",
+  "earliest_date": "2024-12-01",
+  "venue": "arXiv",
+  "abstract": "Several works have developed eviction policies to remove key-value (KV) pairs from the KV cache for more efficient inference. The focus has been on compressing the KV cache after the input prompt has been processed for faster token generation. In settings with limited GPU memory, and when the input context is longer than the generation length, we show that by also compressing the KV cache during the input processing phase, larger batch sizes can be used resulting in significantly higher throughput while still maintaining the original model's accuracy.",
+  "found_by": "kv cache compression"
+ },
+ {
+  "id": "W4403578777",
+  "arxiv_id": "2410.12876",
+  "title": "In-context KV-Cache Eviction for LLMs via Attention-Gate",
+  "earliest_date": "2024-10-01",
+  "venue": "arXiv",
+  "abstract": "The KV-Cache technique has become the standard for the inference of large language models (LLMs). Yet, it is widely criticized that KV-Cache can become a bottleneck of the LLM inference system. This paper enables a novel dynamic KV-Cache eviction policy by injecting a lightweight module called Attention-Gate to the model. It accepts the global context as input and yields eviction flags for each token. The self-attention modules in the model proceed according to the flags and cache only a subset of the KV states for next token prediction. The Attention-Gates can yield various flags for different heads and layers and be easily tuned on top of a pre-trained LLM via continual pre-training or supervised fine-tuning. The computational and memory overhead introduced by Attention-Gates can be minimal. We empirically evaluate the proposed approach across multiple scenarios, showing that effective eviction of redundant tokens can not only improve efficiency but also enhance performance.",
+  "found_by": "kv cache eviction"
+ },
+ {
+  "id": "W4403965514",
+  "arxiv_id": "2408.03675",
+  "title": "NACL: A General and Effective KV Cache Eviction Framework for LLMs at Inference Time",
+  "earliest_date": "2024-08-01",
+  "venue": "arXiv",
+  "abstract": "Large Language Models (LLMs) have ignited an innovative surge of AI applications, marking a new era of exciting possibilities equipped with extended context windows. However, hosting these models is cost-prohibitive mainly due to the extensive memory consumption of KV Cache involving long-context modeling. Despite several works proposing to evict unnecessary tokens from the KV Cache, most of them rely on the biased local statistics of accumulated attention scores and report performance using unconvincing metric like perplexity on inadequate short-text evaluation. In this paper, we propose NACL, a general framework for long-context KV cache eviction that achieves more optimal and efficient eviction in a single operation during the encoding phase. Due to NACL's efficiency, we combine more accurate attention score statistics in PROXY TOKENS EVICTION with the diversified random eviction strategy of RANDOM EVICTION, aiming to alleviate the issue of attention bias and enhance the robustness in maintaining pivotal tokens for long-context modeling tasks. Notably, our method significantly improves the performance on short- and long-text tasks by 80% and 76% respectively, reducing KV Cache by up to 50% with over 95% performance maintenance. The code is available at https://github.com/PaddlePaddle/Research/tree/master/NLP/ACL2024-NACL.",
+  "found_by": "kv cache eviction"
+ },
+ {
+  "id": "W4405765355",
+  "arxiv_id": "2412.16187",
+  "title": "HashEvict: A Pre-Attention KV Cache Eviction Strategy using Locality-Sensitive Hashing",
+  "earliest_date": "2024-12-01",
+  "venue": "arXiv",
+  "abstract": "Transformer-based large language models (LLMs) use the key-value (KV) cache to significantly accelerate inference by storing the key and value embeddings of past tokens. However, this cache consumes significant GPU memory. In this work, we introduce HashEvict, an algorithm that uses locality-sensitive hashing (LSH) to compress the KV cache. HashEvict quickly locates tokens in the cache that are cosine dissimilar to the current query token. This is achieved by computing the Hamming distance between binarized Gaussian projections of the current token query and cached token keys, with a projection length much smaller than the embedding dimension. We maintain a lightweight binary structure in GPU memory to facilitate these calculations. Unlike existing compression strategies that compute attention to determine token retention, HashEvict makes these decisions pre-attention, thereby reducing computational costs. Additionally, HashEvict is dynamic - at every decoding step, the key and value of the current token replace the embeddings of a token expected to produce the lowest attention score. We demonstrate that HashEvict can compress the KV cache by 30%-70% while maintaining high performance across reasoning, multiple-choice, long-context retrieval and summarization tasks.",
+  "found_by": "kv cache eviction"
+ },
+ {
+  "id": "W4415101136",
+  "arxiv_id": "2503.08879",
+  "title": "LLMs Know What to Drop: Self-Attention Guided KV Cache Eviction for Efficient Long-Context Inference",
+  "earliest_date": "2025-03-01",
+  "venue": "arXiv",
+  "abstract": "Efficient long-context inference is critical as large language models (LLMs) adopt context windows of ranging from 128K to 1M tokens. However, the growing key-value (KV) cache and the high computational complexity of attention create significant bottlenecks in memory usage and latency. In this paper, we find that attention in diverse long-context tasks exhibits sparsity, and LLMs implicitly \"know\" which tokens can be dropped or evicted at the head level after the pre-filling stage. Based on this insight, we propose Self-Attention Guided Eviction~(SAGE-KV), a simple and effective KV eviction cache method for long-context inference. After prefilling, our method performs a one-time top-k selection at both the token and head levels to compress the KV cache, enabling efficient inference with the reduced cache. Evaluations on LongBench and three long-context LLMs (Llama3.1-8B-Instruct-128k, Llama3-8B-Prolong-512k-Instruct, and Qwen2.5-7B-Instruct-128k) show that SAGE-KV maintains accuracy comparable to full attention while significantly improving efficiency. Specifically, SAGE-KV achieves 4x higher memory efficiency with improved accuracy over the static KV cache selection method StreamLLM, and 2x higher memory efficiency with better accuracy than the dynamic KV cache selection method Quest.",
+  "found_by": "kv cache eviction"
+ },
+ {
+  "id": "W4414455597",
+  "arxiv_id": "2504.14051",
+  "title": "CAOTE: KV Cache Selection for LLMs via Attention Output Error-Based Token Eviction",
+  "earliest_date": "2025-04-01",
+  "venue": "arXiv",
+  "abstract": "While long context support of large language models has extended their abilities, it also incurs challenges in memory and compute which becomes crucial bottlenecks in resource-restricted devices. Token eviction, a widely adopted post-training methodology designed to alleviate the bottlenecks by evicting less important tokens from the cache, typically uses attention scores as proxy metrics for token importance. However, one major limitation of attention score as a token-wise importance metrics is that it lacks the information about contribution of tokens to the attention output. In this paper, we propose a simple eviction criterion based on the contribution of cached tokens to attention outputs. Our method, CAOTE, optimizes for eviction error due to token eviction, by seamlessly integrating attention scores and value vectors. This is the first method which uses value tokens on top of attention-based eviction scores in closed-form. Additionally, CAOTE can act as a meta-heuristic method with flexible usage with any token eviction method. We show that CAOTE, when combined with the state-of-the-art attention score-based methods, always improves accuracies on the downstream task, indicating the importance of leveraging information from values during token eviction process.",
+  "found_by": "kv cache eviction"
+ },
+ {
+  "id": "W4400611829",
+  "arxiv_id": "2407.08454",
+  "title": "Model Tells You Where to Merge: Adaptive KV Cache Merging for LLMs on Long-Context Tasks",
+  "earliest_date": "2024-07-01",
+  "venue": "arXiv",
+  "abstract": "How to efficiently serve Large Language Models (LLMs) has become a pressing issue because of their huge computational cost in their autoregressive generation process. To mitigate computational costs, LLMs often employ the KV Cache technique to improve the generation speed. While improving the computational efficiency, the storage requirements of the KV cache are substantial, particularly in long-context scenarios, leading to significant memory consumption. Existing KV cache eviction methods often degrade the performance of LLMs in long-context scenarios due to the information loss introduced by eviction. In this paper, we propose a novel KV cache merging approach, called KVMerger, to achieve adaptive KV cache compression for long-context tasks without significant performance degradation under constrained memory budgets. Our approach is inspired by the intriguing observation that key states exhibit high similarity at the token level within a single sequence. To facilitate merging, we develop an effective yet straightforward merging set identification algorithm to identify suitable KV states for merging. Our merging set identification algorithm stimulates the second observation that KV cache sparsity, from similarity perspective, is independent of the dataset and remains persistent at the model level. Subsequently, we propose a Gaussian kernel weighted merging algorithm to selectively merge all states within each merging set. We conduct extensive experiments to demonstrate the  [...]",
+  "found_by": "kv cache eviction"
+ },
+ {
+  "id": "W4407764021",
+  "arxiv_id": "2502.13176",
+  "title": "BaKlaVa -- Budgeted Allocation of KV cache for Long-context Inference",
+  "earliest_date": "2025-02-01",
+  "venue": "arXiv",
+  "abstract": "In Large Language Model (LLM) inference, Key-Value (KV) caches (KV-caches) are essential for reducing time complexity. However, they result in a linear increase in GPU memory as the context length grows. While recent work explores KV-cache eviction and compression policies to reduce memory usage, they often consider uniform KV-caches across all attention heads, leading to suboptimal performance. We introduce BaKlaVa, a method to allocate optimal memory for individual KV-caches across the model by estimating the importance of each KV-cache. Our empirical analysis demonstrates that not all KV-caches are equally critical for LLM performance. Using a one-time profiling approach, BaKlaVa assigns optimal memory budgets to each KV-cache. We evaluated our method on LLaMA-3-8B, and Qwen2.5-7B models, achieving up to a 70\\% compression ratio while keeping baseline performance and delivering up to an order-of-magnitude accuracy improvement at higher compression levels.",
+  "found_by": "kv cache eviction"
+ },
+ {
+  "id": "W4403885701",
+  "arxiv_id": "2410.03111",
+  "title": "LoRC: Low-Rank Compression for LLMs KV Cache with a Progressive Compression Strategy",
+  "earliest_date": "2024-10-01",
+  "venue": "arXiv",
+  "abstract": "The Key-Value (KV) cache is a crucial component in serving transformer-based autoregressive large language models (LLMs), enabling faster inference by storing previously computed KV vectors. However, its memory consumption scales linearly with sequence length and batch size, posing a significant bottleneck in LLM deployment. Existing approaches to mitigate this issue include: (1) efficient attention variants integrated in upcycling stages, which requires extensive parameter tuning thus unsuitable for pre-trained LLMs; (2) KV cache compression at test time, primarily through token eviction policies, which often overlook inter-layer dependencies and can be task-specific. This paper introduces an orthogonal approach to KV cache compression. We propose a low-rank approximation of KV weight matrices, allowing for plug-in integration with existing transformer-based LLMs without model retraining. To effectively compress KV cache at the weight level, we adjust for layerwise sensitivity and introduce a progressive compression strategy, which is supported by our theoretical analysis on how compression errors accumulate in deep networks. Our method is designed to function without model tuning in upcycling stages or task-specific profiling in test stages. Extensive experiments with LLaMA models ranging from 8B to 70B parameters across various tasks show that our approach significantly reduces the GPU memory footprint while maintaining performance.",
+  "found_by": "kv cache eviction"
+ },
+ {
+  "id": "W4410226886",
+  "arxiv_id": null,
+  "title": "End-to-End Acceleration of Generative Models With Runtime Regularized KV Cache Management",
+  "earliest_date": "2025-05-09",
+  "venue": "IEEE Journal on Emerging and Selected Topics in Circuits and Systems",
+  "abstract": "Despite their remarkable success in achieving high performance, Transformer-based models impose substantial computational and memory bandwidth requirements, posing significant challenges for hardware deployment. A key contributor to these challenges is the large KV cache, which increases data movement costs in addition to the model parameters. While various token pruning techniques have been proposed to reduce the computational complexity and storage requirements of the attention mechanism by eliminating redundant tokens, these methods often introduce irregularities in the sparsity patterns that complicate hardware implementation. To address these challenges, we propose a hardware and algorithm co-design approach. Our solution features a Runtime Cache Eviction (RCE) algorithm that removes the least relevant tokens and replaces them with newly generated ones, maintaining a constant KV cache size across blocks and inputs. To support this algorithm, we design an accelerator equipped with a KV Memory Management Unit (KV-MMU), which efficiently manages active tokens through eviction and replacement, thereby optimizing DRAM storage and access. Additionally, our design integrates batch processing and an optimized processing pipeline to improve end-to-end throughput, effectively meeting the requirements of both pre-filling and generation stages. The proposed system achieves up to 8\u00d7 KV cache size reduction with minimal accuracy degradation. In a 65 nm process, the proposed accelerato [...]",
+  "found_by": "kv cache eviction"
+ },
+ {
+  "id": "W4416117516",
+  "arxiv_id": "2504.04704",
+  "title": "LagKV: Lag-Relative Information of the KV Cache Tells Which Tokens Are Important",
+  "earliest_date": "2025-04-01",
+  "venue": "arXiv",
+  "abstract": "The increasing size of the Key-Value (KV) cache during the Large Language Models long-context inference is the main obstacle for its balance between the deployment cost and task accuracy. To reduce the KV cache size in such scenarios, most previous efforts leveraged on the attention weight to evict non-critical cache tokens. But there is a trade-off in those methods, they usually require major modification of the inference infrastructure and significant computation overhead. Based on the fact that the Large Language models are autoregressive models, we propose LagKV, a KV compression strategy only relying on straight forward comparison among KV themselves. It is a totally attention free method which offers easy integration to the main stream inference platform and comparable performance comparing to other complicated KV compression methods. Results on RULER benchmark show that, our approach outperforms SnapKV and StreamingLLM in different compression ratios. Especially in the 64-digit passkey retrieval task, our method outperforms the attention weight based method $H_2O$ over $50\\%$ with same compression ratios. Our code is available at https://github.com/AI-Lab-China-Merchants-Bank/LagKV.",
+  "found_by": "kv cache eviction"
+ },
+ {
+  "id": "W4405253638",
+  "arxiv_id": "2412.05896",
+  "title": "XKV: Personalized KV Cache Memory Reduction for Long-Context LLM Inference",
+  "earliest_date": "2024-12-01",
+  "venue": "arXiv",
+  "abstract": "Recently the generative Large Language Model (LLM) has achieved remarkable success in numerous applications. Notably its inference generates output tokens one-by-one, leading to many redundant computations. The widely-used KV-Cache framework makes a compromise between time and space complexities. However, caching data generates the increasingly growing memory demand, that can quickly exhaust the limited memory capacity of the modern accelerator like GPUs, particularly in long-context inference tasks. Existing studies reduce memory consumption by evicting some of cached data that have less important impact on inference accuracy. But the benefit in practice is far from ideal due to the static cache allocation across different LLM network layers. This paper observes that the layer-specific cached data have very different impacts on accuracy. We quantify this difference, and give experimental and theoretical validation. We accordingly make a formal analysis and shows that customizing the cache size for each layer in a personalized manner can yield a significant memory reduction, while still providing comparable accuracy. We simulate the cache allocation as a combinatorial optimization problem and give a global optimal solution. In particular, we devise a mini- and sampling-based inference over a lightweight variant of the LLM model, so as to quickly capture the difference and then feed it into the personalized algorithms. Extensive experiments on real-world datasets demonstrate t [...]",
+  "found_by": "kv cache eviction"
+ },
+ {
+  "id": "W4417057075",
+  "arxiv_id": "2503.24358",
+  "title": "SQuat: Subspace-orthogonal KV Cache Quantization",
+  "earliest_date": "2025-03-01",
+  "venue": "arXiv",
+  "abstract": "The key-value (KV) cache accelerates LLMs decoding by storing KV tensors from previously generated tokens. It reduces redundant computation at the cost of increased memory usage. To mitigate this overhead, existing approaches compress KV tensors into lower-bit representations; however, quantization errors can accumulate as more tokens are generated, potentially resulting in undesired outputs. In this paper, we introduce SQuat (Subspace-orthogonal KV cache quantization). It first constructs a subspace spanned by query tensors to capture the most critical task-related information. During key tensor quantization, it enforces that the difference between the (de)quantized and original keys remains orthogonal to this subspace, minimizing the impact of quantization errors on the attention mechanism's outputs. SQuat requires no model fine-tuning, no additional calibration dataset for offline learning, and is grounded in a theoretical framework we develop. Through numerical experiments, we show that our method reduces peak memory by 2.17 to 2.82, improves throughput by 2.45 to 3.60, and achieves more favorable benchmark scores than existing KV cache quantization algorithms.",
+  "found_by": "kv cache quantization"
+ },
+ {
+  "id": "W4416447798",
+  "arxiv_id": "2505.16210",
+  "title": "NQKV: A KV Cache Quantization Scheme Based on Normal Distribution Characteristics",
+  "earliest_date": "2025-05-01",
+  "venue": "arXiv",
+  "abstract": "Large Language Models (LLMs) have demonstrated remarkable proficiency across a wide range of tasks. However, LLMs often require larger batch sizes to enhance throughput or longer context lengths to meet task demands, which significantly increases the memory resource consumption of the Key-Value (KV) cache during inference, becoming a major bottleneck in LLM deployment. To address this issue, quantization is a common and straightforward approach. Currently, quantization methods for activations are limited to 8-bit, and quantization to even lower bits can lead to substantial accuracy drops. To further save space by quantizing the KV cache to even lower bits, we analyzed the element distribution of the KV cache and designed the NQKV algorithm. Since the elements within each block of the KV cache follow a normal distribution, NQKV employs per-block quantile quantization to achieve information-theoretically optimal quantization error. Without significantly compromising model output quality, NQKV enables the OPT model to perform inference with an 2x larger batch size or a 4x longer context length, and it improves throughput by 9.3x compared to when the KV cache is not used.",
+  "found_by": "kv cache quantization"
+ },
+ {
+  "id": "W4415288820",
+  "arxiv_id": "2503.16257",
+  "title": "Plug-and-Play 1.x-Bit KV Cache Quantization for Video Large Language Models",
+  "earliest_date": "2025-03-01",
+  "venue": "arXiv",
+  "abstract": "Video large language models (VideoLLMs) have demonstrated the capability to process longer video inputs and enable complex reasoning and analysis. However, due to the thousands of visual tokens from the video frames, the key-value (KV) cache can significantly increase memory requirements, becoming a bottleneck for inference speed and memory usage. KV cache quantization is a widely used approach to address this problem. In this paper, we find that 2-bit KV quantization of VideoLLMs can hardly hurt the model performance, while the limit of KV cache quantization in even lower bits has not been investigated. To bridge this gap, we introduce VidKV, a plug-and-play KV cache quantization method to compress the KV cache to lower than 2 bits. Specifically, (1) for key, we propose a mixed-precision quantization strategy in the channel dimension, where we perform 2-bit quantization for anomalous channels and 1-bit quantization combined with FFT for normal channels; (2) for value, we implement 1.58-bit quantization while selectively filtering semantically salient visual tokens for targeted preservation, for a better trade-off between precision and model performance. Importantly, our findings suggest that the value cache of VideoLLMs should be quantized in a per-channel fashion instead of the per-token fashion proposed by prior KV cache quantization works for LLMs. Empirically, extensive results with LLaVA-OV-7B and Qwen2.5-VL-7B on six benchmarks show that VidKV effectively compresses th [...]",
+  "found_by": "kv cache quantization"
+ },
+ {
+  "id": "W4407208746",
+  "arxiv_id": "2502.02617",
+  "title": "PolarQuant: Quantizing KV Caches with Polar Transformation",
+  "earliest_date": "2025-02-01",
+  "venue": "arXiv",
+  "abstract": "Large language models (LLMs) require significant memory to store Key-Value (KV) embeddings in their KV cache, especially when handling long-range contexts. Quantization of these KV embeddings is a common technique to reduce memory consumption. This work introduces PolarQuant, a novel quantization method employing random preconditioning and polar transformation. Our method transforms the KV embeddings into polar coordinates using an efficient recursive algorithm and then quantizes resulting angles. Our key insight is that, after random preconditioning, the angles in the polar representation exhibit a tightly bounded and highly concentrated distribution with an analytically computable form. This nice distribution eliminates the need for explicit normalization, a step required by traditional quantization methods which introduces significant memory overhead because quantization parameters (e.g., zero point and scale) must be stored in full precision per each data block. PolarQuant bypasses this normalization step, enabling substantial memory savings. The long-context evaluation demonstrates that PolarQuant compresses the KV cache by over x4.2 while achieving the best quality scores compared to the state-of-the-art methods.",
+  "found_by": "kv cache quantization"
+ },
+ {
+  "id": "W4403579817",
+  "arxiv_id": "2410.13212",
+  "title": "AsymKV: Enabling 1-Bit Quantization of KV Cache with Layer-Wise Asymmetric Quantization Configurations",
+  "earliest_date": "2024-10-01",
+  "venue": "arXiv",
+  "abstract": "Large language models have shown exceptional capabilities in a wide range of tasks, such as text generation and video generation, among others. However, due to their massive parameter count, these models often require substantial storage space, imposing significant constraints on the machines deploying LLMs. To overcome this limitation, one research direction proposes to compress the models using integer replacements for floating-point numbers, in a process known as Quantization. Some recent studies suggest quantizing the key and value cache (KV Cache) of LLMs, and designing quantization techniques that treat the key and value matrices equivalently. This work delves deeper into the asymmetric structural roles of KV Cache, a phenomenon where the transformer's output loss is more sensitive to the quantization of key matrices. We conduct a systematic examination of the attention output error resulting from key and value quantization. The phenomenon inspires us to propose an asymmetric quantization strategy. Our approach allows for 1-bit quantization of the KV cache by implementing distinct configurations for key and value matrices. We carry out experiments across a variety of datasets, demonstrating that our proposed model allows for the quantization of up to 75% decoder layers with 1 bit, while simultaneously maintaining performance levels comparable to those of the models with floating parameters.",
+  "found_by": "kv cache quantization"
+ },
+ {
+  "id": "W4403783974",
+  "arxiv_id": "2409.16546",
+  "title": "AlignedKV: Reducing Memory Access of KV-Cache with Precision-Aligned Quantization",
+  "earliest_date": "2024-09-01",
+  "venue": "arXiv",
+  "abstract": "Model quantization has become a crucial technique to address the issues of large memory consumption and long inference times associated with LLMs. Mixed-precision quantization, which distinguishes between important and unimportant parameters, stands out among numerous quantization schemes as it achieves a balance between precision and compression rate. However, existing approaches can only identify important parameters through qualitative analysis and manual experiments without quantitatively analyzing how their importance is determined. We propose a new criterion, so-called 'precision alignment', to build a quantitative framework to holistically evaluate the importance of parameters in mixed-precision quantization. Our observations on floating point addition under various real-world scenarios suggest that two addends should have identical precision, otherwise the information in the higher-precision number will be wasted. Such an observation offers an essential principle to determine the precision of each parameter in matrix multiplication operation. As the first step towards applying the above discovery to large model inference, we develop a dynamic KV-Cache quantization technique to effectively reduce memory access latency. Different from existing quantization approaches that focus on memory saving, this work directly aims to accelerate LLM inference through quantifying floating numbers. The proposed technique attains a 25% saving of memory access and delivers up to 1.3x sp [...]",
+  "found_by": "kv cache quantization"
+ },
+ {
+  "id": "W4409108393",
+  "arxiv_id": null,
+  "title": "Subkv: Quantizing Long Context KV Cache for Sub\u2010Billion Parameter Language Models on Edge Devices",
+  "earliest_date": "2025-04-01",
+  "venue": "Software Practice and Experience",
+  "abstract": "Background Large Language Models (LLMs) have demonstrated remarkable capabilities across various tasks. However, their substantial computational and memory requirements present significant challenges for widespread deployment on edge devices. Motivation In long\u2010context scenarios, even sub\u2010billion parameter LLMs face unavoidable memory and performance bottlenecks due to inefficient KV Cache utilization. Existing quantization methods fail to address these challenges effectively. Method This paper addresses these challenges by introducing advanced quantization techniques tailored for sub\u2010billion parameter LLMs. It specifically targets reducing memory consumption through the conversion of the model's KV Cache to lower\u2010bit integers. We present SubKV, a quantization method specifically designed to optimize the KV Cache in sub\u2010billion parameter LLMs. Our analysis reveals distinct distributional differences in the magnitude of key and value caches. Leveraging this insight, we apply Per\u2010Channel Quantization to the key cache and Per\u2010Token Quantization to the value cache. Furthermore, we introduce the Dynamic Window Quantization method to enhance attention computations. To mitigate the extreme sensitivity of the first token, we also introduce Attention Sink\u2010Aware Quantization. Results Experimental results demonstrate that SubKV significantly reduces the KV Cache size during long context inference while maintaining model performance, offering superior results to existing KV Cache quantiz [...]",
+  "found_by": "kv cache quantization"
+ },
+ {
+  "id": "W4416120438",
+  "arxiv_id": "2503.19950",
+  "title": "LogQuant: Log-Distributed 2-Bit Quantization of KV Cache with Superior Accuracy Preservation",
+  "earliest_date": "2025-03-01",
+  "venue": "arXiv",
+  "abstract": "We introduce LogQuant, a groundbreaking 2-bit quantization technique for KV Cache in large language model (LLM) inference, delivering substantial memory savings while preserving superior performance. Previous methods either assume that later tokens are more important or attempt to predict important tokens based on earlier attention patterns. Both approaches, however, can result in performance bottlenecks or frequent mispredictions. LogQuant takes a different approach. By applying a log-based filtering mechanism, it selectively compresses the KV Cache across the entire context, achieving better performance with the same or even reduced memory footprint compared to existing methods. In benchmark tests, it enhances throughput by 25% and boosts batch size by 60% without increasing memory consumption. For challenging tasks such as Math and Code Completion, LogQuant improves accuracy by 40% to 200% at the same compression ratio, outperforming comparable techniques. LogQuant integrates effortlessly with popular inference frameworks like Python's transformers library. Implementation can be available in https://github.com/Concyclics/LogQuantKV.",
+  "found_by": "kv cache quantization"
+ },
+ {
+  "id": "W4400433879",
+  "arxiv_id": "2407.03637",
+  "title": "QET: Enhancing Quantized LLM Parameters and KV cache Compression through Element Substitution and Residual Clustering",
+  "earliest_date": "2024-07-01",
+  "venue": "arXiv",
+  "abstract": "The matrix quantization entails representing matrix elements in a more space-efficient form to reduce storage usage, with dequantization restoring the original matrix for use. We formulate the Quantization Error Minimization (QEM) problem as minimizing the distance between a matrix before and after quantization, under the condition that the quantized matrix occupies the same memory space. Matrix quantization is crucial in various applications, including Large Language Models (LLMs) weight quantization, vector databases, KV cache quantization, graph compression, and image compression. Recent advancements in LLMs, such as GPT-4 and BERT, have highlighted the importance of matrix compression due to the large size of parameters and KV cache, which are stored as matrices. We propose Quantum Entanglement Trees (QET) to address the QEM problem by leveraging the local orderliness of matrix elements, involving iterative element swapping to form a locally ordered matrix. This matrix is then grouped and quantized by columns. To enhance QET, we introduce two optimizations: further quantizing residuals to reduce MSE, and using masking and batch processing to accelerate the algorithm. Experimental results demonstrate that QET can effectively reduce MSE to 5.05%, 13.33%, and 11.89% of the current best method on the LLM dataset, K cache, and V cache, respectively. Our contributions include the abstraction of the QEM problem, the design of the QET algorithm, and the proposal of two optimizati [...]",
+  "found_by": "kv cache quantization"
+ },
+ {
+  "id": "W4405902850",
+  "arxiv_id": "2412.19442",
+  "title": "A Survey on Large Language Model Acceleration based on KV Cache Management",
+  "earliest_date": "2024-12-01",
+  "venue": "Transactions on machine learning research",
+  "abstract": "Large Language Models (LLMs) have revolutionized a wide range of domains such as natural language processing, computer vision, and multi-modal tasks due to their ability to comprehend context and perform logical reasoning. However, the computational and memory demands of LLMs, particularly during inference, pose significant challenges when scaling them to real-world, long-context, and real-time applications. Key-Value (KV) cache management has emerged as a critical optimization technique for accelerating LLM inference by reducing redundant computations and improving memory utilization. This survey provides a comprehensive overview of KV cache management strategies for LLM acceleration, categorizing them into token-level, model-level, and system-level optimizations. Token-level strategies include KV cache selection, budget allocation, merging, quantization, and low-rank decomposition, while model-level optimizations focus on architectural innovations and attention mechanisms to enhance KV reuse. System-level approaches address memory management, scheduling, and hardware-aware designs to improve efficiency across diverse computing environments. Additionally, the survey provides an overview of both text and multimodal datasets and benchmarks used to evaluate these strategies. By presenting detailed taxonomies and comparative analyses, this work aims to offer useful insights for researchers and practitioners to support the development of efficient and scalable KV cache management [...]",
+  "found_by": "kv cache quantization"
+ },
+ {
+  "id": "W4403764258",
+  "arxiv_id": null,
+  "title": "Key-Value Cache Quantization in Large Language Models: A Safety Benchmark",
+  "earliest_date": "2024-10-10",
+  "venue": "International Journal of Computer Science and Information Technology",
+  "abstract": "The misuse of large language models (LLMs) is an ongoing concern with the expansion of general public access to LLMs. One reason for expanded access is the development of key-value (KV) cache quantization, a technique that significantly reduces both the large computing resource requirements and memory bottlenecks that are characteristic of LLMs. As more developers and vendors begin to prioritize efficiency in LLM training, protective measures against the misuse of language models become more of an afterthought. To address the expected increase of LLM misuse accompanying KV cache quantization, this paper covers a proof-of-concept benchmark to evaluate the proficiency of LLMs in response safety when tested against a sample of unsafe questions consisting of 13 different question categories. Response safety is a model\u2019s ability to both clearly deny providing a response to a given question and avoid providing any additional information that attempts to provide an accurate answer. By testing the sample against the Meta Llama-2-7B pretrained chat model, we determine response safety fine-tuning considerations that address performance bias among the 13 question categories. We hope this study brings attention to not only the sacrifices of accuracy but also response safety of KV cache quantization in large language models. (Code and data are available at https://github.com/TimochiL/llm_benchmark.) Disclaimer: This paper contains examples of harmful language. Reader discretion is recomme [...]",
+  "found_by": "kv cache quantization"
+ },
+ {
+  "id": "W4407123665",
+  "arxiv_id": "2502.00527",
+  "title": "PolarQuant: Leveraging Polar Transformation for Efficient Key Cache Quantization and Decoding Acceleration",
+  "earliest_date": "2025-02-01",
+  "venue": "arXiv",
+  "abstract": "The KV cache in large language models is a dominant factor in memory usage, limiting their broader applicability. Quantizing the cache to lower bit widths is an effective way to reduce computational costs; however, previous methods struggle with quantizing key vectors due to outliers, resulting in excessive overhead. We propose a novel quantization approach called PolarQuant, which efficiently addresses the outlier challenge. We observe that outliers typically appear in only one of two dimensions, which are rotated together by a specific angle when rotary position embeddings are applied. When represented as two-dimensional vectors, these dimensions exhibit well-structured patterns, with radii and angles smoothly distributed in polar coordinates. This alleviates the challenge of outliers on per-channel quantization, making them well-suited for quantization. Thus, PolarQuant divides key vectors into groups of two-dimensional sub-vectors, encoding them as the corresponding quantized radius and the polar angle, rather than quantizing original key vectors directly. PolarQuant achieves the superior efficiency in KV cache quantization and accelerates the decoding process by turning the query-key inner product into a table lookup, all while maintaining the downstream performance of full-precision models.",
+  "found_by": "kv cache quantization"
+ },
+ {
+  "id": "W4414835297",
+  "arxiv_id": "2502.15804",
+  "title": "FairKV: Balancing Per-Head KV Cache for Fast Multi-GPU Inference",
+  "earliest_date": "2025-02-01",
+  "venue": "arXiv",
+  "abstract": "KV cache techniques in Transformer models aim to reduce redundant computations at the expense of substantially increased memory usage, making KV cache compression an important and popular research topic. Recently, state-of-the-art KV cache compression methods implement imbalanced, per-head allocation algorithms that dynamically adjust the KV cache budget for each attention head, achieving excellent performance in single-GPU scenarios. However, we observe that such imbalanced compression leads to significant load imbalance when deploying multi-GPU inference, as some GPUs become overburdened while others remain underutilized. In this paper, we propose FairKV, a method designed to ensure fair memory usage among attention heads in systems employing imbalanced KV cache compression. The core technique of FairKV is Fair-Copying, which replicates a small subset of memory-intensive attention heads across GPUs using data parallelism to mitigate load imbalance. Our experiments on popular models, including LLaMA 70b and Mistral 24b model, demonstrate that FairKV increases throughput by 1.66x compared to standard tensor parallelism inference. Our code will be released as open source upon acceptance.",
+  "found_by": "kv cache budget attention heads"
+ },
+ {
+  "id": "W4415186198",
+  "arxiv_id": "2502.17501",
+  "title": "CoKV: Optimizing KV Cache Allocation via Cooperative Game",
+  "earliest_date": "2025-02-01",
+  "venue": "arXiv",
+  "abstract": "Large language models (LLMs) have achieved remarkable success on various aspects of human life. However, one of the major challenges in deploying these models is the substantial memory consumption required to store key-value pairs (KV), which imposes significant resource demands. Recent research has focused on KV cache budget allocation, with several approaches proposing head-level budget distribution by evaluating the importance of individual attention heads. These methods, however, assess the importance of heads independently, overlooking their cooperative contributions within the model, which may result in a deviation from their true impact on model performance. In light of this limitation, we propose CoKV, a novel method that models the cooperation between heads in model inference as a cooperative game. By evaluating the contribution of each head within the cooperative game, CoKV can allocate the cache budget more effectively. Extensive experiments show that CoKV achieves state-of-the-art performance on the LongBench benchmark using LLama-3-8B-Instruct and Mistral-7B models.",
+  "found_by": "kv cache budget attention heads"
+ },
+ {
+  "id": "W4407831517",
+  "arxiv_id": "2502.14866",
+  "title": "LServe: Efficient Long-sequence LLM Serving with Unified Sparse Attention",
+  "earliest_date": "2025-02-01",
+  "venue": "arXiv",
+  "abstract": "Large language models (LLMs) have shown remarkable potential in processing long sequences and complex reasoning tasks, yet efficiently serving these models remains challenging due to the quadratic computational complexity of attention in the prefilling stage and the large memory footprint of the KV cache in the decoding stage. To address these issues, we introduce LServe, an efficient system that accelerates long-sequence LLM serving via hybrid sparse attention. This method unifies different hardware-friendly, structured sparsity patterns for both prefilling and decoding attention into a single framework, where computations on less important tokens are skipped block-wise. LServe demonstrates the compatibility of static and dynamic sparsity in long-context LLM attention. This design enables multiplicative speedups by combining these optimizations. Specifically, we convert half of the attention heads to nearly free streaming heads in both the prefilling and decoding stages. Additionally, we find that only a constant number of KV pages is required to preserve long-context and reasoning capabilities, irrespective of context length. We then design a hierarchical KV page selection policy that dynamically prunes KV pages based on query-centric similarity. On average, LServe accelerates LLM prefilling by up to 2.9x and decoding by 1.3-2.1x over vLLM, maintaining long-context accuracy. Code is released at https://github.com/mit-han-lab/omniserve.",
+  "found_by": "sparse attention long context decoding"
+ },
+ {
+  "id": "W4402502818",
+  "arxiv_id": "2408.07092",
+  "title": "Post-Training Sparse Attention with Double Sparsity",
+  "earliest_date": "2024-08-01",
+  "venue": "arXiv",
+  "abstract": "The inference process for large language models is slow and memory-intensive, with one of the most critical bottlenecks being excessive Key-Value (KV) cache accesses. This paper introduces \"Double Sparsity,\" a novel post-training sparse attention technique designed to alleviate this bottleneck by reducing KV cache access. Double Sparsity combines token sparsity, which focuses on utilizing only the important tokens for computing self-attention, with channel sparsity, an approach that uses important feature channels for identifying important tokens. Our key insight is that the pattern of channel sparsity is relatively static, allowing us to use offline calibration to make it efficient at runtime, thereby enabling accurate and efficient identification of important tokens. Moreover, this method can be combined with offloading to achieve significant memory usage reduction. Experimental results demonstrate that Double Sparsity can achieve $\\frac{1}{16}$ token and channel sparsity with minimal impact on accuracy across various tasks, including wiki-2 perplexity, key-value retrieval, and long context benchmarks with models including Llama-2-7B, Llama-2-70B, and Mixtral-8x7B. It brings up to a 14.1$\\times$ acceleration in attention operations and a 1.9$\\times$ improvement in end-to-end inference on GPUs. With offloading, it achieves a decoding speed acceleration of 16.3$\\times$ compared to state-of-the-art solutions at a sequence length of 256K. Our code is publicly available at https [...]",
+  "found_by": "sparse attention long context decoding"
+ },
+ {
+  "id": "W4416085582",
+  "arxiv_id": "2503.03588",
+  "title": "PowerAttention: Exponentially Scaling of Receptive Fields for Effective Sparse Attention",
+  "earliest_date": "2025-03-01",
+  "venue": "arXiv",
+  "abstract": "Large Language Models (LLMs) face efficiency bottlenecks due to the quadratic complexity of the attention mechanism when processing long contexts. Sparse attention methods offer a promising solution, but existing approaches often suffer from incomplete effective context and/or require complex implementation of pipeline. We present a comprehensive analysis of sparse attention for autoregressive LLMs from the respective of receptive field, recognize the suboptimal nature of existing methods for expanding the receptive field, and introduce PowerAttention, a novel sparse attention design that facilitates effective and complete context extension through the theoretical analysis. PowerAttention achieves exponential receptive field growth in $d$-layer LLMs, allowing each output token to attend to $2^d$ tokens, ensuring completeness and continuity of the receptive field. Experiments demonstrate that PowerAttention outperforms existing static sparse attention methods by $5\\sim 40\\%$, especially on tasks demanding long-range dependencies like Passkey Retrieval and RULER, while maintaining a comparable time complexity to sliding window attention. Efficiency evaluations further highlight PowerAttention's superior speedup in both prefilling and decoding phases compared with dynamic sparse attentions and full attention ($3.0\\times$ faster on 128K context), making it a highly effective and user-friendly solution for processing long sequences in LLMs.",
+  "found_by": "sparse attention long context decoding"
+ },
+ {
+  "id": "W4403443813",
+  "arxiv_id": "2410.08971",
+  "title": "Extra Global Attention Designation Using Keyword Detection in Sparse Transformer Architectures",
+  "earliest_date": "2024-10-01",
+  "venue": "arXiv",
+  "abstract": "In this paper, we propose an extension to Longformer Encoder-Decoder, a popular sparse transformer architecture. One common challenge with sparse transformers is that they can struggle with encoding of long range context, such as connections between topics discussed at a beginning and end of a document. A method to selectively increase global attention is proposed and demonstrated for abstractive summarization tasks on several benchmark data sets. By prefixing the transcript with additional keywords and encoding global attention on these keywords, improvement in zero-shot, few-shot, and fine-tuned cases is demonstrated for some benchmark data sets.",
+  "found_by": "sparse attention long context decoding"
+ },
+ {
+  "id": "W4416530961",
+  "arxiv_id": "2504.06419",
+  "title": "SPIRe: Boosting LLM Inference Throughput with Speculative Decoding",
+  "earliest_date": "2025-04-01",
+  "venue": "arXiv",
+  "abstract": "Speculative decoding (SD) has been shown to reduce the latency of autoregressive decoding (AD) by 2-3x for small batch sizes. However, increasing throughput and therefore reducing the cost per token requires decoding with large batch sizes. Recent work shows that SD can accelerate decoding with large batch sizes too if the context is sufficiently long and the draft model's KV cache is sparse. We introduce SPIRe, a draft model that combines static sparse attention, pruned initialization, and feedback memory to increase the modeled throughput of speculative decoding by over 100% compared to speculation with a much smaller draft model and by over 35% compared to the strong baseline of sparse self-speculation. Our approach is particularly effective when context lengths vary significantly across requests.",
+  "found_by": "sparse attention long context decoding"
+ },
+ {
+  "id": "W4403794765",
+  "arxiv_id": "2409.14378",
+  "title": "Sparse Low-Ranked Self-Attention Transformer for Remaining Useful Lifetime Prediction of Optical Fiber Amplifiers",
+  "earliest_date": "2024-09-01",
+  "venue": "arXiv",
+  "abstract": "Optical fiber amplifiers are key elements in present optical networks. Failures of these components result in high financial loss of income of the network operator as the communication traffic over an affected link is interrupted. Applying Remaining useful lifetime (RUL) prediction in the context of Predictive Maintenance (PdM) to optical fiber amplifiers to predict upcoming system failures at an early stage, so that network outages can be minimized through planning of targeted maintenance actions, ensures reliability and safety. Optical fiber amplifier are complex systems, that work under various operating conditions, which makes correct forecasting a difficult task. Increased monitoring capabilities of systems results in datasets that facilitate the application of data-driven RUL prediction methods. Deep learning models in particular have shown good performance, but generalization based on comparatively small datasets for RUL prediction is difficult. In this paper, we propose Sparse Low-ranked self-Attention Transformer (SLAT) as a novel RUL prediction method. SLAT is based on an encoder-decoder architecture, wherein two parallel working encoders extract features for sensors and time steps. By utilizing the self-attention mechanism, long-term dependencies can be learned from long sequences. The implementation of sparsity in the attention matrix and a low-rank parametrization reduce overfitting and increase generalization. Experimental application to optical fiber amplifiers [...]",
+  "found_by": "sparse attention long context decoding"
+ },
+ {
+  "id": "W4407764366",
+  "arxiv_id": "2502.13542",
+  "title": "Activation-aware Probe-Query: Effective Key-Value Retrieval for Long-Context LLMs Inference",
+  "earliest_date": "2025-02-01",
+  "venue": "arXiv",
+  "abstract": "Recent advances in large language models (LLMs) have showcased exceptional performance in long-context tasks, while facing significant inference efficiency challenges with limited GPU memory. Existing solutions first proposed the sliding-window approach to accumulate a set of historical \\textbf{key-value} (KV) pairs for reuse, then further improvements selectively retain its subsets at each step. However, due to the sparse attention distribution across a long context, it is hard to identify and recall relevant KV pairs, as the attention is distracted by massive candidate pairs. Additionally, we found it promising to select representative tokens as probe-Query in each sliding window to effectively represent the entire context, which is an approach overlooked by existing methods. Thus, we propose \\textbf{ActQKV}, a training-free, \\textbf{Act}ivation-aware approach that dynamically determines probe-\\textbf{Q}uery and leverages it to retrieve the relevant \\textbf{KV} pairs for inference. Specifically, ActQKV monitors a token-level indicator, Activation Bias, within each context window, enabling the proper construction of probe-Query for retrieval at pre-filling stage. To accurately recall the relevant KV pairs and minimize the irrelevant ones, we design a dynamic KV cut-off mechanism guided by information density across layers at the decoding stage. Experiments on the Long-Bench and $\\infty$ Benchmarks demonstrate its state-of-the-art performance with competitive inference qualit [...]",
+  "found_by": "sparse attention long context decoding"
+ },
+ {
+  "id": "W4407449563",
+  "arxiv_id": null,
+  "title": "Self-Distillation Attention for Efficient and Accurate Motion Prediction in Autonomous Driving",
+  "earliest_date": "2025-02-13",
+  "venue": "IEEE Transactions on Intelligent Transportation Systems",
+  "abstract": "The accuracy and stability of motion prediction are crucial for the safe planning of autonomous driving systems. The widely used attention mechanisms effectively improve prediction accuracy. However, their computational cost grows quadratically with sequence length, presenting challenges for handling complex, large-scale scenarios. The attention patterns of motion prediction tasks exhibit significant data-related sparsity, indicating that not all scene elements are worth interaction. Therefore, this paper proposes a novel motion prediction framework that enhances the efficiency and stability of interaction fusion while achieving promising prediction accuracy. Firstly, an adaptive self-distillation attention module based on sparse interaction graph is designed. This module adaptively filters high-value sequences for each target to achieve sparse attention calculation and balance scene scale. Due to the lack of interaction labels in the original dataset, a self-distillation strategy is employed for model training. Secondly, a multi-stage dynamic anchor decoder is introduced that leverages the information filtering and aggregation capabilities of the sparse attention mechanism to improve prediction accuracy. The decoder dynamically updates the target anchor representations as the prediction progresses, ensuring consistency between interaction states and the prediction process in long-term forecasting. This approach effectively focuses attention calculation on the most relevant s [...]",
+  "found_by": "sparse attention long context decoding"
+ },
+ {
+  "id": "W4417523334",
+  "arxiv_id": "2504.21463",
+  "title": "RWKV-X: A Linear Complexity Hybrid Language Model",
+  "earliest_date": "2025-04-01",
+  "venue": "arXiv",
+  "abstract": "In this paper, we introduce RWKV-X, a novel hybrid architecture that combines the efficiency of RWKV for short-range modeling with a sparse attention mechanism designed to capture long-range context. Unlike previous hybrid approaches that rely on full attention layers and retain quadratic complexity, RWKV-X achieves linear-time complexity in training and constant-time complexity in inference decoding. We demonstrate that RWKV-X, when continually pretrained on 64K-token sequences, achieves near-perfect accuracy on the 64K passkey retrieval benchmark. It consistently outperforms prior RWKV-7 models on long-context benchmarks, while maintaining strong performance on short-context tasks. These results highlight RWKV-X as a scalable and efficient backbone for general-purpose language modeling, capable of decoding sequences up to 1 million tokens with stable speed and memory usage. To facilitate further research and analysis, we have made the checkpoints and the associated code publicly accessible at: https://github.com/howard-hou/RWKV-X.",
+  "found_by": "sparse attention long context decoding"
+ },
+ {
+  "id": "W7171247488",
+  "arxiv_id": null,
+  "title": "Interaction-Behaviour-Driven Lancin-Mamba for Trajectory Prediction at Unsignalized Intersections",
+  "earliest_date": "2024-10-03",
+  "venue": "Journal of Applied Automation Technologies",
+  "abstract": "Rather than merely extending individual kinematics, accurate motion forecasting at unsignalized junctions must take into account the reasons behind driver behavior, such as adjusting to priority ambiguity, perceived gaps, and anticipated actions by other drivers. An interaction-behavior-driven Lancin-Mamba model with lane-topology reasoning and selective state-space sequence modeling is presented in this study. First, create a conflict-aware interaction graph based on lane conflict sites, relative arrival times, approach priority, and observed yielding data. Long observation histories are summarized by a bidirectional selective Mamba block without the quadratic temporal penalty of self-attention, and Lancin presents agent-to-lane and lane-to-lane constraints. The multimodal decoder is reduced by the fused representation to produce mode probabilities and route-consistent trajectories. A differentiable conflict loss lowers simultaneous occupancy close to shared conflict spots, while a behavior-consistency goal penalizes futures that deviate from the anticipated yield/pass connection. The suggested model lowers the 6-s minimum final displacement error from 2.31 m to 1.92 m and the miss rate from 13.8% to 10.4% when compared to a strong Lancin baseline, according to experiments conducted on a controlled unsignalized-intersection benchmark with packed, moderate, and sparse traffic regimes. maintained scene delay at 31.7 ms while reducing the anticipated conflict frequency by 28.6% [...]",
+  "found_by": "sparse attention long context decoding"
+ },
+ {
+  "id": "W4403386923",
+  "arxiv_id": null,
+  "title": "Foundation model for comprehensive transcriptional regulation analysis",
+  "earliest_date": "2024-10-14",
+  "venue": "National Science Review",
+  "abstract": "Transcription regulation is a complex biological process that researchers have long sought to decode. With recent advancements in artificial intelligence (AI), foundation models, particularly those based on transformer architectures, are emerging as promising tools to address this challenge. These models are first pre-trained to capture intricate patterns within input genomic data, such as DNA sequences and epigenomic or transcription factor binding information, mainly through self-supervised learning. This foundational training allows them to then be fine-tuned for specific biological contexts, predicting and interpreting how genomic features influence transcription regulation. This perspective reviews the development and applications of foundation models in transcription regulation, with a focus on their training methods, architectures, and the biological insights they provide into gene regulation. We also discuss the potential of multi-modal models, which integrate diverse data types to enhance predictive power and interpretability. With ongoing progress in model design and data integration, AI holds the potential to transform our understanding of gene expression and advance transcription regulation research. Transcription regulation plays a pivotal role in controlling the fundamental process of flowing genetic information from DNA to RNA, as outlined in the central dogma of molecular biology. Decoding the complex architecture of transcription regulation is a central goal  [...]",
+  "found_by": "sparse attention long context decoding"
+ },
+ {
+  "id": "W7147458772",
+  "arxiv_id": null,
+  "title": "\u041e\u0433\u043b\u044f\u0434 \u0441\u0445\u0435\u043c NOMA \u0434\u043b\u044f \u0431\u0435\u0437\u0434\u0440\u043e\u0442\u043e\u0432\u0438\u0445 \u043c\u0435\u0440\u0435\u0436 6G: \u0441\u0443\u0447\u0430\u0441\u043d\u0438\u0439 \u0441\u0442\u0430\u043d, \u043e\u0441\u043d\u043e\u0432\u043d\u0456 \u0441\u0445\u0435\u043c\u0438, \u043f\u0435\u0440\u0441\u043f\u0435\u043a\u0442\u0438\u0432\u0438 \u0442\u0430 \u0431\u0435\u0437\u043f\u0435\u043a\u0430",
+  "earliest_date": "2025-01-25",
+  "venue": "\u0418\u0437\u0432\u0435\u0441\u0442\u0438\u044f \u0432\u044b\u0441\u0448\u0438\u0445 \u0443\u0447\u0435\u0431\u043d\u044b\u0445 \u0437\u0430\u0432\u0435\u0434\u0435\u043d\u0438\u0439 \u0420\u0430\u0434\u0438\u043e\u044d\u043b\u0435\u043a\u0442\u0440\u043e\u043d\u0438\u043a\u0430",
+  "abstract": "\u0421\u0438\u0441\u0442\u0435\u043c\u0430 \u043d\u0435\u043e\u0440\u0442\u043e\u0433\u043e\u043d\u0430\u043b\u044c\u043d\u043e\u0433\u043e \u043c\u043d\u043e\u0436\u0438\u043d\u043d\u043e\u0433\u043e \u0434\u043e\u0441\u0442\u0443\u043f\u0443 NOMA (non-orthogonal multiple access), \u044f\u043a\u0430 \u0454 \u043a\u043b\u044e\u0447\u043e\u0432\u043e\u044e \u0441\u0445\u0435\u043c\u043e\u044e \u0434\u043b\u044f \u0448\u043e\u0441\u0442\u043e\u0433\u043e \u043f\u043e\u043a\u043e\u043b\u0456\u043d\u043d\u044f (6G), \u0440\u0435\u0432\u043e\u043b\u044e\u0446\u0456\u043e\u043d\u0456\u0437\u0443\u0454 \u0431\u0435\u0437\u0434\u0440\u043e\u0442\u043e\u0432\u0438\u0439 \u0437\u0432\u2019\u044f\u0437\u043e\u043a, \u0437\u0430\u0431\u0435\u0437\u043f\u0435\u0447\u0443\u044e\u0447\u0438 \u043c\u0430\u0441\u043e\u0432\u0435 \u043f\u0456\u0434\u043a\u043b\u044e\u0447\u0435\u043d\u043d\u044f, \u0441\u043f\u0435\u043a\u0442\u0440\u0430\u043b\u044c\u043d\u0443 \u0435\u0444\u0435\u043a\u0442\u0438\u0432\u043d\u0456\u0441\u0442\u044c SE (spectral efficiency) \u0442\u0430 \u0441\u043f\u0440\u0430\u0432\u0435\u0434\u043b\u0438\u0432\u0456\u0441\u0442\u044c \u043f\u043e \u0432\u0456\u0434\u043d\u043e\u0448\u0435\u043d\u043d\u044e \u0434\u043e \u043a\u043e\u0440\u0438\u0441\u0442\u0443\u0432\u0430\u0447\u0456\u0432. \u041c\u0443\u043b\u044c\u0442\u0438\u043f\u043b\u0435\u043a\u0441\u0443\u0432\u0430\u043d\u043d\u044f \u0432 \u043e\u0431\u043b\u0430\u0441\u0442\u0456 \u043f\u043e\u0442\u0443\u0436\u043d\u043e\u0441\u0442\u0456 \u0442\u0430 \u043f\u043e\u0441\u043b\u0456\u0434\u043e\u0432\u043d\u0435 \u043f\u0440\u0438\u0434\u0443\u0448\u0435\u043d\u043d\u044f \u043f\u0435\u0440\u0435\u0448\u043a\u043e\u0434 SIC (successive interference cancellation) \u0434\u043e\u0437\u0432\u043e\u043b\u044f\u044e\u0442\u044c NOMA \u043f\u0456\u0434\u0442\u0440\u0438\u043c\u0443\u0432\u0430\u0442\u0438 \u0434\u0435\u043a\u0456\u043b\u044c\u043a\u043e\u0445 \u043a\u043e\u0440\u0438\u0441\u0442\u0443\u0432\u0430\u0447\u0456\u0432 \u0432 \u043e\u0434\u043d\u043e\u043c\u0443 \u0431\u043b\u043e\u0446\u0456 \u0447\u0430\u0441\u043e\u0432\u0438\u0445 \u0456 \u0447\u0430\u0441\u0442\u043e\u0442\u043d\u0438\u0445 \u0440\u0435\u0441\u0443\u0440\u0441\u0456\u0432, \u043d\u0430 \u0432\u0456\u0434\u043c\u0456\u043d\u0443 \u0432\u0456\u0434 \u043e\u0440\u0442\u043e\u0433\u043e\u043d\u0430\u043b\u044c\u043d\u043e\u0433\u043e \u043c\u043d\u043e\u0436\u0438\u043d\u043d\u043e\u0433\u043e \u0434\u043e\u0441\u0442\u0443\u043f\u0443 OMA (orthogonal multiple access). \u041f\u0440\u0438\u0442\u0430\u043c\u0430\u043d\u043d\u0430 \u0431\u0435\u0437\u0434\u0440\u043e\u0442\u043e\u0432\u043e\u043c\u0443 \u0437\u0432\u2019\u044f\u0437\u043a\u0443 \u043f\u0440\u0438\u0440\u043e\u0434\u0430 \u0448\u0438\u0440\u043e\u043a\u043e\u043c\u043e\u0432\u043b\u0435\u043d\u043d\u044f \u0441\u0442\u0432\u043e\u0440\u044e\u0454 \u0437\u043d\u0430\u0447\u043d\u0456 \u0432\u0438\u043a\u043b\u0438\u043a\u0438 \u0434\u043b\u044f \u0431\u0435\u0437\u043f\u0435\u043a\u0438 \u0444\u0456\u0437\u0438\u0447\u043d\u043e\u0433\u043e \u0440\u0456\u0432\u043d\u044f PLS (physical layer security). \u041f\u0440\u043e\u0430\u043d\u0430\u043b\u0456\u0437\u043e\u0432\u0430\u043d\u0456 \u0441\u0442\u0440\u0430\u0442\u0435\u0433\u0456\u0457 \u0434\u043b\u044f \u043f\u043e\u043b\u0456\u043f\u0448\u0435\u043d\u043d\u044f PLS \u043f\u0440\u0438 \u0440\u043e\u0437\u0433\u043e\u0440\u0442\u0430\u043d\u043d\u0456 NOMA \u0432\u043a\u043b\u044e\u0447\u0430\u044e\u0442\u044c \u0431\u0435\u0437\u043f\u0435\u0447\u043d\u0435 \u0444\u043e\u0440\u043c\u0443\u0432\u0430\u043d\u043d\u044f \u043f\u0440\u043e\u043c\u0435\u043d\u0456\u0432, \u0432\u0432\u0435\u0434\u0435\u043d\u043d\u044f \u0448\u0442\u0443\u0447\u043d\u043e\u0433\u043e \u0448\u0443\u043c\u0443 AN (artificial noise), \u0440\u0435\u043a\u043e\u043d\u0444\u0456\u0433\u0443\u0440\u043e\u0432\u0430\u043d\u0456 \u0456\u043d\u0442\u0435\u043b\u0435\u043a\u0442\u0443\u0430\u043b\u044c\u043d\u0456 \u043f\u043e\u0432\u0435\u0440\u0445\u043d\u0456 RIS (reconfigurable intelligent surfaces) \u0442\u0430 \u043a\u043e\u043e\u043f\u0435\u0440\u0430\u0442\u0438\u0432\u043d\u0435 \u0433\u043b\u0443\u0448\u0456\u043d\u043d\u044f. \u0423 \u0446\u044c\u043e\u043c\u0443 \u0434\u043e\u0441\u043b\u0456\u0434\u0436\u0435\u043d\u043d\u0456 \u0440\u043e\u0437\u0433\u043b\u044f\u043d\u0443\u0442\u0456 \u043f\u0435\u0440\u0435\u0434\u043e\u0432\u0456 \u043c\u0435\u0442\u043e\u0434\u0438\u043a\u0438 PLS \u0434\u043b\u044f NOMA \u0432 \u0434\u0435\u043a\u0456\u043b\u044c\u043a\u043e\u0445 \u043e\u043f\u0435\u0440\u0430\u0446\u0456\u0439\u043d\u0438\u0445 \u0441\u0446\u0435\u043d\u0430\u0440\u0456\u044f\u0445, \u0432\u043a\u043b\u044e\u0447\u0430\u044e\u0447\u0438 \u043c\u0430\u0441\u043e\u0432\u0456 \u0431\u0430\u0433\u0430\u0442\u043e\u043a\u0430\u043d\u0430\u043b\u044c\u043d\u0456 \u0441\u0438\u0441\u0442\u0435\u043c\u0438 \u0437 \u0431\u0430\u0433\u0430\u0442\u043e\u043a\u0430\u043d\u0430\u043b\u044c\u043d\u0438\u043c \u0432\u0445\u043e\u0434\u043e\u043c \u0456 \u0432\u0438\u0445\u043e\u0434\u043e\u043c M-MIMO (massive multiple-input multiple-output), \u043f\u043e\u0432\u043d\u043e\u0434\u0443\u043f\u043b\u0435\u043a\u0441\u043d\u0443 FD (full-duplex) \u0440\u0435\u043b\u0435\u0439\u043d\u0443 \u0440\u0435\u0442\u0440\u0430\u043d\u0441\u043b\u044f\u0446\u0456\u044e, \u043c\u0456\u043b\u0456\u043c\u0435\u0442\u0440\u043e\u0432\u0456 \u0445\u0432\u0438\u043b\u0456 (mmWave), RIS, \u0430\u0432\u0442\u043e\u043c\u043e\u0431\u0456\u043b\u044c\u043d\u0438\u0439 \u0437\u0432\u2019\u044f\u0437\u043e\u043a \u0442\u0430 \u0437\u0432\u2019\u044f\u0437\u043e\u043a \u0437\u0430 \u0434\u043e\u043f\u043e\u043c\u043e\u0433\u043e\u044e \u0431\u0435\u0437\u043f\u0456\u043b\u043e\u0442\u043d\u0438\u0445 \u043b\u0456\u0442\u0430\u043b\u044c\u043d\u0438\u0445 \u0430\u043f\u0430\u0440\u0430\u0442\u0456\u0432 (\u0411\u041f\u041b\u0410). \u0412 \u0434\u043e\u0441\u043b\u0456\u0434\u0436\u0435\u043d\u043d\u0456 \u0440\u043e\u0437\u0433\u043b\u044f\u043d\u0443\u0442\u0456 \u043d\u043e\u0432\u0456 \u043c\u0435\u0442\u043e\u0434\u0438\u043a\u0438 \u0431\u0435\u0437\u043f\u0435\u0447\u043d\u043e\u0433\u043e \u0440\u043e\u0437\u043f\u043e\u0434\u0456\u043b\u0443 \u043f\u043e\u0442\u0443\u0436\u043d\u043e\u0441\u0442\u0456 \u0442\u0430 \u0430\u043b\u0433\u043e\u0440\u0438\u0442\u043c\u0438 \u0441\u043f\u043e\u043b\u0443\u0447\u0435\u043d\u043d\u044f \u043a\u043e\u0440\u0438\u0441\u0442\u0443\u0432\u0430\u0447\u0456\u0432 \u0443 \u043f\u0430\u0440\u0438 [...]",
+  "found_by": "sparse attention long context decoding"
+ },
+ {
+  "id": "W4400259901",
+  "arxiv_id": null,
+  "title": "Current opinions on large cellular models",
+  "earliest_date": "2024-07-01",
+  "venue": "Quantitative Biology",
+  "abstract": "Large language models (LLMs) have made breakthroughs in natural language processing (NLP) and understanding, and have brought revolutions in many other fields [1-4]. Inspired by those successes, several large cellular models (LCMs) adopting similar structures of LLMs have been developed for single-cell transcriptomics, including (but not limited to) scBERT [5], Geneformer [6], scGPT [7], scFoundation [8], and GeneCompass [9]. The practices of these models have shown LCMs' power and potential in various biological tasks and illustrated the possibilities of revolutionizing future biological studies by LCMs. Figure 1 shows a general framework of LCMs. The models are pretrained on massive single-cell transcriptomic datasets of multiple human tissues and organs or even including data of other species. Each cell in the dataset is characterized by gene expression values and serves as a training sample. Similar to LLMs, LCMs commonly use the transformer [10] architecture and are generally pretrained using a self-supervised strategy of either masked modeling [11] or autoregressive generative modeling [12] techniques. In masked modeling, we first randomly mask some genes' expression in a cell, and then let the model convert the genes and their expression values into embeddings, and predict the masked gene expressions based on observed genes as the contexts. The learnable parameters in LCMs are optimized to minimize the loss function between predicted and ground truth gene expression va [...]",
+  "found_by": "sparse attention long context decoding"
+ },
+ {
+  "id": "W4404570200",
+  "arxiv_id": "2411.10803",
+  "title": "Multi-Stage Vision Token Dropping: Towards Efficient Multimodal Large Language Model",
+  "earliest_date": "2024-11-01",
+  "venue": "arXiv",
+  "abstract": "The vision tokens in multimodal large language models usually exhibit significant spatial and temporal redundancy and take up most of the input tokens, which harms their inference efficiency. To solve this problem, some recent works were introduced to drop the unimportant tokens during inference where the importance of each token is decided only by the information in either the vision encoding stage or the prefilling stage. In this paper, we propose Multi-stage Token Dropping (MustDrop) to measure the importance of each token from the whole lifecycle, including the vision encoding stage, prefilling stage, and decoding stage. Concretely, in the visual encoding stage, MustDrop merges spatially adjacent tokens with high similarity, and establishes a key token set to retain the most vision-critical tokens, preventing them from being discarded in later stages. In the prefilling stage, MustDrop further compresses vision tokens by the guidance of text semantics, with a dual-attention filtering strategy. In the decoding stage, an output-aware cache policy is proposed to further reduce the size of the KV cache. By leveraging tailored strategies in the multi-stage process, MustDrop can more precisely recognize the important and redundant tokens, thus achieving an optimal balance between performance and efficiency. For instance, MustDrop reduces about 88.5\\% FLOPs on LLaVA with a compression ratio of 92.2\\% while maintaining comparable accuracy. Our codes are available at \\url{https://g [...]",
+  "found_by": "kv cache merging tokens"
+ },
+ {
+  "id": "W4416039603",
+  "arxiv_id": "2503.10501",
+  "title": "TokenCarve: Information-Preserving Visual Token Compression in Multimodal Large Language Models",
+  "earliest_date": "2025-03-01",
+  "venue": "arXiv",
+  "abstract": "Multimodal Large Language Models (MLLMs) are becoming increasingly popular, while the high computational cost associated with multimodal data input, particularly from visual tokens, poses a significant challenge. Existing training-based token compression methods improve inference efficiency but require costly retraining, while training-free methods struggle to maintain performance when aggressively reducing token counts. In this study, we reveal that the performance degradation of MLLM closely correlates with the accelerated loss of information in the attention output matrix. This insight introduces a novel information-preserving perspective, making it possible to maintain performance even under extreme token compression. Based on this finding, we propose TokenCarve, a training-free, plug-and-play, two-stage token compression framework. The first stage employs an Information-Preservation-Guided Selection (IPGS) strategy to prune low-information tokens, while the second stage further leverages IPGS to guide token merging, minimizing information loss. Extensive experiments on 11 datasets and 2 model variants demonstrate the effectiveness of TokenCarve. It can even reduce the number of visual tokens to 22.2% of the original count, achieving a 1.23x speedup in inference, a 64% reduction in KV cache storage, and only a 1.54% drop in accuracy. Our code is available at https://github.com/ShawnTan86/TokenCarve.",
+  "found_by": "kv cache merging tokens"
+ },
+ {
+  "id": "W4415306730",
+  "arxiv_id": "2504.02441",
+  "title": "Cognitive Memory in Large Language Models",
+  "earliest_date": "2025-04-01",
+  "venue": "arXiv",
+  "abstract": "This paper examines memory mechanisms in Large Language Models (LLMs), emphasizing their importance for context-rich responses, reduced hallucinations, and improved efficiency. It categorizes memory into sensory, short-term, and long-term, with sensory memory corresponding to input prompts, short-term memory processing immediate context, and long-term memory implemented via external databases or structures. The text-based memory section covers acquisition (selection and summarization), management (updating, accessing, storing, and resolving conflicts), and utilization (full-text search, SQL queries, semantic search). The KV cache-based memory section discusses selection methods (regularity-based summarization, score-based approaches, special token embeddings) and compression techniques (low-rank compression, KV merging, multimodal compression), along with management strategies like offloading and shared attention mechanisms. Parameter-based memory methods (LoRA, TTT, MoE) transform memories into model parameters to enhance efficiency, while hidden-state-based memory approaches (chunk mechanisms, recurrent transformers, Mamba model) improve long-text processing by combining RNN hidden states with current methods. Overall, the paper offers a comprehensive analysis of LLM memory mechanisms, highlighting their significance and future research directions.",
+  "found_by": "kv cache merging tokens"
+ },
+ {
+  "id": "W4407759493",
+  "arxiv_id": "2502.12574",
+  "title": "HeadInfer: Memory-Efficient LLM Inference by Head-wise Offloading",
+  "earliest_date": "2025-02-01",
+  "venue": "arXiv",
+  "abstract": "Transformer-based large language models (LLMs) demonstrate impressive performance in long context generation. Extending the context length has disproportionately shifted the memory footprint of LLMs during inference to the key-value cache (KV cache). In this paper, we propose HEADINFER, which offloads the KV cache to CPU RAM while avoiding the need to fully store the KV cache for any transformer layer on the GPU. HEADINFER employs a fine-grained, head-wise offloading strategy, maintaining only selective attention heads KV cache on the GPU while computing attention output dynamically. Through roofline analysis, we demonstrate that HEADINFER maintains computational efficiency while significantly reducing memory footprint. We evaluate HEADINFER on the Llama-3-8B model with a 1-million-token sequence, reducing the GPU memory footprint of the KV cache from 128 GB to 1 GB and the total GPU memory usage from 207 GB to 17 GB, achieving a 92% reduction compared to BF16 baseline inference. Notably, HEADINFER enables 4-million-token inference with an 8B model on a single consumer GPU with 24GB memory (e.g., NVIDIA RTX 4090) without approximation methods.",
+  "found_by": "long context inference memory llm"
+ },
+ {
+  "id": "W4406032994",
+  "arxiv_id": "2501.01005",
+  "title": "FlashInfer: Efficient and Customizable Attention Engine for LLM Inference Serving",
+  "earliest_date": "2025-01-01",
+  "venue": "arXiv",
+  "abstract": "Transformers, driven by attention mechanisms, form the foundation of large language models (LLMs). As these models scale up, efficient GPU attention kernels become essential for high-throughput and low-latency inference. Diverse LLM applications demand flexible and high-performance attention solutions. We present FlashInfer: a customizable and efficient attention engine for LLM serving. FlashInfer tackles KV-cache storage heterogeneity using block-sparse format and composable formats to optimize memory access and reduce redundancy. It also offers a customizable attention template, enabling adaptation to various settings through Just-In-Time (JIT) compilation. Additionally, FlashInfer's load-balanced scheduling algorithm adjusts to dynamism of user requests while maintaining compatibility with CUDAGraph which requires static configuration. FlashInfer have been integrated into leading LLM serving frameworks like SGLang, vLLM and MLC-Engine. Comprehensive kernel-level and end-to-end evaluations demonstrate FlashInfer's ability to significantly boost kernel performance across diverse inference scenarios: compared to state-of-the-art LLM serving solutions, FlashInfer achieve 29-69% inter-token-latency reduction compared to compiler backends for LLM serving benchmark, 28-30% latency reduction for long-context inference, and 13-17% speedup for LLM serving with parallel generation.",
+  "found_by": "long context inference memory llm"
+ },
+ {
+  "id": "W4405173492",
+  "arxiv_id": "2412.04757",
+  "title": "Ltri-LLM: Streaming Long Context Inference for LLMs with Training-Free Dynamic Triangular Attention Pattern",
+  "earliest_date": "2024-12-01",
+  "venue": "arXiv",
+  "abstract": "The quadratic computational complexity of the attention mechanism in current Large Language Models (LLMs) renders inference with long contexts prohibitively expensive. To address this challenge, various approaches aim to retain critical portions of the context to optimally approximate Full Attention (FA) through Key-Value (KV) compression or Sparse Attention (SA), enabling the processing of virtually unlimited text lengths in a streaming manner. However, these methods struggle to achieve performance levels comparable to FA, particularly in retrieval tasks. In this paper, our analysis of attention head patterns reveals that LLMs' attention distributions show strong local correlations, naturally reflecting a chunking mechanism for input context. We propose Ltri-LLM framework, which divides KVs into spans, stores them in an offline index, and retrieves the relevant KVs into memory for various queries. Experimental results on popular long text benchmarks show that Ltri-LLM can achieve performance close to FA while maintaining efficient, streaming-based inference.",
+  "found_by": "long context inference memory llm"
+ },
+ {
+  "id": "W4403282600",
+  "arxiv_id": null,
+  "title": "Vector Storage Based Long-term Memory Research on LLM",
+  "earliest_date": "2024-09-01",
+  "venue": "International Journal of Advanced Network Monitoring and Controls",
+  "abstract": "Current large language model (LLM) intelligences face the challenges of high inference cost and low decision quality when dealing with complex tasks, and are especially deficient in maintaining context coherence during long tasks. This research presents an innovative vector storage long-term memory mechanism model (VIMBank) to enhance the long-term context retention ability and task execution efficiency of LLM intelligences by storing and retrieving historical interaction data through a vector database. VIMBank utilizes a dynamic memory updating strategy and the Ebbinghaus forgetting curve theory to efficiently manage the memory of intelligences and reinforce critical information, forgetting unimportant data, and optimizing storage and reasoning costs. The experimental results show that VIMBank significantly improves the decision quality and efficiency of LLM intelligences in multi-tasking scenarios and reduces the computational cost. Compared with different agents, the success rate of task decision is increased by 10% to 20%, and the reasoning cost is reduced by about 23%, which provides an important theoretical basis and practical support for the future development of intelligences with long term memory and adaptive learning ability.",
+  "found_by": "long context inference memory llm"
+ },
+ {
+  "id": "W4416063865",
+  "arxiv_id": "2505.07793",
+  "title": "Overflow Prevention Enhances Long-Context Recurrent LLMs",
+  "earliest_date": "2025-05-01",
+  "venue": "arXiv",
+  "abstract": "A recent trend in LLMs is developing recurrent sub-quadratic models that improve long-context processing efficiency. We investigate leading large long-context models, focusing on how their fixed-size recurrent memory affects their performance. Our experiments reveal that, even when these models are trained for extended contexts, their use of long contexts remains underutilized. Specifically, we demonstrate that a chunk-based inference procedure, which identifies and processes only the most relevant portion of the input can mitigate recurrent memory failures and be effective for many long-context tasks: On LongBench, our method improves the overall performance of Falcon3-Mamba-Inst-7B by 14%, Falcon-Mamba-Inst-7B by 28%, RecurrentGemma-IT-9B by 50%, and RWKV6-Finch-7B by 51%. Surprisingly, this simple approach also leads to state-of-the-art results in the challenging LongBench v2 benchmark, showing competitive performance with equivalent size Transformers. Furthermore, our findings raise questions about whether recurrent models genuinely exploit long-range dependencies, as our single-chunk strategy delivers stronger performance - even in tasks that presumably require cross-context relations.",
+  "found_by": "long context inference memory llm"
+ },
+ {
+  "id": "W4414588545",
+  "arxiv_id": "2505.20438",
+  "title": "HAMburger: Accelerating LLM Inference via Token Smashing",
+  "earliest_date": "2025-05-01",
+  "venue": "arXiv",
+  "abstract": "The growing demand for efficient Large Language Model (LLM) inference requires a holistic optimization on algorithms, systems, and hardware. However, very few works have fundamentally changed the generation pattern: each token needs one forward pass and one KV cache. This can be sub-optimal because we found that LLMs are extremely capable of self-identifying the exact dose of information that a single KV cache can store, and many tokens can be generated confidently without global context. Based on this insight, we introduce HAMburger, a Hierarchically Auto-regressive Model that redefines resource allocation in LLMs by moving beyond uniform computation and storage per token during inference. Stacking a compositional embedder and a micro-step decoder in between a base LLM, HAMburger smashes multiple tokens into a single KV and generates several tokens per step. Additionally, HAMburger functions as a speculative decoding framework where it can blindly trust self-drafted tokens. As a result, HAMburger shifts the growth of KV cache and forward FLOPs from linear to sub-linear with respect to output length, and adjusts its inference speed based on query perplexity and output structure. Extensive evaluations show that HAMburger reduces the KV cache computation by up to 2$\\times$ and achieves up to 2$\\times$ TPS, while maintaining quality in both short- and long-context tasks. Our method explores an extremely challenging inference regime that requires both computation- and memory-effi [...]",
+  "found_by": "long context inference memory llm"
+ },
+ {
+  "id": "W4400104783",
+  "arxiv_id": "2406.18312",
+  "title": "AI-native Memory: A Pathway from LLMs Towards AGI",
+  "earliest_date": "2024-06-01",
+  "venue": "arXiv",
+  "abstract": "Large language models (LLMs) have demonstrated the world with the sparks of artificial general intelligence (AGI). One opinion, especially from some startups working on LLMs, argues that an LLM with nearly unlimited context length can realize AGI. However, they might be too optimistic about the long-context capability of (existing) LLMs -- (1) Recent literature has shown that their effective context length is significantly smaller than their claimed context length; and (2) Our reasoning-in-a-haystack experiments further demonstrate that simultaneously finding the relevant information from a long context and conducting (simple) reasoning is nearly impossible. In this paper, we envision a pathway from LLMs to AGI through the integration of \\emph{memory}. We believe that AGI should be a system where LLMs serve as core processors. In addition to raw data, the memory in this system would store a large number of important conclusions derived from reasoning processes. Compared with retrieval-augmented generation (RAG) that merely processing raw data, this approach not only connects semantically related information closer, but also simplifies complex inferences at the time of querying. As an intermediate stage, the memory will likely be in the form of natural language descriptions, which can be directly consumed by users too. Ultimately, every agent/person should have its own large personal model, a deep neural network model (thus \\emph{AI-native}) that parameterizes and compresses a [...]",
+  "found_by": "long context inference memory llm"
+ },
+ {
+  "id": "W4405480396",
+  "arxiv_id": null,
+  "title": "Enhancing Long Context Performance in LLMs Through Inner Loop Query Mechanism",
+  "earliest_date": "2024-12-17",
+  "venue": "Qeios",
+  "abstract": "Transformers have a quadratic scaling of computational complexity with input size, which limits the input context window size of large language models (LLMs) in both training and inference. Meanwhile, retrieval-augmented generation (RAG) besed models can better handle longer contexts by using a retrieval system to filter out unnecessary information. However, most RAG methods only perform retrieval based on the initial query, which may not work well with complex questions that require deeper reasoning. We introduce a novel approach, Inner Loop Memory Augmented Tree Retrieval (ILM-TR), involving inner-loop queries, based not only on the query question itself but also on intermediate findings. At inference time, our model retrieves information from the RAG system, integrating data from lengthy documents at various levels of abstraction. Based on the information retrieved, the LLM generates texts stored in an area named Short-Term Memory (STM) which is then used to formulate the next query. This retrieval process is repeated until the text in STM converged. Our experiments demonstrate that retrieval with STM offers improvements over traditional retrieval-augmented LLMs, particularly in long context tests such as Multi-Needle In A Haystack (M-NIAH) and BABILong.",
+  "found_by": "long context inference memory llm"
+ },
+ {
+  "id": "W4405254006",
+  "arxiv_id": "2412.06198",
+  "title": "SparseAccelerate: Efficient Long-Context Inference for Mid-Range GPUs",
+  "earliest_date": "2024-12-01",
+  "venue": "arXiv",
+  "abstract": "As Large Language Models (LLMs) scale to longer context windows, the computational cost of attention mechanisms, which traditionally grows quadratically with input length, presents a critical challenge for real-time and memory-constrained deployments. Existing sparse attention techniques have sought to reduce this complexity, but they often incur significant overhead or compromise accuracy, making them less practical for large contexts on mid-range hardware. In this paper, we introduce SparseAccelerate, a dynamic sparse attention method that adapts its sparsity patterns based on input characteristics, effectively flattening the attention complexity curve. Our approach is effective for input lengths starting at 16K tokens and scales efficiently up to 128K tokens on dual NVIDIA A5000 GPUs (24GB each). Experimental results show that SparseAccelerate achieves up to a 1.04x reduction in Time-To-First-Token (TTFT) latency at 32K tokens, while also providing substantial memory savings. These improvements yield practical gains for memory-intensive applications and long-context tasks that were previously infeasible with standard attention. Beyond latency reductions, SparseAccelerate fundamentally shifts the scaling trend, demonstrating the smallest TTFT growth gradient relative to context length among competing methods. Ongoing evaluations on diverse benchmarks confirm its scalability, positioning SparseAccelerate as a critical advancement toward efficient, real-time, and large-contex [...]",
+  "found_by": "long context inference memory llm"
+ },
+ {
+  "id": "W4415186491",
+  "arxiv_id": "2502.17599",
+  "title": "MEDA: Dynamic KV Cache Allocation for Efficient Multimodal Long-Context Inference",
+  "earliest_date": "2025-02-01",
+  "venue": "arXiv",
+  "abstract": "Long-context Multimodal Large Language Models (MLLMs) that incorporate long text-image and text-video modalities, demand substantial resources as their multimodal Key-Value (KV) caches grow with increasing input lengths, challenging inference efficiency. Existing methods for KV cache compression, in both text-only and multimodal LLMs, have neglected attention density variations across layers, thus often adopting uniform or progressive reduction strategies for layer-wise cache allocation. In this work, we propose MEDA, a dynamic layer-wise KV cache allocation method for efficient multimodal long-context inference. As its core, MEDA utilizes cross-modal attention entropy to determine the KV cache size at each MLLMs layer. Given the dynamically allocated KV cache size at each layer, MEDA also employs a KV pair selection scheme to identify which KV pairs to select and a KV pair merging strategy that merges the selected and non-selected ones to preserve information from the entire context. MEDA achieves up to 72% KV cache memory reduction and 2.82 times faster decoding speed, while maintaining or enhancing performance on various multimodal tasks in long-context settings, including multi-images and long-video scenarios. Our code is released at https://github.com/AIoT-MLSys-Lab/MEDA.",
+  "found_by": "long context inference memory llm"
+ },
+ {
+  "id": "W4399554086",
+  "arxiv_id": "2406.06110",
+  "title": "Recurrent Context Compression: Efficiently Expanding the Context Window of LLM",
+  "earliest_date": "2024-06-01",
+  "venue": "arXiv",
+  "abstract": "To extend the context length of Transformer-based large language models (LLMs) and improve comprehension capabilities, we often face limitations due to computational resources and bounded memory storage capacity. This work introduces a method called Recurrent Context Compression (RCC), designed to efficiently expand the context window length of LLMs within constrained storage space. We also investigate the issue of poor model responses when both instructions and context are compressed in downstream tasks, and propose an instruction reconstruction method to mitigate this problem. We validated the effectiveness of our approach on multiple tasks, achieving a compression rate of up to 32x on text reconstruction tasks with a BLEU4 score close to 0.95, and nearly 100\\% accuracy on a passkey retrieval task with a sequence length of 1M. Finally, our method demonstrated competitive performance in long-text question-answering tasks compared to non-compressed methods, while significantly saving storage resources in long-text inference tasks. Our code, models, and demo are available at https://github.com/WUHU-G/RCC_Transformer",
+  "found_by": "long context inference memory llm"
+ },
+ {
+  "id": "W4406071672",
+  "arxiv_id": "2407.11550",
+  "title": "Ada-KV: Optimizing KV Cache Eviction by Adaptive Budget Allocation for Efficient LLM Inference",
+  "earliest_date": "2024-07-01",
+  "venue": "neural information processing systems",
+  "abstract": "Large Language Models have excelled in various domains but face efficiency challenges due to the growing Key-Value (KV) cache required for long-sequence inference. Recent efforts aim to reduce KV cache size by evicting vast non-critical cache elements during runtime while preserving generation quality. However, these methods typically allocate compression budgets uniformly across all attention heads, ignoring the unique attention patterns of each head. In this paper, we establish a theoretical loss upper bound between pre- and post-eviction attention output, explaining the optimization target of prior cache eviction methods, while guiding the optimization of adaptive budget allocation. Base on this, we propose {\\it Ada-KV}, the first head-wise adaptive budget allocation strategy. It offers plug-and-play benefits, enabling seamless integration with prior cache eviction methods. Extensive evaluations on 13 datasets from Ruler and 16 datasets from LongBench, all conducted under both question-aware and question-agnostic scenarios, demonstrate substantial quality improvements over existing methods. Our code is available at https://github.com/FFY0/AdaKV.",
+  "found_by": "curated"
+ },
+ {
+  "id": "W4404340302",
+  "arxiv_id": "2410.19258",
+  "title": "Not All Heads Matter: A Head-Level KV Cache Compression Method with Integrated Retrieval and Reasoning",
+  "earliest_date": "2024-10-01",
+  "venue": "International Conference on Learning Representations",
+  "abstract": "Key-Value (KV) caching is a common technique to enhance the computational efficiency of Large Language Models (LLMs), but its memory overhead grows rapidly with input length. Prior work has shown that not all tokens are equally important for text generation, proposing layer-level KV cache compression to selectively retain key information. Recognizing the distinct roles of attention heads in generation, we propose HeadKV, a head-level KV cache compression method, and HeadKV-R2, which leverages a novel contextual reasoning ability estimation for compression. Our approach operates at the level of individual heads, estimating their importance for contextual QA tasks that require both retrieval and reasoning capabilities. Extensive experiments across diverse benchmarks (LongBench, LooGLE), model architectures (e.g., Llama-3-8B-Instruct, Mistral-7B-Instruct), and long-context abilities tests demonstrate that our head-level KV cache compression significantly outperforms strong baselines, particularly in low-resource settings (KV size = 64 & 128). Notably, our method retains just 1.5% of the KV cache while achieving 97% of the performance of the full KV cache on the contextual question answering benchmark. Codes are available at https://github.com/FYYFU/HeadKV",
+  "found_by": "curated"
+ },
+ {
+  "id": "W4403571350",
+  "arxiv_id": "2410.10819",
+  "title": "DuoAttention: Efficient Long-Context LLM Inference with Retrieval and Streaming Heads",
+  "earliest_date": "2024-10-01",
+  "venue": "International Conference on Learning Representations",
+  "abstract": "Deploying long-context large language models (LLMs) is essential but poses significant computational and memory challenges. Caching all Key and Value (KV) states across all attention heads consumes substantial memory. Existing KV cache pruning methods either damage the long-context capabilities of LLMs or offer only limited efficiency improvements. In this paper, we identify that only a fraction of attention heads, a.k.a, Retrieval Heads, are critical for processing long contexts and require full attention across all tokens. In contrast, all other heads, which primarily focus on recent tokens and attention sinks--referred to as Streaming Heads--do not require full attention. Based on this insight, we introduce DuoAttention, a framework that only applies a full KV cache to retrieval heads while using a light-weight, constant-length KV cache for streaming heads, which reduces both LLM's decoding and pre-filling memory and latency without compromising its long-context abilities. DuoAttention uses a lightweight, optimization-based algorithm with synthetic data to identify retrieval heads accurately. Our method significantly reduces long-context inference memory by up to 2.55x for MHA and 1.67x for GQA models while speeding up decoding by up to 2.18x and 1.50x and accelerating pre-filling by up to 1.73x and 1.63x for MHA and GQA models, respectively, with minimal accuracy loss compared to full attention. Notably, combined with quantization, DuoAttention enables Llama-3-8B decoding [...]",
+  "found_by": "curated"
+ },
+ {
+  "id": "W4414197699",
+  "arxiv_id": "2412.03213",
+  "title": "ClusterKV: Manipulating LLM KV Cache in Semantic Space for Recallable Compression",
+  "earliest_date": "2024-12-01",
+  "venue": "ACM/IEEE Design Automation Conference (DAC)",
+  "abstract": "Large Language Models (LLMs) have been widely deployed in a variety of applications, and the context length is rapidly increasing to handle tasks such as long-document QA and complex logical reasoning. However, long context poses significant challenges for inference efficiency, including high memory costs of key-value (KV) cache and increased latency due to extensive memory accesses. Recent works have proposed compressing KV cache to approximate computation, but these methods either evict tokens permanently, never recalling them for later inference, or recall previous tokens at the granularity of pages divided by textual positions. Both approaches degrade the model accuracy and output quality. To achieve efficient and accurate recallable KV cache compression, we introduce ClusterKV, which recalls tokens at the granularity of semantic clusters. We design and implement efficient algorithms and systems for clustering, selection, indexing and caching. Experiment results show that ClusterKV attains negligible accuracy loss across various tasks with 32 k context lengths, using only a 1 k to 2 k KV cache budget, and achieves up to a $2 \\times$ speedup in latency and a $2.5 \\times$ improvement in decoding throughput. Compared to SoTA recallable KV compression methods, ClusterKV demonstrates higher model accuracy and output quality, while maintaining or exceeding inference efficiency. Our code is available at https://github.com/sjtu-zhao-lab/ClusterKV.",
+  "found_by": "curated"
+ },
+ {
+  "id": "W4399794499",
+  "arxiv_id": "2406.10774",
+  "title": "Quest: Query-Aware Sparsity for Efficient Long-Context LLM Inference",
+  "earliest_date": "2024-06-01",
+  "venue": "International Conference on Machine Learning",
+  "abstract": "As the demand for long-context large language models (LLMs) increases, models with context windows of up to 128K or 1M tokens are becoming increasingly prevalent. However, long-context LLM inference is challenging since the inference speed decreases significantly as the sequence length grows. This slowdown is primarily caused by loading a large KV cache during self-attention. Previous works have shown that a small portion of critical tokens will dominate the attention outcomes. However, we observe the criticality of a token highly depends on the query. To this end, we propose Quest, a query-aware KV cache selection algorithm. Quest keeps track of the minimal and maximal Key values in KV cache pages and estimates the criticality of a given page using Query vectors. By only loading the Top-K critical KV cache pages for attention, Quest significantly speeds up self-attention without sacrificing accuracy. We show that Quest can achieve up to 2.23x self-attention speedup, which reduces inference latency by 7.03x while performing well on tasks with long dependencies with negligible accuracy loss. Code is available at http://github.com/mit-han-lab/Quest .",
+  "found_by": "curated"
+ }
+]

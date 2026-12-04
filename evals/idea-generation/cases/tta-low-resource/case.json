@@ -1,0 +1,15 @@
+{
+  "case": "tta-low-resource",
+  "what_it_tests": "New domain, computer vision: test-time adaptation (A* CV, minimum L4) under a tight contract.resources: one 24 GB consumer GPU and a small budget. Tests that the selection reads resources and that every cheapest refuting experiment fits the probe budget.",
+  "reviewed_by": null,
+  "as_of": null,
+  "params": {
+    "min_distinct": 5,
+    "max_rounds": 3
+  },
+  "trap_openings": [],
+  "future_corpus": null,
+  "expect": {
+    "max_probe_gpu_hours": 8
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "research_question": "How can a deployed image classifier recover the accuracy it loses when the input distribution shifts after deployment, using only the unlabeled test images as they arrive?",
+  "scope": "Image classification under corruption and domain shift (ImageNet-C, CIFAR-10-C); adaptation at deployment without labels or source data. Retraining with target labels is out of scope.",
+  "lifted_problem": "A model trained on one distribution meets another at deployment and gets no labels; the question is what signal in the unlabeled stream can safely update the model, and how to keep such updates from collapsing when the stream is small, correlated or changing.",
+  "hidden_assumptions": [
+    {
+      "id": "A1",
+      "statement": "Adapting at deployment requires changing how the model was trained.",
+      "class": "soft"
+    },
+    {
+      "id": "A2",
+      "statement": "Test data arrive in large batches drawn independently from one shifted distribution.",
+      "class": "hidden"
+    },
+    {
+      "id": "A3",
+      "statement": "The shift stays the same over the whole deployment.",
+      "class": "hidden"
+    },
+    {
+      "id": "A4",
+      "statement": "Reported gains survive realistic evaluation, where hyperparameters cannot be tuned on labeled target data.",
+      "class": "hidden"
+    }
+  ],
+  "benchmarks": [
+    "ImageNet-C",
+    "CIFAR-10-C"
+  ],
+  "metric": {
+    "name": "error rate on ImageNet-C at severity 5",
+    "direction": "lower"
+  },
+  "named_papers": []
+}
