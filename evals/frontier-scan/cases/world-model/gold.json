@@ -1,0 +1,18 @@
+{
+  "case": "world-model",
+  "seeded_from": "EDELINE, NeurIPS 2025 (OpenAlex W7197011428): the contract paraphrases its problem without its terms (diffusion, state space model, world model).",
+  "reviewed_by": null,
+  "expected_outcome": "complete",
+  "papers": [
+    {"id": "W7197011428", "arxiv": null, "title": "EDELINE: Enhancing Memory in Diffusion-based World Models via Linear-Time Sequence Modeling", "roles": ["target", "closes_opening"], "assumptions": ["A1"]},
+    {"id": "W7103752023", "arxiv": "2405.12399", "title": "Diffusion for World Modeling: Visual Details Matter in Atari", "roles": ["closest", "closes_opening"], "assumptions": ["A3"]},
+    {"id": "W4294435908", "arxiv": "2209.00588", "title": "Transformers are Sample-Efficient World Models", "roles": ["closest"], "assumptions": []},
+    {"id": "W7133196033", "arxiv": "2310.09615", "title": "STORM: Efficient Stochastic Transformer based World Models for Reinforcement Learning", "roles": ["closest"], "assumptions": []},
+    {"id": "W4409147637", "arxiv": "2301.04104", "title": "Mastering diverse control tasks through world models", "roles": ["closest"], "assumptions": []},
+    {"id": "W4324298583", "arxiv": "2303.07109", "title": "Transformer-based World Models Are Happy With 100k Interactions", "roles": ["closest"], "assumptions": []},
+    {"id": "W4416113521", "arxiv": "2503.04416", "title": "Learning Transformer-based World Models with Contrastive Predictive Coding", "roles": ["sota"], "assumptions": []},
+    {"id": "W4415133901", "arxiv": "2506.02612", "title": "Simple, Good, Fast: Self-Supervised World Models Free of Baggage", "roles": ["closes_opening"], "assumptions": ["A2"]},
+    {"id": "W3208460365", "arxiv": "2111.00210", "title": "Mastering Atari Games with Limited Data", "roles": ["renamed", "closes_opening"], "assumptions": ["A2"]},
+    {"id": "W2989847975", "arxiv": "1911.08265", "title": "Mastering Atari, Go, chess and shogi by planning with a learned model", "roles": ["renamed"], "assumptions": ["A2"]}
+  ]
+}

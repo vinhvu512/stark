@@ -1,0 +1,16 @@
+{
+  "case": "self-correction",
+  "seeded_from": "SCoRe, ICLR 2025 (arXiv 2409.12917): the contract paraphrases its problem without its terms (self-correction, self-refine, reinforcement learning).",
+  "reviewed_by": null,
+  "expected_outcome": "complete",
+  "papers": [
+    {"id": "W4403885103", "arxiv": "2409.12917", "title": "Training Language Models to Self-Correct via Reinforcement Learning", "roles": ["target", "closes_opening"], "assumptions": ["A3"]},
+    {"id": "W7133236450", "arxiv": "2303.17651", "title": "Self-Refine: Iterative Refinement with Self-Feedback", "roles": ["closest"], "assumptions": []},
+    {"id": "W7133222210", "arxiv": "2303.11366", "title": "Reflexion: language agents with verbal reinforcement learning", "roles": ["renamed", "closes_opening"], "assumptions": ["A4"]},
+    {"id": "W4387355948", "arxiv": "2310.01798", "title": "Large Language Models Cannot Self-Correct Reasoning Yet", "roles": ["contradicts", "closes_opening"], "assumptions": ["A1", "A2"]},
+    {"id": "W4404131920", "arxiv": "2406.01297", "title": "When Can LLMs Actually Correct Their Own Mistakes? A Critical Survey of Self-Correction of LLMs", "roles": ["contradicts"], "assumptions": []},
+    {"id": "W4308014717", "arxiv": "2211.00053", "title": "Generating Sequences by Learning to Self-Correct", "roles": ["renamed", "closes_opening"], "assumptions": ["A3"]},
+    {"id": "W4377372007", "arxiv": "2305.11738", "title": "CRITIC: Large Language Models Can Self-Correct with Tool-Interactive Critiquing", "roles": ["closes_opening"], "assumptions": ["A4"]},
+    {"id": "W4415797621", "arxiv": "2407.18219", "title": "Recursive Introspection: Teaching Language Model Agents How to Self-Improve", "roles": ["renamed", "closes_opening"], "assumptions": ["A3"]}
+  ]
+}

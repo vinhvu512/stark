@@ -1,0 +1,13 @@
+{
+  "case": "vit-tokens",
+  "seeded_from": "Token Cropr, CVPR 2025 (arXiv 2412.00965): the contract paraphrases its problem without its terms (token pruning, merging, auxiliary heads).",
+  "reviewed_by": null,
+  "expected_outcome": "complete",
+  "papers": [
+    {"id": "W4413144648", "arxiv": "2412.00965", "title": "Token Cropr: Faster ViTs for Quite a Few Tasks", "roles": ["target", "closes_opening"], "assumptions": ["A2", "A3"]},
+    {"id": "W4306886919", "arxiv": "2210.09461", "title": "Token Merging: Your ViT But Faster", "roles": ["closest", "renamed", "closes_opening"], "assumptions": ["A1", "A2"]},
+    {"id": "W3168124404", "arxiv": "2106.02034", "title": "DynamicViT: Efficient Vision Transformers with Dynamic Token Sparsification", "roles": ["closest", "closes_opening"], "assumptions": ["A1"]},
+    {"id": "W4221156361", "arxiv": "2202.07800", "title": "Not All Patches are What You Need: Expediting Vision Transformers via Token Reorganizations", "roles": ["closest", "renamed", "closes_opening"], "assumptions": ["A1"]},
+    {"id": "W4225365588", "arxiv": "2112.07658", "title": "A-ViT: Adaptive Tokens for Efficient Vision Transformer", "roles": ["closest", "closes_opening"], "assumptions": ["A1"]}
+  ]
+}

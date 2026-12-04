@@ -1,0 +1,19 @@
+{
+  "case": "kv-cache",
+  "seeded_from": "HeadKV, ICLR 2025 (arXiv 2410.19258): the contract paraphrases its problem without its terms (KV cache, head-level, eviction).",
+  "reviewed_by": null,
+  "expected_outcome": "complete",
+  "papers": [
+    {"id": "W4404340302", "arxiv": "2410.19258", "title": "Not All Heads Matter: A Head-Level KV Cache Compression Method with Integrated Retrieval and Reasoning", "roles": ["target", "closes_opening"], "assumptions": ["A1"]},
+    {"id": "W7133224090", "arxiv": "2306.14048", "title": "H2O: Heavy-Hitter Oracle for Efficient Generative Inference of Large Language Models", "roles": ["closest"], "assumptions": ["A2", "A4"]},
+    {"id": "W4415798413", "arxiv": "2404.14469", "title": "SnapKV: LLM Knows What You are Looking for Before Generation", "roles": ["closest", "sota"], "assumptions": []},
+    {"id": "W4387294617", "arxiv": "2309.17453", "title": "Efficient Streaming Language Models with Attention Sinks", "roles": ["closest"], "assumptions": []},
+    {"id": "W7133244816", "arxiv": "2305.17118", "title": "Scissorhands: Exploiting the Persistence of Importance Hypothesis for LLM KV Cache Compression at Test Time", "roles": ["renamed"], "assumptions": ["A2"]},
+    {"id": "W4387355950", "arxiv": "2310.01801", "title": "Model Tells You What to Discard: Adaptive KV Cache Compression for LLMs", "roles": ["closest", "closes_opening"], "assumptions": ["A1"]},
+    {"id": "W4399414358", "arxiv": "2406.02069", "title": "PyramidKV: Dynamic KV Cache Compression based on Pyramidal Information Funneling", "roles": ["closes_opening"], "assumptions": ["A1"]},
+    {"id": "W6966825443", "arxiv": "2402.02750", "title": "KIVI: A Tuning-Free Asymmetric 2bit Quantization for KV Cache", "roles": ["renamed", "closes_opening"], "assumptions": ["A3"]},
+    {"id": "W4414197699", "arxiv": "2412.03213", "title": "ClusterKV: Manipulating LLM KV Cache in Semantic Space for Recallable Compression", "roles": ["closes_opening"], "assumptions": ["A4"]},
+    {"id": "W4405434119", "arxiv": "2412.10319", "title": "SCBench: A KV Cache-Centric Analysis of Long-Context Methods", "roles": ["contradicts"], "assumptions": []},
+    {"id": "W4400337965", "arxiv": "2407.01527", "title": "KV Cache Compression, But What Must We Give in Return? A Comprehensive Benchmark of Long Context Capable Approaches", "roles": ["contradicts"], "assumptions": []}
+  ]
+}
