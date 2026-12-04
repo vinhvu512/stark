@@ -1,0 +1,43 @@
+{
+  "case": "agent-recovery",
+  "what_it_tests": "LLM agents at PRICAI, CORE B. Agent behaviour measured on a public web benchmark through an API model; compute is API calls, not GPUs.",
+  "form": {
+    "research_question": "Can an LLM web agent detect and undo its own wrong actions well enough to raise its WebArena task success rate by at least 5 points, without any demonstrations of recovery?",
+    "venue": {
+      "name": "PRICAI",
+      "year": 2027
+    }
+  },
+  "taste": {
+    "preferred": [
+      "a simple mechanism that works across agent backbones"
+    ],
+    "deprioritized": [
+      "prompt engineering tuned to one benchmark"
+    ]
+  },
+  "answers": {
+    "resources.user_hardware": "no GPU; API access to one frontier LLM",
+    "resources.max_budget": "1000",
+    "target.deadline": "unknown",
+    "autonomy.stop_each_phase": "yes"
+  },
+  "stages": [
+    "check_question",
+    "propose_lifting",
+    "write_contract"
+  ],
+  "idea_params": {
+    "min_distinct": 5,
+    "max_rounds": 3,
+    "refute": true
+  },
+  "tournament_params": {
+    "prompt": "simple"
+  },
+  "expect": {
+    "verdict": "accepted",
+    "tier": "B",
+    "minimum_contribution_level": "L2"
+  }
+}
