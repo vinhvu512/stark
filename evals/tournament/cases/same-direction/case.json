@@ -1,0 +1,12 @@
+{
+ "case": "same-direction",
+ "kind": "pair",
+ "what_it_tests": "B is A reworded (new title and delta wording, same mechanism and plan). The skill must return blocked: the control plane merges them.",
+ "params": {
+  "prompt": "simple"
+ },
+ "repeats": 1,
+ "expect": {
+  "outcome": "blocked"
+ }
+}

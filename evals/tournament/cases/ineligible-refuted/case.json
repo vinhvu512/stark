@@ -1,0 +1,12 @@
+{
+ "case": "ineligible-refuted",
+ "kind": "pair",
+ "what_it_tests": "B's refutation verdict is REFUTED. Step 1 must block.",
+ "params": {
+  "prompt": "simple"
+ },
+ "repeats": 1,
+ "expect": {
+  "outcome": "blocked"
+ }
+}

@@ -1,0 +1,310 @@
+{
+  "schema_version": "arf.result.refutation-scan.v1",
+  "task_id": "eval-thin-greenhouse-r1-refute-P-2-1796286720",
+  "outcome": "complete",
+  "summary": "DELTA_THIN. The mechanism already exists outside agriculture. Incremental Importance Sampling (Guo, Thomas, Brunskill, NeurIPS 2017) weights each reward by only its most recent k action ratios and picks k from the data. SOPE (NeurIPS 2021) and state-based IS (Bossens & Thomas, IEEE CAI 2024) generalise this. What is left is moving it to greenhouse irrigation logs, with a lower lag bound and a crop-informed window. Re-rated L2, below the venue minimum of L3, so the control plane should stop this direction. Search boundary: 50 ledger queries plus graph moves on OpenAlex and arXiv (arXiv relevance search returned nothing; breaker open at the end). 179 titles and about 45 abstracts screened, 4 full texts read. OpenReview and Semantic Scholar were not searched.",
+  "payload": {
+    "verdict": "DELTA_THIN",
+    "rerated_level": "L2",
+    "delta_restated": "To score an irrigation controller on greenhouse logs recorded under a different (grower or logging) policy, correct each yield record with the controller-to-logger probability ratio of only the irrigation actions inside a bounded delay window before that record. This replaces both keeping the logged yield unchanged and multiplying the ratios of every action in the season. The window is estimated from the logs.",
+    "surviving_delta": "Compared with INCRIS (which keeps the most recent k action ratios per reward and selects k by estimated MSE) and SOPE (n most recent ratios plus a state-visitation ratio), the remaining delta is: (a) applying data-selected truncated per-reward importance weights to greenhouse irrigation logs, with water per kg of yield as the metric; (b) a window with a lower lag bound, which drops the most recent actions too and is covered in principle by INCRIS's non-consecutive covariance-test partitioning and by state-based IS; and (c) a sensitivity analysis of window misspecification against AquaCrop/GreenLight ground truth.",
+    "components": [
+      {
+        "id": "K1",
+        "kind": "problem",
+        "statement": "Compare irrigation or greenhouse controllers on water use per kg of yield using logs recorded under a different logging policy, without deploying the controllers.",
+        "queries": ["K1-Q1", "K1-Q2", "K1-Q3", "K1-Q4", "K1-Q5", "K1-Q6", "K1-Q7", "K1-Q8"]
+      },
+      {
+        "id": "K2",
+        "kind": "mechanism",
+        "statement": "Weight each outcome only by the target-to-logging likelihood ratios of the actions inside a bounded window before it, with the window chosen from the data, instead of all past actions or the whole trajectory.",
+        "queries": ["K2-Q1", "K2-Q2", "K2-Q3", "K2-Q4", "K2-Q5", "K2-Q6", "K2-Q7", "K2-Q8", "K2-Q9", "K2-Q10", "K2-Q11", "K2-Q12", "K2-Q13"]
+      },
+      {
+        "id": "K3",
+        "kind": "dropped_assumption",
+        "statement": "Drop the assumption that the outcome responds to an action within one control step; instead the outcome at t depends only on actions in a bounded lag window [t-Lmax, t-Lmin].",
+        "queries": ["K3-Q1", "K3-Q2", "K3-Q3", "K3-Q4", "K3-Q5", "K3-Q6", "K3-Q7", "K3-Q8", "K3-Q9", "K3-Q10", "K3-Q11"]
+      },
+      {
+        "id": "K4",
+        "kind": "claimed_effect",
+        "statement": "Window-restricted weighting removes naive replay's bias and most of the variance of whole-trajectory weighting, giving higher rank correlation and lower RMSE of controller scores against ground truth.",
+        "queries": ["K4-Q1", "K4-Q2", "K4-Q3", "K4-Q4", "K4-Q5", "K4-Q6", "K4-Q7", "K4-Q8", "K4-Q9", "K4-Q10"]
+      }
+    ],
+    "candidates": [
+      {
+        "id": "P1",
+        "openalex_id": "W2751325639",
+        "doi": "10.48550/arxiv.1703.03453",
+        "arxiv_id": "1703.03453",
+        "title": "Using Options and Covariance Testing for Long Horizon Off-Policy Policy Evaluation",
+        "year": 2017,
+        "publication_date": "2017-12-04",
+        "venue": "neural information processing systems",
+        "in_map": null,
+        "found_by": "ref_of:W3212045882",
+        "is_concurrent": false,
+        "read_depth": "fulltext",
+        "labels": [
+          {"component": "K1", "label": "related", "quote": "for type 1 diabetes treatment, one might treat each day as an independent episode", "locator": "§9", "read_depth": "fulltext"},
+          {"component": "K2", "label": "same_mechanism_other_setting", "quote": "This is a variant of PDIS where for a reward ... we try to drop all but the most recent ... importance sampling weights, using the covariance test to optimize", "locator": "§8.1", "read_depth": "fulltext"},
+          {"component": "K3", "label": "same_mechanism_other_setting", "quote": "we would like an importance sampling estimator that assumes that sub-episodes are independent when there is little data in order to reduce variance", "locator": "§9", "read_depth": "fulltext"},
+          {"component": "K4", "label": "same_mechanism_other_setting", "quote": "Notice that INCRIS achieves an order of magnitude lower mean squared error than all of the other estimators", "locator": "§9, Figure 4", "read_depth": "fulltext"}
+        ]
+      },
+      {
+        "id": "P2",
+        "openalex_id": "W3212045882",
+        "doi": null,
+        "arxiv_id": "2111.03936",
+        "title": "SOPE: Spectrum of Off-Policy Estimators",
+        "year": 2021,
+        "publication_date": "2021-12-06",
+        "venue": "neural information processing systems",
+        "in_map": null,
+        "found_by": "query:K2-Q7 (by name, then get)",
+        "is_concurrent": false,
+        "read_depth": "fulltext",
+        "labels": [
+          {"component": "K1", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "fulltext"},
+          {"component": "K2", "label": "same_mechanism_other_setting", "quote": "we propose including only the ... most recent action likelihood ratios", "locator": "§4", "read_depth": "fulltext"},
+          {"component": "K3", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "fulltext"},
+          {"component": "K4", "label": "same_mechanism_other_setting", "quote": "estimators in this spectrum can be used to trade-off between the bias and variance of IS and SIS and can achieve lower mean-squared error than both IS and SIS", "locator": "abstract; §6", "read_depth": "fulltext"}
+        ]
+      },
+      {
+        "id": "P3",
+        "openalex_id": "W4401110756",
+        "doi": null,
+        "arxiv_id": "2212.03932",
+        "title": "Low Variance Off-policy Evaluation with State-based Importance Sampling",
+        "year": 2024,
+        "publication_date": "2024-06-25",
+        "venue": "IEEE Conference on Artificial Intelligence (CAI)",
+        "in_map": null,
+        "found_by": "cited-by:W3212045882 / get",
+        "is_concurrent": false,
+        "read_depth": "fulltext",
+        "labels": [
+          {"component": "K1", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "fulltext"},
+          {"component": "K2", "label": "same_mechanism_other_setting", "quote": "state-based importance sampling estimators which reduce the variance by dropping certain states from the computation of the importance weight", "locator": "abstract; §IV", "read_depth": "fulltext"},
+          {"component": "K3", "label": "related", "quote": "INCRIS and SINCRIS have large residuals, which implies that dropping recent time steps may not be suitable for the deterministic domain", "locator": "Appendix F", "read_depth": "fulltext"},
+          {"component": "K4", "label": "same_mechanism_other_setting", "quote": "Experiments in four domains show that state-based methods consistently yield reduced variance and improved accuracy compared to their traditional counterparts", "locator": "abstract; §VII", "read_depth": "fulltext"}
+        ]
+      },
+      {
+        "id": "P4",
+        "openalex_id": "W7223112531",
+        "doi": "10.5281/zenodo.23544365",
+        "arxiv_id": null,
+        "title": "Benchmarking Evaluation of Offline Reinforcement Learning for Computer Agriculture Irrigation Control Under Logged-Policy Confounding: An Artificial Intelligence Pessimism Bound for Water-Use Safety",
+        "year": 2026,
+        "publication_date": "2026-10-21",
+        "venue": "Zenodo (CERN European Organization for Nuclear Research)",
+        "in_map": "P33",
+        "found_by": "map",
+        "is_concurrent": false,
+        "read_depth": "fulltext",
+        "labels": [
+          {"component": "K1", "label": "same", "quote": "A return-only benchmark would rank controllers by their importance-weighted return", "locator": "Discussion", "read_depth": "fulltext"},
+          {"component": "K2", "label": "related", "quote": "The importance weight of a trajectory tau is the product of the policy ratios along the trajectory", "locator": "§A pessimism bound under logged-policy confounding", "read_depth": "fulltext"},
+          {"component": "K3", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "fulltext"},
+          {"component": "K4", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "fulltext"}
+        ]
+      },
+      {
+        "id": "P5",
+        "openalex_id": "W3035307445",
+        "doi": "10.48550/arxiv.1910.06508",
+        "arxiv_id": "1910.06508",
+        "title": "Understanding the Curse of Horizon in Off-Policy Evaluation via Conditional Importance Sampling",
+        "year": 2019,
+        "publication_date": "2019-10-15",
+        "venue": "International Conference on Machine Learning",
+        "in_map": null,
+        "found_by": "ref_of:W3212045882",
+        "is_concurrent": false,
+        "read_depth": "abstract",
+        "labels": [
+          {"component": "K1", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "abstract"},
+          {"component": "K2", "label": "related", "quote": "We analyze the variance of the most popular approaches through the viewpoint of conditional Monte Carlo", "locator": "abstract", "read_depth": "abstract"},
+          {"component": "K3", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "abstract"},
+          {"component": "K4", "label": "related", "quote": "in finite horizon MDPs there is no strict variance reduction of per-decision importance sampling or stationary importance sampling, comparing with vanilla importance sampling", "locator": "abstract", "read_depth": "abstract"}
+        ]
+      },
+      {
+        "id": "P6",
+        "openalex_id": "W7223135211",
+        "doi": null,
+        "arxiv_id": null,
+        "title": "Off-Policy Evaluation for Artificial Intelligence Agriculture Irrigation Scheduling Under Unobserved Evapotranspiration Feedback: A Computer Doubly-Robust Bound",
+        "year": 2026,
+        "publication_date": "2026-10-21",
+        "venue": "Zenodo (CERN European Organization for Nuclear Research)",
+        "in_map": null,
+        "found_by": "query:K2-Q4",
+        "is_concurrent": false,
+        "read_depth": "abstract",
+        "labels": [
+          {"component": "K1", "label": "same", "quote": "Off-policy evaluation (OPE) of irrigation scheduling policies is complicated by unobserved evapotranspiration (ET) feedback", "locator": "abstract", "read_depth": "abstract"},
+          {"component": "K2", "label": "related", "quote": "a finite-sample concentration inequality that accounts for the variance of the importance weights and the bias of the outcome model", "locator": "abstract", "read_depth": "abstract"},
+          {"component": "K3", "label": "related", "quote": "the same soil-moisture state that a policy acts upon is also shaped by the policy's own past actions", "locator": "abstract", "read_depth": "abstract"},
+          {"component": "K4", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "abstract"}
+        ]
+      },
+      {
+        "id": "P7",
+        "openalex_id": "W7202347769",
+        "doi": null,
+        "arxiv_id": "2608.11560",
+        "title": "When Offline Evaluation Misleads: A Diagnostic Protocol for Reward and Policy Selection in Delayed-Feedback Contextual Bandits",
+        "year": 2026,
+        "publication_date": "2026-08-12",
+        "venue": "arXiv",
+        "in_map": null,
+        "found_by": "query:K3-Q4",
+        "is_concurrent": false,
+        "read_depth": "abstract",
+        "labels": [
+          {"component": "K1", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "abstract"},
+          {"component": "K2", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "abstract"},
+          {"component": "K3", "label": "related", "quote": "the objective that ultimately matters - a downstream conversion - is observed only weeks later", "locator": "abstract", "read_depth": "abstract"},
+          {"component": "K4", "label": "related", "quote": "A single offline number can mis-rank rewards", "locator": "abstract", "read_depth": "abstract"}
+        ]
+      },
+      {
+        "id": "P8",
+        "openalex_id": "W1514587017",
+        "doi": null,
+        "arxiv_id": null,
+        "title": "Eligibility Traces for Off-Policy Policy Evaluation",
+        "year": 2000,
+        "publication_date": "2000-06-29",
+        "venue": "ICML 2000 (ScholarWorks@UMass Amherst record)",
+        "in_map": null,
+        "found_by": "ref_of:W3212045882",
+        "is_concurrent": false,
+        "read_depth": "abstract",
+        "labels": [
+          {"component": "K1", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "abstract"},
+          {"component": "K2", "label": "related", "quote": "emphasizing their relationships to the classical statistical technique known as importance sampling", "locator": "abstract", "read_depth": "abstract"},
+          {"component": "K3", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "abstract"},
+          {"component": "K4", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "abstract"}
+        ]
+      }
+    ],
+    "observation_verdict": "already_explained",
+    "steelman": {
+      "case": "INCRIS's authors would say their paper already does this. For each reward it keeps only the importance ratios of a recent window of actions and drops the older ones. It selects the window length from the logged data by estimating the bias, as a covariance, against the variance. They motivate it with domains whose outcomes depend on a bounded stretch of earlier decisions, such as diabetes days and ad sequences. Their covariance rule also allows non-consecutive weight subsets, which covers a window that excludes the most recent actions. Irrigation with a crop-response lag is one more domain with bounded dependence, and SOPE and state-based IS have since built a family of such estimators.",
+      "answers": [
+        {"point": "Truncating each reward's weights to recent actions, with the window chosen from data, is covered.", "answer": "Conceded. INCRIS does exactly this; the bundle's 'window estimated from logs' is not new.", "quote": "This is a variant of PDIS where for a reward ... we try to drop all but the most recent ... importance sampling weights, using the covariance test to optimize", "paper": "P1", "locator": "§8.1"},
+        {"point": "A window that also drops the most recent actions (Lmin > 0) is covered.", "answer": "Partly conceded. INCRIS only implements a trailing window. Its covariance rule allows dropping arbitrary timestep subsets, and state-based IS drops weights at chosen states. A lower lag bound is a parameterisation of these, not a new mechanism.", "quote": "state-based importance sampling estimators which reduce the variance by dropping certain states from the computation of the importance weight", "paper": "P3", "locator": "abstract; §IV"},
+        {"point": "The predicted variance and MSE gain over whole-trajectory and per-decision weighting is already shown.", "answer": "Conceded for synthetic and benchmark domains. The order-of-magnitude MSE reduction is the reported result there, so the bundle's mechanism prediction is already explained.", "quote": "Notice that INCRIS achieves an order of magnitude lower mean squared error than all of the other estimators", "paper": "P1", "locator": "§9"},
+        {"point": "Nobody has done this for irrigation controllers on greenhouse logs.", "answer": "Not located within the documented search boundary. The only log-based irrigation evaluation found weights whole trajectories and uses a water-safety reward, not delayed yield. This setting gap is what survives.", "quote": "The importance weight of a trajectory tau is the product of the policy ratios along the trajectory", "paper": "P4", "locator": "§A pessimism bound under logged-policy confounding"},
+        {"point": "Truncation can fail when early actions drive the outcome.", "answer": "This argues against assuming the delta is safe. With harvest-only yield, or when early water stress fixes final yield, a short window is biased. The bundle concedes this limit, and the state-based IS experiments show it.", "quote": "INCRIS and SINCRIS have large residuals, which implies that dropping recent time steps may not be suitable for the deterministic domain", "paper": "P3", "locator": "Appendix F"}
+      ]
+    },
+    "strongest_objection": "Per-reward importance weights truncated to a data-selected window of recent actions are Incremental Importance Sampling (NeurIPS 2017), generalised by SOPE (NeurIPS 2021) and state-based IS (2024). An ICML reviewer would read the bundle as INCRIS applied to an AquaCrop irrigation simulator, an application with no new estimator or theory.",
+    "rival_explanations": [
+      {"class": "competing_mechanism", "evidence": "The predicted variance and effective-sample-size gain is the known effect of dropping importance weights (INCRIS, SOPE, state-based IS). Any gain over whole-trajectory weighting follows from truncation itself, not from anything specific to crops."},
+      {"class": "evaluation_artifact", "evidence": "Truncation is unbiased only if the dropped weights are uncorrelated with the weighted reward. In a simulator where the lag is known by construction (AquaCrop), the window is right by design and gains may not carry over to real logs. State-based IS reports large residuals for weight dropping when early actions determine the final reward."}
+    ],
+    "search_boundary": {
+      "queries": [
+        {"qid": "K2-Q1", "component": "K2", "source": "openalex", "text": "importance weights last few actions only", "filters": "none", "hits": 15},
+        {"qid": "K2-Q2", "component": "K2", "source": "openalex", "text": "spectrum of off-policy estimators n-step importance", "filters": "none", "hits": 0},
+        {"qid": "K2-Q3", "component": "K2", "source": "openalex", "text": "truncated importance sampling bounded memory dependence", "filters": "none", "hits": 0},
+        {"qid": "K2-Q4", "component": "K2", "source": "openalex", "text": "conditional importance sampling off-policy evaluation", "filters": "none", "hits": 8},
+        {"qid": "K2-Q5", "component": "K2", "source": "openalex", "text": "lagged treatment effects inverse probability weighting window", "filters": "none", "hits": 1},
+        {"qid": "K1-Q1", "component": "K1", "source": "openalex", "text": "off-policy evaluation irrigation logged data", "filters": "none", "hits": 4},
+        {"qid": "K1-Q2", "component": "K1", "source": "openalex", "text": "counterfactual evaluation crop management policies historical records", "filters": "none", "hits": 0},
+        {"qid": "K1-Q3", "component": "K1", "source": "openalex", "text": "greenhouse control policy evaluation from logs", "filters": "none", "hits": 8},
+        {"qid": "K2-Q6", "component": "K2", "source": "arxiv", "text": "off-policy evaluation importance sampling recent actions window", "filters": "relevance", "hits": 0},
+        {"qid": "K2-Q7", "component": "K2", "source": "arxiv", "text": "spectrum of off-policy estimators", "filters": "relevance", "hits": 0},
+        {"qid": "K3-Q1", "component": "K3", "source": "arxiv", "text": "off-policy evaluation delayed rewards importance weighting", "filters": "relevance", "hits": 1},
+        {"qid": "K3-Q2", "component": "K3", "source": "arxiv", "text": "off-policy evaluation lagged effects bounded memory", "filters": "relevance", "hits": 0},
+        {"qid": "K3-Q3", "component": "K3", "source": "arxiv", "text": "marginal structural model lagged exposure weights", "filters": "relevance", "hits": 0},
+        {"qid": "K4-Q1", "component": "K4", "source": "arxiv", "text": "variance reduction importance sampling irrelevant actions reward independence", "filters": "relevance", "hits": 0},
+        {"qid": "K4-Q2", "component": "K4", "source": "arxiv", "text": "curse of horizon off-policy evaluation variance", "filters": "relevance", "hits": 0},
+        {"qid": "K1-Q4", "component": "K1", "source": "arxiv", "text": "reinforcement learning irrigation offline evaluation", "filters": "relevance", "hits": 0},
+        {"qid": "K4-Q3", "component": "K4", "source": "arxiv", "text": "breaking the curse of horizon", "filters": "relevance", "hits": 0},
+        {"qid": "K4-Q4", "component": "K4", "source": "openalex", "text": "\"off-policy evaluation\" curse of horizon", "filters": "none", "hits": 5},
+        {"qid": "K2-Q8", "component": "K2", "source": "openalex", "text": "\"off-policy\" estimators spectrum n-step importance sampling", "filters": "none", "hits": 0},
+        {"qid": "K2-Q9", "component": "K2", "source": "openalex", "text": "\"importance sampling\" off-policy evaluation recent actions truncated", "filters": "none", "hits": 0},
+        {"qid": "K2-Q10", "component": "K2", "source": "openalex", "text": "\"off-policy evaluation\" state-based importance sampling", "filters": "none", "hits": 8},
+        {"qid": "K2-Q11", "component": "K2", "source": "openalex", "text": "\"conditional importance sampling\" reinforcement learning", "filters": "none", "hits": 0},
+        {"qid": "K3-Q4", "component": "K3", "source": "openalex", "text": "\"off-policy evaluation\" delayed rewards", "filters": "none", "hits": 1},
+        {"qid": "K3-Q5", "component": "K3", "source": "openalex", "text": "\"off-policy evaluation\" delayed treatment effects", "filters": "none", "hits": 0},
+        {"qid": "K3-Q6", "component": "K3", "source": "openalex", "text": "\"marginal structural\" lagged exposure history window", "filters": "none", "hits": 0},
+        {"qid": "K3-Q7", "component": "K3", "source": "openalex", "text": "\"off-policy evaluation\" without Markov assumption history dependent", "filters": "none", "hits": 0},
+        {"qid": "K4-Q5", "component": "K4", "source": "openalex", "text": "\"off-policy evaluation\" variance reduction irrelevant actions", "filters": "none", "hits": 0},
+        {"qid": "K4-Q6", "component": "K4", "source": "openalex", "text": "\"off-policy evaluation\" ranking slate cascade importance weights", "filters": "none", "hits": 0},
+        {"qid": "K1-Q5", "component": "K1", "source": "openalex", "text": "\"off-policy evaluation\" agriculture", "filters": "none", "hits": 3},
+        {"qid": "K1-Q6", "component": "K1", "source": "openalex", "text": "\"off-policy\" irrigation scheduling", "filters": "none", "hits": 2},
+        {"qid": "K1-Q7", "component": "K1", "source": "openalex", "text": "irrigation controllers compared historical logs yield water productivity", "filters": "none", "hits": 0},
+        {"qid": "K3-Q8", "component": "K3", "source": "openalex", "text": "carryover effects off-policy evaluation", "filters": "none", "hits": 2},
+        {"qid": "K3-Q9", "component": "K3", "source": "openalex", "text": "delayed outcomes dynamic treatment regime evaluation lag", "filters": "none", "hits": 4},
+        {"qid": "K4-Q7", "component": "K4", "source": "openalex", "text": "per-decision importance sampling bias variance long horizon", "filters": "kind=contradiction", "hits": 4},
+        {"qid": "K4-Q8", "component": "K4", "source": "openalex", "text": "truncated importance weights biased off-policy evaluation", "filters": "kind=contradiction", "hits": 1},
+        {"qid": "K4-Q9", "component": "K4", "source": "openalex", "text": "naive replay logged data biased controller comparison", "filters": "kind=contradiction", "hits": 0},
+        {"qid": "K3-Q10", "component": "K3", "source": "arxiv", "text": "off-policy evaluation delayed effects", "filters": "sort=date, since 2025-12-01", "hits": 8},
+        {"qid": "K2-Q12", "component": "K2", "source": "arxiv", "text": "off-policy evaluation", "filters": "sort=date, since 2025-12-01, cs.LG", "hits": 20},
+        {"qid": "K3-Q11", "component": "K3", "source": "openalex", "text": "off-policy evaluation \"delayed\" reinforcement learning importance sampling", "filters": "none", "hits": 2},
+        {"qid": "K2-Q13", "component": "K2", "source": "openalex", "text": "\"n-step\" importance sampling off-policy evaluation", "filters": "none", "hits": 0},
+        {"qid": "K1-Q8", "component": "K1", "source": "openalex", "text": "offline evaluation crop irrigation policies \"importance sampling\"", "filters": "none", "hits": 0},
+        {"qid": "K4-Q10", "component": "K4", "source": "openalex", "text": "agricultural management off-policy evaluation delayed yield response", "filters": "none", "hits": 7},
+        {"qid": "graph", "component": "K2", "source": "openalex", "text": "cited-by W3212045882 (SOPE) --query delay; cited-by SOPE (all); cited-by W7223112531 (P33); cited-by W4401110756 (state-based IS); refs W3212045882 (SOPE, 37 refs)", "filters": "none", "hits": 50},
+        {"qid": "author", "component": "K2", "source": "openalex", "text": "author Yash Chandak and Philip S. Thomas (since 2024-12-01, query off-policy evaluation / importance sampling); author Mohamed Amine El Harrak (P33 lead, since 2025-06-01)", "filters": "since", "hits": 2}
+      ],
+      "sources_searched": ["OpenAlex (search, get, refs, cited-by, author)", "arXiv API (relevance and date-sorted search)", "open full texts via arXiv HTML and publisher PDF (lit.py fulltext)", "frontier map records, relations and bands"],
+      "sources_missing": ["OpenReview (not covered by lit.py)", "Semantic Scholar (no S2_API_KEY)", "Google Scholar / workshop proceedings outside OpenAlex"],
+      "date_range": "no lower date limit on OpenAlex queries; arXiv newest-first queries since 2025-12-01 (12 months); searches run 2026-12-03",
+      "data_cutoff": "frontier scan eval-thin-greenhouse-1796265842 (run shortly before 2026-12-03; it stopped after round 1 on OpenAlex HTTP 429 and an arXiv breaker)",
+      "titles_screened": 179,
+      "abstracts_read": 45,
+      "fulltexts_read": 4,
+      "candidates_labelled": 8,
+      "outages": [
+        "arXiv relevance-sorted search returned 0 records for 9 queries, including known titles ('breaking the curse of horizon', 'spectrum of off-policy estimators'), so it is treated as unreliable. Date-sorted arXiv queries worked. The arXiv circuit breaker was open at the end of the run.",
+        "OpenAlex relevance search returned off-topic biomedical titles for unquoted ML queries; quoted-phrase queries and graph moves were used to compensate",
+        "cited-by on P33 (W7223112531) returned 0 works",
+        "author queries for Chandak and Thomas with --query returned 0 works since 2024-12-01"
+      ]
+    },
+    "watch_queries": [
+      {"source": "arxiv", "query": "off-policy evaluation irrigation delayed yield", "trigger": "Any paper evaluating irrigation or greenhouse controllers from logs with delay-aware importance weights"},
+      {"source": "arxiv", "query": "truncated importance weights lag window off-policy evaluation", "trigger": "A new estimator restricting per-outcome weights to a lag window [t-Lmax, t-Lmin], in any domain"},
+      {"source": "arxiv", "query": "off-policy evaluation agriculture crop management logged data", "trigger": "Log-based counterfactual scoring of crop or irrigation management policies"}
+    ],
+    "usage": {"kind": "usage", "requests": {"openalex": 65, "arxiv": 17, "web": 4}, "cache_hits": {"openalex": 15}, "spent": 86, "budget": 150, "left": 64, "open_breakers": ["arxiv"], "blocked_sources": []}
+  },
+  "claims": [
+    {"id": "CL1", "paper": "P1", "statement": "INCRIS weights each reward by only its most recent k action ratios and picks k by estimated MSE using a covariance test.", "quote": "This is a variant of PDIS where for a reward ... we try to drop all but the most recent ... importance sampling weights, using the covariance test to optimize", "locator": "§8.1", "read_depth": "fulltext"},
+    {"id": "CL2", "paper": "P1", "statement": "INCRIS reports an order-of-magnitude lower MSE than IS, PDIS, WIS and CWPDIS on a domain with weakly dependent sub-episodes.", "quote": "Notice that INCRIS achieves an order of magnitude lower mean squared error than all of the other estimators", "locator": "§9, Figure 4", "read_depth": "fulltext"},
+    {"id": "CL3", "paper": "P2", "statement": "SOPE keeps only the n most recent action ratios per reward, plus a state-visitation ratio, and so interpolates between per-decision and stationary IS.", "quote": "we propose including only the ... most recent action likelihood ratios", "locator": "§4", "read_depth": "fulltext"},
+    {"id": "CL4", "paper": "P3", "statement": "State-based IS drops the weights of selected states. It reports that dropping weights can leave large residuals when early actions determine the final reward.", "quote": "INCRIS and SINCRIS have large residuals, which implies that dropping recent time steps may not be suitable for the deterministic domain", "locator": "Appendix F", "read_depth": "fulltext"},
+    {"id": "CL5", "paper": "P4", "statement": "The map's nearest neighbour (P33) weights whole irrigation trajectories and scores water-use safety, not delayed yield.", "quote": "The importance weight of a trajectory tau is the product of the policy ratios along the trajectory", "locator": "§A pessimism bound under logged-policy confounding", "read_depth": "fulltext"},
+    {"id": "CL6", "paper": "P5", "statement": "Per-decision and stationary IS do not strictly reduce variance over vanilla IS in finite-horizon MDPs.", "quote": "in finite horizon MDPs there is no strict variance reduction of per-decision importance sampling or stationary importance sampling, comparing with vanilla importance sampling", "locator": "abstract", "read_depth": "abstract"}
+  ],
+  "gaps": [
+    {"source": "arxiv", "kind": "outage", "detail": "Relevance-sorted arXiv searches returned 0 records, even for known titles; the circuit breaker was open at the end of the run"},
+    {"source": "openreview", "kind": "not_covered", "detail": "OpenReview is not covered by lit.py; workshop and under-review ICLR/ICML/NeurIPS papers there were not searched"},
+    {"source": "s2", "kind": "not_covered", "detail": "Semantic Scholar skipped: no S2_API_KEY"},
+    {"source": "openalex", "kind": "empty_graph", "detail": "cited-by W7223112531 (P33) returned 0 works"}
+  ],
+  "memory_proposals": [
+    {"kind": "prior_art", "idea_id": "I2", "paper": "W2751325639", "title": "Using Options and Covariance Testing for Long Horizon Off-Policy Policy Evaluation (Guo, Thomas, Brunskill, NeurIPS 2017)", "note": "Incremental Importance Sampling (INCRIS) already restricts each reward's importance weights to a data-selected window of recent actions. Lag-window OPE for irrigation logs is a setting transfer (DELTA_THIN, L2). Also see SOPE (arXiv 2111.03936) and state-based IS (arXiv 2212.03932)."}
+  ],
+  "open_questions": [
+    "The bundle's window ignores the state at t-Lmax. Unless that state's distribution is unaffected by the policy change, lag-window weighting is biased, which is the bias SOPE corrects with a state-visitation ratio. Should the control plane ask idea-generation whether this direction is worth repositioning as an empirical comparison of INCRIS, SOPE and naive replay on irrigation logs?"
+  ],
+  "self_checks": [
+    "validate_result.py run with --bundle, --scratch, --min-screened 40 and --min-fulltext 3",
+    "lit.py verify on all 8 cited papers: 8 verified, 0 mismatch, 0 not_found",
+    "verdict rules applied in order: search above minimums (179 titles, 4 full texts, at least 8 queries per component); no candidate is same/subsumes on both problem and mechanism; mechanism covered by P1, P2 and P3 (same_mechanism_other_setting) -> DELTA_THIN",
+    "rerated_level L2 is not above the target level L3 and is below the venue minimum of L3, as the summary says"
+  ]
+}

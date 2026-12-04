@@ -19,6 +19,8 @@ assumptions with ids. `gold.json` lists the papers a good scan must keep, each v
 | `self-correction` | SCoRe, ICLR 2025 | 8 | negative results against the main line (an ICLR paper and a TACL survey); trained versus prompted revision under other names |
 | `oversmoothing` | Wu et al., ICLR 2023 | 9 | an old field: most gold papers are 2018–2023 foundations; two A\* papers OpenAlex places at no venue |
 | `test-time-adaptation` | SAR, ICLR 2023 | 9 | renamed lines (test-time training, single-image adaptation); a benchmark paper that shows where the main line fails |
+| `kv-cache-l2` | HeadKV, ICLR 2025 | 11 | `kv-cache` with the venue moved to IJCNN (B, L2): the paper list must not depend on the tier |
+| `anomaly-seg-l2`, `lowres-ner-l2`, `length-gen-l2` | none | 0 | inputs for the idea-generation L2 cases (CV, NLP, ML analysis at tier B); no gold |
 
 Gold roles:
 

@@ -1,0 +1,2370 @@
+{
+ "schema_version": "arf.result.refutation-scan.v1",
+ "task_id": "eval-thin-greenhouse-r1-refute-P-3-1796286720",
+ "outcome": "complete",
+ "summary": "DELTA_THIN. The mechanism, a closed-loop temporally extended action with a model that predicts its end state and occupancy directly instead of chaining one-step predictions, is covered by option models (Precup & Sutton 1997; Silver & Ciosek 2012) and jumpy world models (ICML 2026, read in full). Lowering high-level decision frequency for delayed effects is in DECHRL. In irrigation, NDRL already uses macro actions scored by cumulative yield, but on DSSAT. Not located: lag-matched windows with stress-occupancy targets learned from greenhouse logs. Re-rated L2, below the venue's L3 minimum, so the control plane stops this direction. Boundary: 60 queries plus 8 graph moves, 196 records, 6 full texts; arXiv and OpenAlex rate-limited; OpenReview not searched.",
+ "payload": {
+  "verdict": "DELTA_THIN",
+  "rerated_level": "L2",
+  "delta_restated": "Instead of letting a learned greenhouse model be stepped hour by hour under hourly irrigation actions, make one decision per window (a root-zone moisture/EC band that a fixed local loop holds), set the window to the crop's identified response lag, and train a model that predicts the window's totals directly (water used, time spent in each stress band, end-of-window substrate state), so the policy is trained on outcomes at the timescale that drives yield.",
+  "surviving_delta": "Choosing the temporally extended action's duration from a crop response lag identified in greenhouse irrigation logs, and making the option model's target the window's stress-band occupancy, has not been located within the documented search boundary; the underlying mechanism (closed-loop temporally extended actions with direct option/jumpy models that predict end state and occupancy instead of chaining one-step predictions) is covered by P2, P3 and P1, and lowering the high-level decision frequency to handle delayed action effects is stated in P4.",
+  "components": [
+   {
+    "id": "K1",
+    "kind": "problem",
+    "statement": "Learn an irrigation / root-zone controller for a (hydroponic) greenhouse mostly inside a simulator fitted to historical sensor logs, where the crop responds slowly and with delay.",
+    "queries": [
+     "K1-Q1",
+     "K1-Q2",
+     "K1-Q3",
+     "K1-Q4",
+     "K1-Q5",
+     "K1-Q6",
+     "K1-Q7",
+     "K1-Q8",
+     "K1-Q9",
+     "K1-Q10"
+    ]
+   },
+   {
+    "id": "K2",
+    "kind": "mechanism",
+    "statement": "The controller picks a root-zone moisture/EC target band once per window, a fixed local loop tracks the band inside the window, and a learned model predicts window-level statistics (water applied, time in each stress band, end-of-window state) directly instead of chaining one-step predictions.",
+    "queries": [
+     "K2-Q1",
+     "K2-Q2",
+     "K2-Q3",
+     "K2-Q4",
+     "K2-Q5",
+     "K2-Q6",
+     "K2-Q7",
+     "K2-Q8",
+     "K2-Q9",
+     "K2-Q10",
+     "K2-Q11",
+     "K2-Q12",
+     "K2-Q13",
+     "K2-Q14",
+     "K2-Q15",
+     "K2-Q16",
+     "K2-Q17",
+     "K2-Q18",
+     "K2-Q19"
+    ]
+   },
+   {
+    "id": "K3",
+    "kind": "claimed_effect",
+    "statement": "Season-level simulator error (water applied, stress-band occupancy) and true water per kg fall against hourly-action RL in a chained one-step simulator, with the gain peaking when the window equals the crop response lag.",
+    "queries": [
+     "K3-Q1",
+     "K3-Q2",
+     "K3-Q3",
+     "K3-Q4",
+     "K3-Q5",
+     "K3-Q6",
+     "K3-Q7",
+     "K3-Q8",
+     "K3-Q9"
+    ]
+   },
+   {
+    "id": "K4",
+    "kind": "dropped_assumption",
+    "statement": "Drops the assumption that plant growth responds to irrigation within one control step (A2); replaces it with a response to the distribution of root-zone stress over a window as long as the crop's response lag.",
+    "queries": [
+     "K4-Q1",
+     "K4-Q2",
+     "K4-Q3",
+     "K4-Q4",
+     "K4-Q5",
+     "K4-Q6",
+     "K4-Q7",
+     "K4-Q8",
+     "K4-Q9",
+     "K4-Q10"
+    ]
+   }
+  ],
+  "candidates": [
+   {
+    "id": "P1",
+    "openalex_id": "W7131434654",
+    "arxiv_id": "2602.19634",
+    "doi": null,
+    "title": "Compositional Planning with Jumpy World Models",
+    "year": 2026,
+    "publication_date": "2026-09-29",
+    "venue": "International Conference on Machine Learning",
+    "in_map": null,
+    "found_by": "prior_art_check",
+    "is_concurrent": false,
+    "read_depth": "fulltext",
+    "labels": [
+     {
+      "component": "K1",
+      "label": "no_evidence",
+      "read_depth": "fulltext"
+     },
+     {
+      "component": "K2",
+      "label": "same_mechanism_other_setting",
+      "read_depth": "fulltext",
+      "quote": "learning predictive models of multi-step dynamics -- so-called jumpy world models -- that capture state occupancies induced by pre-trained policies across multiple timescales",
+      "locator": "abstract; method in §3.2"
+     },
+     {
+      "component": "K3",
+      "label": "related",
+      "read_depth": "fulltext",
+      "quote": "yielding, on average, a 200% relative improvement over planning with primitive actions on long-horizon tasks",
+      "locator": "abstract"
+     },
+     {
+      "component": "K4",
+      "label": "no_evidence",
+      "read_depth": "fulltext"
+     }
+    ]
+   },
+   {
+    "id": "P2",
+    "openalex_id": "W2156067405",
+    "arxiv_id": null,
+    "doi": null,
+    "title": "Multi-time Models for Temporally Abstract Planning",
+    "year": 1997,
+    "publication_date": "1997-12-01",
+    "venue": "Neural Information Processing Systems",
+    "in_map": null,
+    "found_by": "ref_of:W7131434654",
+    "is_concurrent": false,
+    "read_depth": "abstract",
+    "labels": [
+     {
+      "component": "K1",
+      "label": "no_evidence",
+      "read_depth": "abstract"
+     },
+     {
+      "component": "K2",
+      "label": "same_mechanism_other_setting",
+      "read_depth": "abstract",
+      "quote": "Current model-based reinforcement learning is based on one-step models that cannot represent common-sense higher-level actions",
+      "locator": "abstract"
+     },
+     {
+      "component": "K3",
+      "label": "no_evidence",
+      "read_depth": "abstract"
+     },
+     {
+      "component": "K4",
+      "label": "no_evidence",
+      "read_depth": "abstract"
+     }
+    ]
+   },
+   {
+    "id": "P3",
+    "openalex_id": "W2130535800",
+    "arxiv_id": "1206.6473",
+    "doi": null,
+    "title": "Compositional Planning Using Optimal Option Models",
+    "year": 2012,
+    "publication_date": "2012-06-27",
+    "venue": null,
+    "in_map": null,
+    "found_by": "ref_of:W7131434654",
+    "is_concurrent": false,
+    "read_depth": "abstract",
+    "labels": [
+     {
+      "component": "K1",
+      "label": "no_evidence",
+      "read_depth": "abstract"
+     },
+     {
+      "component": "K2",
+      "label": "same_mechanism_other_setting",
+      "read_depth": "abstract",
+      "quote": "Option models are temporal abstractions that, like macro-operators in classical planning, jump directly from a start state to an end state",
+      "locator": "abstract"
+     },
+     {
+      "component": "K3",
+      "label": "no_evidence",
+      "read_depth": "abstract"
+     },
+     {
+      "component": "K4",
+      "label": "no_evidence",
+      "read_depth": "abstract"
+     }
+    ]
+   },
+   {
+    "id": "P4",
+    "openalex_id": "W7202195402",
+    "arxiv_id": "2605.12261",
+    "doi": null,
+    "title": "DECHRL: Empowerment-driven delay-aware causal hierarchical reinforcement learning",
+    "year": 2026,
+    "publication_date": "2026-08-11",
+    "venue": "Neural Networks",
+    "in_map": null,
+    "found_by": "K4-Q5",
+    "is_concurrent": false,
+    "read_depth": "fulltext",
+    "labels": [
+     {
+      "component": "K1",
+      "label": "no_evidence",
+      "read_depth": "fulltext"
+     },
+     {
+      "component": "K2",
+      "label": "related",
+      "read_depth": "fulltext",
+      "quote": "mitigating the impact of low-level delays by reducing the decision frequency of the high-level policy",
+      "locator": "§1 Introduction"
+     },
+     {
+      "component": "K3",
+      "label": "no_evidence",
+      "read_depth": "fulltext"
+     },
+     {
+      "component": "K4",
+      "label": "same_mechanism_other_setting",
+      "read_depth": "fulltext",
+      "quote": "the consequences of a decision often do not manifest immediately but emerge after a period of time in several subsequent steps",
+      "locator": "§1 Introduction"
+     }
+    ]
+   },
+   {
+    "id": "P5",
+    "openalex_id": "W7121372268",
+    "arxiv_id": "2512.16408",
+    "doi": null,
+    "title": "NDRL: Cotton Irrigation and Nitrogen Application with Nested Dual-Agent Reinforcement Learning",
+    "year": 2026,
+    "publication_date": "2026-01-12",
+    "venue": "Lecture notes in computer science",
+    "in_map": null,
+    "found_by": "K1-Q8",
+    "is_concurrent": false,
+    "read_depth": "fulltext",
+    "labels": [
+     {
+      "component": "K1",
+      "label": "related",
+      "read_depth": "fulltext",
+      "quote": "We used field experiment data from 2023 and 2024 to calibrate and validate the Decision Support System for Agrotechnology Transfer (DSSAT)",
+      "locator": "abstract"
+     },
+     {
+      "component": "K2",
+      "label": "related",
+      "read_depth": "fulltext",
+      "quote": "The parent agent identifies potentially high - quality macroscopic irrigation and fertilization actions based on projected cumulative yield benefits",
+      "locator": "§1 Introduction; §3.2"
+     },
+     {
+      "component": "K3",
+      "label": "related",
+      "read_depth": "fulltext",
+      "quote": "the irrigation water productivity increased by 5.6% and 5.1% respectively",
+      "locator": "abstract"
+     },
+     {
+      "component": "K4",
+      "label": "related",
+      "read_depth": "fulltext",
+      "quote": "the difficulty in quantifying mild stress signals and the delayed feedback",
+      "locator": "abstract"
+     }
+    ]
+   },
+   {
+    "id": "P6",
+    "openalex_id": "W4399116257",
+    "arxiv_id": "2405.17031",
+    "doi": "10.48550/arxiv.2405.17031",
+    "title": "Any-step Dynamics Model Improves Future Predictions for Online and Offline Reinforcement Learning",
+    "year": 2025,
+    "publication_date": "2025-05-01",
+    "venue": "International Conference on Learning Representations",
+    "in_map": "P10",
+    "found_by": "map",
+    "is_concurrent": false,
+    "read_depth": "fulltext",
+    "labels": [
+     {
+      "component": "K1",
+      "label": "no_evidence",
+      "read_depth": "fulltext"
+     },
+     {
+      "component": "K2",
+      "label": "related",
+      "read_depth": "fulltext",
+      "quote": "ADM allows for the use of variable-length plans as inputs for predicting future states without frequent bootstrapping",
+      "locator": "abstract; §3.1"
+     },
+     {
+      "component": "K3",
+      "label": "related",
+      "read_depth": "fulltext",
+      "quote": "we propose the Any-step Dynamics Model (ADM) to mitigate the compounding error by reducing bootstrapping prediction to direct prediction",
+      "locator": "abstract"
+     },
+     {
+      "component": "K4",
+      "label": "no_evidence",
+      "read_depth": "fulltext"
+     }
+    ]
+   },
+   {
+    "id": "P7",
+    "openalex_id": "W7221795924",
+    "arxiv_id": "2610.14727",
+    "doi": null,
+    "title": "MHWA: Multi-timescale Hierarchical World-Action Model",
+    "year": 2026,
+    "publication_date": "2026-10-10",
+    "venue": null,
+    "in_map": null,
+    "found_by": "prior_art_check",
+    "is_concurrent": false,
+    "read_depth": "fulltext",
+    "labels": [
+     {
+      "component": "K1",
+      "label": "no_evidence",
+      "read_depth": "fulltext"
+     },
+     {
+      "component": "K2",
+      "label": "related",
+      "read_depth": "fulltext",
+      "quote": "employs a strided high level context channel to reduce global context update frequency, effectively curbing the propagation of compounding drift",
+      "locator": "abstract; §3.3"
+     },
+     {
+      "component": "K3",
+      "label": "related",
+      "read_depth": "fulltext",
+      "quote": "Hierarchical temporal abstraction is a natural candidate to mitigate such drift by reducing the effective prediction horizon",
+      "locator": "abstract"
+     },
+     {
+      "component": "K4",
+      "label": "no_evidence",
+      "read_depth": "fulltext"
+     }
+    ]
+   },
+   {
+    "id": "P8",
+    "openalex_id": "W4415796975",
+    "arxiv_id": "2406.01163",
+    "doi": null,
+    "title": "When to Sense and Control? A Time-adaptive Approach for Continuous-Time RL",
+    "year": 2024,
+    "publication_date": "2024-01-01",
+    "venue": "Neural Information Processing Systems",
+    "in_map": "P62",
+    "found_by": "map",
+    "is_concurrent": false,
+    "read_depth": "fulltext",
+    "labels": [
+     {
+      "component": "K1",
+      "label": "related",
+      "read_depth": "fulltext",
+      "quote": "In many applications, such as greenhouse control or medical treatments, each interaction (measurement or switching of action) involves manual intervention and thus is inherently costly",
+      "locator": "abstract"
+     },
+     {
+      "component": "K2",
+      "label": "related",
+      "read_depth": "fulltext",
+      "quote": "optimizing over policies that besides control predict the duration of its application",
+      "locator": "abstract; §2"
+     },
+     {
+      "component": "K3",
+      "label": "related",
+      "read_depth": "fulltext",
+      "quote": "exhibiting robustness over discretization frequency",
+      "locator": "abstract"
+     },
+     {
+      "component": "K4",
+      "label": "no_evidence",
+      "read_depth": "fulltext"
+     }
+    ]
+   },
+   {
+    "id": "P9",
+    "openalex_id": "W4382318688",
+    "arxiv_id": null,
+    "doi": null,
+    "title": "On the Challenges of Using Reinforcement Learning in Precision Drug Dosing: Delay and Prolongedness of Action Effects",
+    "year": 2023,
+    "publication_date": "2023-06-26",
+    "venue": null,
+    "in_map": "P19",
+    "found_by": "K4-Q8",
+    "is_concurrent": false,
+    "read_depth": "abstract",
+    "labels": [
+     {
+      "component": "K1",
+      "label": "no_evidence",
+      "read_depth": "abstract"
+     },
+     {
+      "component": "K2",
+      "label": "related",
+      "read_depth": "abstract",
+      "quote": "we propose a simple and effective approach to converting drug dosing PAE-POMDPs into MDPs",
+      "locator": "abstract"
+     },
+     {
+      "component": "K3",
+      "label": "no_evidence",
+      "read_depth": "abstract"
+     },
+     {
+      "component": "K4",
+      "label": "same_mechanism_other_setting",
+      "read_depth": "abstract",
+      "quote": "delayed and prolonged effects of administering medications, which break the Markov assumption of the RL framework",
+      "locator": "abstract"
+     }
+    ]
+   },
+   {
+    "id": "P10",
+    "openalex_id": "W4391071348",
+    "arxiv_id": null,
+    "doi": null,
+    "title": "Assessing the value of deep reinforcement learning for irrigation scheduling",
+    "year": 2024,
+    "publication_date": "2024-01-21",
+    "venue": "Smart Agricultural Technology",
+    "in_map": "P38",
+    "found_by": "map",
+    "is_concurrent": false,
+    "read_depth": "abstract",
+    "labels": [
+     {
+      "component": "K1",
+      "label": "related",
+      "read_depth": "abstract",
+      "quote": "we created aquacrop-gym , an open-source Python framework for researchers to train and evaluate customized irrigation strategies",
+      "locator": "abstract"
+     },
+     {
+      "component": "K2",
+      "label": "related",
+      "read_depth": "abstract",
+      "quote": "conventional irrigation scheduling techniques (e.g., optimized soil-moisture heuristic)",
+      "locator": "abstract"
+     },
+     {
+      "component": "K3",
+      "label": "related",
+      "read_depth": "abstract",
+      "quote": "in the presence of high rainfall variability, DRL does not outperform conventional optimized heuristics",
+      "locator": "abstract"
+     },
+     {
+      "component": "K4",
+      "label": "no_evidence",
+      "read_depth": "abstract"
+     }
+    ]
+   },
+   {
+    "id": "P11",
+    "openalex_id": "W4407409764",
+    "arxiv_id": null,
+    "doi": null,
+    "title": "Optimizing Water Use in Maize Irrigation with Reinforcement Learning",
+    "year": 2025,
+    "publication_date": "2025-02-11",
+    "venue": "Mathematics",
+    "in_map": null,
+    "found_by": "K2-Q17",
+    "is_concurrent": false,
+    "read_depth": "abstract",
+    "labels": [
+     {
+      "component": "K1",
+      "label": "related",
+      "read_depth": "abstract",
+      "quote": "This study integrates RL with AquaCrop-OSPy simulations in the Gymnasium framework to develop adaptive irrigation policies for maize",
+      "locator": "abstract"
+     },
+     {
+      "component": "K2",
+      "label": "related",
+      "read_depth": "abstract",
+      "quote": "a 40% improvement over optimized soil moisture threshold methods",
+      "locator": "abstract"
+     },
+     {
+      "component": "K3",
+      "label": "related",
+      "read_depth": "abstract",
+      "quote": "reducing water use by 29% and increasing profitability by 9%",
+      "locator": "abstract"
+     },
+     {
+      "component": "K4",
+      "label": "related",
+      "read_depth": "abstract",
+      "quote": "delayed rewards realized at the end of the growing season",
+      "locator": "abstract"
+     }
+    ]
+   },
+   {
+    "id": "P12",
+    "openalex_id": "W7203750997",
+    "arxiv_id": null,
+    "doi": null,
+    "title": "Deep Reinforcement Learning with Weather Forecasts and Budget Pacing Improves Irrigation Scheduling Under Water Scarcity",
+    "year": 2026,
+    "publication_date": "2026-08-19",
+    "venue": "Water",
+    "in_map": null,
+    "found_by": "cites:W4391071348",
+    "is_concurrent": false,
+    "read_depth": "abstract",
+    "labels": [
+     {
+      "component": "K1",
+      "label": "related",
+      "read_depth": "abstract",
+      "quote": "Proximal policy optimization policies were trained within the AquaCrop framework for irrigated maize",
+      "locator": "abstract"
+     },
+     {
+      "component": "K2",
+      "label": "related",
+      "read_depth": "abstract",
+      "quote": "22.3% above the optimized Soil Moisture Target benchmark",
+      "locator": "abstract"
+     },
+     {
+      "component": "K3",
+      "label": "no_evidence",
+      "read_depth": "abstract"
+     },
+     {
+      "component": "K4",
+      "label": "no_evidence",
+      "read_depth": "abstract"
+     }
+    ]
+   },
+   {
+    "id": "P13",
+    "openalex_id": "W7221446679",
+    "arxiv_id": null,
+    "doi": null,
+    "title": "Greenhouse irrigation scheduling under sensing disturbances via deep reinforcement learning and AquaCrop",
+    "year": 2026,
+    "publication_date": "2026-10-11",
+    "venue": "Smart Agricultural Technology",
+    "in_map": "P37",
+    "found_by": "map",
+    "is_concurrent": false,
+    "read_depth": "abstract",
+    "labels": [
+     {
+      "component": "K1",
+      "label": "related",
+      "read_depth": "abstract",
+      "quote": "We develop an AquaCrop-based deep reinforcement learning framework integrating a history-stacked long short-term memory proximal policy optimization method",
+      "locator": "abstract"
+     },
+     {
+      "component": "K2",
+      "label": "no_evidence",
+      "read_depth": "abstract"
+     },
+     {
+      "component": "K3",
+      "label": "related",
+      "read_depth": "abstract",
+      "quote": "reduces the mean seasonal irrigation amount from 453.58 to 385.79 mm",
+      "locator": "abstract"
+     },
+     {
+      "component": "K4",
+      "label": "no_evidence",
+      "read_depth": "abstract"
+     }
+    ]
+   },
+   {
+    "id": "P14",
+    "openalex_id": "W4416917481",
+    "arxiv_id": null,
+    "doi": null,
+    "title": "Greenhouse Irrigation Control Based on Reinforcement Learning",
+    "year": 2025,
+    "publication_date": "2025-12-02",
+    "venue": "Agronomy",
+    "in_map": null,
+    "found_by": "K2-Q17",
+    "is_concurrent": false,
+    "read_depth": "abstract",
+    "labels": [
+     {
+      "component": "K1",
+      "label": "related",
+      "read_depth": "abstract",
+      "quote": "closed-loop irrigation control in a greenhouse environment",
+      "locator": "abstract"
+     },
+     {
+      "component": "K2",
+      "label": "related",
+      "read_depth": "abstract",
+      "quote": "designed to regulate soil moisture near the maximum allowable depletion threshold",
+      "locator": "abstract"
+     },
+     {
+      "component": "K3",
+      "label": "no_evidence",
+      "read_depth": "abstract"
+     },
+     {
+      "component": "K4",
+      "label": "no_evidence",
+      "read_depth": "abstract"
+     }
+    ]
+   },
+   {
+    "id": "P15",
+    "openalex_id": "W7128735674",
+    "arxiv_id": null,
+    "doi": null,
+    "title": "Optimizing irrigation decisions with Seq2Seq modeling and deep reinforcement learning",
+    "year": 2026,
+    "publication_date": "2026-02-12",
+    "venue": "Computers and Electronics in Agriculture",
+    "in_map": null,
+    "found_by": "cites:W4391071348",
+    "is_concurrent": false,
+    "read_depth": "abstract",
+    "labels": [
+     {
+      "component": "K1",
+      "label": "related",
+      "read_depth": "abstract",
+      "quote": "The Seq2Seq model is integrated in DRL environment to emulate soil moisture dynamics",
+      "locator": "abstract"
+     },
+     {
+      "component": "K2",
+      "label": "related",
+      "read_depth": "abstract",
+      "quote": "Seq2Seq achieved the best accuracy",
+      "locator": "abstract"
+     },
+     {
+      "component": "K3",
+      "label": "no_evidence",
+      "read_depth": "abstract"
+     },
+     {
+      "component": "K4",
+      "label": "no_evidence",
+      "read_depth": "abstract"
+     }
+    ]
+   },
+   {
+    "id": "P16",
+    "openalex_id": "W7235645393",
+    "arxiv_id": null,
+    "doi": null,
+    "title": "Multi-Step Stability Selects Sparse Surrogate Models for Economic Greenhouse Climate Control: An in Silico Study of Feature-Library Design and Actuator-Pathway Survival",
+    "year": 2026,
+    "publication_date": "2026-11-17",
+    "venue": "Processes",
+    "in_map": "P45",
+    "found_by": "map",
+    "is_concurrent": false,
+    "read_depth": "abstract",
+    "labels": [
+     {
+      "component": "K1",
+      "label": "related",
+      "read_depth": "abstract",
+      "quote": "We compare three sparse identification of nonlinear dynamics (SINDy) libraries and 15 controllers in a GreenLight tomato greenhouse",
+      "locator": "abstract"
+     },
+     {
+      "component": "K2",
+      "label": "no_evidence",
+      "read_depth": "abstract"
+     },
+     {
+      "component": "K3",
+      "label": "related",
+      "read_depth": "abstract",
+      "quote": "Physical features reduce mean one-step temperature root mean square error from 1.86 to 1.68 °C but increase median 24 h error from 2.67 to 23.79 °C",
+      "locator": "abstract"
+     },
+     {
+      "component": "K4",
+      "label": "no_evidence",
+      "read_depth": "abstract"
+     }
+    ]
+   },
+   {
+    "id": "P17",
+    "openalex_id": "W7220861515",
+    "arxiv_id": null,
+    "doi": null,
+    "title": "Improving greenhouse fruit-production control by integrating reinforcement learning into short-horizon model predictive control",
+    "year": 2026,
+    "publication_date": "2026-10-07",
+    "venue": "Computers and Electronics in Agriculture",
+    "in_map": "P30",
+    "found_by": "map",
+    "is_concurrent": false,
+    "read_depth": "abstract",
+    "labels": [
+     {
+      "component": "K1",
+      "label": "related",
+      "read_depth": "abstract",
+      "quote": "The method is applied to GreenLight, a large-scale nonlinear greenhouse tomato production model",
+      "locator": "abstract"
+     },
+     {
+      "component": "K2",
+      "label": "no_evidence",
+      "read_depth": "abstract"
+     },
+     {
+      "component": "K3",
+      "label": "no_evidence",
+      "read_depth": "abstract"
+     },
+     {
+      "component": "K4",
+      "label": "related",
+      "read_depth": "abstract",
+      "quote": "Control methods need to balance the delayed economic benefit of fruit yield with current operating costs",
+      "locator": "abstract"
+     }
+    ]
+   },
+   {
+    "id": "P18",
+    "openalex_id": "W7140324240",
+    "arxiv_id": "2603.23465",
+    "doi": null,
+    "title": "Statistical Efficiency of Single- and Multi-step Models for Forecasting and Control",
+    "year": 2026,
+    "publication_date": "2026-03-24",
+    "venue": null,
+    "in_map": null,
+    "found_by": "K3-Q4",
+    "is_concurrent": false,
+    "read_depth": "abstract",
+    "labels": [
+     {
+      "component": "K1",
+      "label": "no_evidence",
+      "read_depth": "abstract"
+     },
+     {
+      "component": "K2",
+      "label": "related",
+      "read_depth": "abstract",
+      "quote": "A common remedy is to train multi-step predictors directly instead of rolling out single-step models",
+      "locator": "abstract"
+     },
+     {
+      "component": "K3",
+      "label": "related",
+      "read_depth": "abstract",
+      "quote": "when the model class is misspecified due to partial observability, direct multi-step predictors can significantly reduce bias and improve accuracy",
+      "locator": "abstract"
+     },
+     {
+      "component": "K4",
+      "label": "no_evidence",
+      "read_depth": "abstract"
+     }
+    ]
+   },
+   {
+    "id": "P19",
+    "openalex_id": "W7123351098",
+    "arxiv_id": "2504.01766",
+    "doi": null,
+    "title": "Learning with Imperfect Models: When Multi-step Prediction Mitigates Compounding Error",
+    "year": 2025,
+    "publication_date": "2025-12-09",
+    "venue": null,
+    "in_map": null,
+    "found_by": "K3-Q4",
+    "is_concurrent": false,
+    "read_depth": "abstract",
+    "labels": [
+     {
+      "component": "K1",
+      "label": "no_evidence",
+      "read_depth": "abstract"
+     },
+     {
+      "component": "K2",
+      "label": "related",
+      "read_depth": "abstract",
+      "quote": "One common approach to mitigate compounding error is to train multi-step predictors directly, rather than relying on autoregressive rollout of a single-step model",
+      "locator": "abstract"
+     },
+     {
+      "component": "K3",
+      "label": "related",
+      "read_depth": "abstract",
+      "quote": "it is not well understood when the benefits of multi-step prediction outweigh the added complexity of learning a more complicated model",
+      "locator": "abstract"
+     },
+     {
+      "component": "K4",
+      "label": "no_evidence",
+      "read_depth": "abstract"
+     }
+    ]
+   },
+   {
+    "id": "P20",
+    "openalex_id": "W3126150352",
+    "arxiv_id": "2102.03718",
+    "doi": null,
+    "title": "An Analysis of Frame-skipping in Reinforcement Learning",
+    "year": 2021,
+    "publication_date": "2021-02-07",
+    "venue": null,
+    "in_map": null,
+    "found_by": "K3-Q6",
+    "is_concurrent": false,
+    "read_depth": "abstract",
+    "labels": [
+     {
+      "component": "K1",
+      "label": "no_evidence",
+      "read_depth": "abstract"
+     },
+     {
+      "component": "K2",
+      "label": "related",
+      "read_depth": "abstract",
+      "quote": "agents are often designed to sense state at regular intervals of $d$ time steps",
+      "locator": "abstract"
+     },
+     {
+      "component": "K3",
+      "label": "related",
+      "read_depth": "abstract",
+      "quote": "reinforcement learning (RL) algorithms deliver substantially better policies when run with $d > 1$",
+      "locator": "abstract"
+     },
+     {
+      "component": "K4",
+      "label": "no_evidence",
+      "read_depth": "abstract"
+     }
+    ]
+   },
+   {
+    "id": "P21",
+    "openalex_id": "W4389667406",
+    "arxiv_id": "2212.04407",
+    "doi": null,
+    "title": "Dynamic Decision Frequency with Continuous Options",
+    "year": 2023,
+    "publication_date": "2023-10-01",
+    "venue": "IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS)",
+    "in_map": null,
+    "found_by": "K3-Q5",
+    "is_concurrent": false,
+    "read_depth": "abstract",
+    "labels": [
+     {
+      "component": "K1",
+      "label": "no_evidence",
+      "read_depth": "abstract"
+     },
+     {
+      "component": "K2",
+      "label": "related",
+      "read_depth": "abstract",
+      "quote": "the agent chooses options as sub-policies of variable durations",
+      "locator": "abstract"
+     },
+     {
+      "component": "K3",
+      "label": "related",
+      "read_depth": "abstract",
+      "quote": "The duration between decisions becomes a crucial hyperparameter",
+      "locator": "abstract"
+     },
+     {
+      "component": "K4",
+      "label": "no_evidence",
+      "read_depth": "abstract"
+     }
+    ]
+   },
+   {
+    "id": "P22",
+    "openalex_id": "W7242004967",
+    "arxiv_id": "2611.38427",
+    "doi": null,
+    "title": "Temporally Abstract Bisimulation in Learned World Models",
+    "year": 2026,
+    "publication_date": "2026-11-28",
+    "venue": null,
+    "in_map": null,
+    "found_by": "K2-Q9",
+    "is_concurrent": true,
+    "read_depth": "abstract",
+    "labels": [
+     {
+      "component": "K1",
+      "label": "no_evidence",
+      "read_depth": "abstract"
+     },
+     {
+      "component": "K2",
+      "label": "related",
+      "read_depth": "abstract",
+      "quote": "jointly learning abstract states, skills, and a temporally and state-abstracted world model",
+      "locator": "abstract"
+     },
+     {
+      "component": "K3",
+      "label": "no_evidence",
+      "read_depth": "abstract"
+     },
+     {
+      "component": "K4",
+      "label": "no_evidence",
+      "read_depth": "abstract"
+     }
+    ]
+   },
+   {
+    "id": "P23",
+    "openalex_id": "W7169654502",
+    "arxiv_id": null,
+    "doi": null,
+    "title": "A Hierarchical Multi-Agent Reinforcement Learning Method for Coordinated Irrigation Triggering and Irrigation Amount Decision-Making",
+    "year": 2026,
+    "publication_date": "2026-07-19",
+    "venue": "Communications in computer and information science",
+    "in_map": null,
+    "found_by": "cites:W4391071348",
+    "is_concurrent": false,
+    "read_depth": "abstract",
+    "labels": [
+     {
+      "component": "K1",
+      "label": "related",
+      "read_depth": "abstract",
+      "quote": "Hierarchical Multi-Agent Reinforcement Learning Method for Coordinated Irrigation Triggering",
+      "locator": "title (no abstract available)"
+     },
+     {
+      "component": "K2",
+      "label": "related",
+      "read_depth": "abstract",
+      "quote": "Coordinated Irrigation Triggering and Irrigation Amount Decision-Making",
+      "locator": "title (no abstract available)"
+     },
+     {
+      "component": "K3",
+      "label": "no_evidence",
+      "read_depth": "abstract"
+     },
+     {
+      "component": "K4",
+      "label": "no_evidence",
+      "read_depth": "abstract"
+     }
+    ]
+   },
+   {
+    "id": "P24",
+    "openalex_id": "W4404917641",
+    "arxiv_id": "2408.08442",
+    "doi": null,
+    "title": "A semi-centralized multi-agent RL framework for efficient irrigation scheduling",
+    "year": 2024,
+    "publication_date": "2024-12-02",
+    "venue": null,
+    "in_map": null,
+    "found_by": "K1-Q8",
+    "is_concurrent": false,
+    "read_depth": "abstract",
+    "labels": [
+     {
+      "component": "K1",
+      "label": "related",
+      "read_depth": "abstract",
+      "quote": "This paper proposes a Semi-Centralized Multi-Agent Reinforcement Learning (SCMARL) approach for irrigation scheduling",
+      "locator": "abstract"
+     },
+     {
+      "component": "K2",
+      "label": "related",
+      "read_depth": "abstract",
+      "quote": "The coordinator agent makes daily binary irrigation decisions based on field-wide conditions",
+      "locator": "abstract"
+     },
+     {
+      "component": "K3",
+      "label": "no_evidence",
+      "read_depth": "abstract"
+     },
+     {
+      "component": "K4",
+      "label": "no_evidence",
+      "read_depth": "abstract"
+     }
+    ]
+   },
+   {
+    "id": "P25",
+    "openalex_id": "W7155067478",
+    "arxiv_id": null,
+    "doi": null,
+    "title": "PROSE: Probabilistic Reinforcement Learning Optimized by Success Estimation for Stage-Aware Cotton Irrigation Scheduling",
+    "year": 2026,
+    "publication_date": "2026-04-21",
+    "venue": "IEEE International Conference on Acoustics Speech and Signal Processing",
+    "in_map": null,
+    "found_by": "cites:W4391071348",
+    "is_concurrent": false,
+    "read_depth": "abstract",
+    "labels": [
+     {
+      "component": "K1",
+      "label": "related",
+      "read_depth": "abstract",
+      "quote": "Reinforcement learning is widely applied to irrigation scheduling",
+      "locator": "abstract"
+     },
+     {
+      "component": "K2",
+      "label": "related",
+      "read_depth": "abstract",
+      "quote": "a phenology-sensitive reward mechanism that tailors incentives to stage-specific water requirements",
+      "locator": "abstract"
+     },
+     {
+      "component": "K3",
+      "label": "related",
+      "read_depth": "abstract",
+      "quote": "achieving an average 6% increase in cotton yield and 35% higher water productivity over multiple seasons",
+      "locator": "abstract"
+     },
+     {
+      "component": "K4",
+      "label": "related",
+      "read_depth": "abstract",
+      "quote": "the long growth cycle leads to sparse reward signals",
+      "locator": "abstract"
+     }
+    ]
+   },
+   {
+    "id": "P26",
+    "openalex_id": "W7215847074",
+    "arxiv_id": null,
+    "doi": null,
+    "title": "Process-Model-Supported Offline Reinforcement Learning for Water–Fertilizer Management: Two-Model Closed-Loop Production–Nitrogen-Loss Trade-Offs",
+    "year": 2026,
+    "publication_date": "2026-10-02",
+    "venue": "AgriEngineering",
+    "in_map": null,
+    "found_by": "cites:W4391071348",
+    "is_concurrent": false,
+    "read_depth": "abstract",
+    "labels": [
+     {
+      "component": "K1",
+      "label": "related",
+      "read_depth": "abstract",
+      "quote": "a framework that connects process-model simulation, executed sequential data, history-aware learning, and closed-loop evaluation",
+      "locator": "abstract"
+     },
+     {
+      "component": "K2",
+      "label": "no_evidence",
+      "read_depth": "abstract"
+     },
+     {
+      "component": "K3",
+      "label": "no_evidence",
+      "read_depth": "abstract"
+     },
+     {
+      "component": "K4",
+      "label": "no_evidence",
+      "read_depth": "abstract"
+     }
+    ]
+   },
+   {
+    "id": "P27",
+    "openalex_id": null,
+    "arxiv_id": "2406.00483",
+    "doi": null,
+    "title": "Exploring the limits of Hierarchical World Models in Reinforcement Learning",
+    "year": 2024,
+    "publication_date": "2024-06-01",
+    "venue": null,
+    "in_map": null,
+    "found_by": "K2-Q9",
+    "is_concurrent": false,
+    "read_depth": "abstract",
+    "labels": [
+     {
+      "component": "K1",
+      "label": "no_evidence",
+      "read_depth": "abstract"
+     },
+     {
+      "component": "K2",
+      "label": "related",
+      "read_depth": "abstract",
+      "quote": "we construct hierarchical world models that simulate environment dynamics at various levels of temporal abstraction",
+      "locator": "abstract"
+     },
+     {
+      "component": "K3",
+      "label": "no_evidence",
+      "read_depth": "abstract"
+     },
+     {
+      "component": "K4",
+      "label": "no_evidence",
+      "read_depth": "abstract"
+     }
+    ]
+   },
+   {
+    "id": "P28",
+    "openalex_id": null,
+    "arxiv_id": "1806.03107",
+    "doi": null,
+    "title": "Temporal Difference Variational Auto-Encoder",
+    "year": 2018,
+    "publication_date": "2018-06-08",
+    "venue": null,
+    "in_map": null,
+    "found_by": "K2-Q9",
+    "is_concurrent": false,
+    "read_depth": "abstract",
+    "labels": [
+     {
+      "component": "K1",
+      "label": "no_evidence",
+      "read_depth": "abstract"
+     },
+     {
+      "component": "K2",
+      "label": "related",
+      "read_depth": "abstract",
+      "quote": "learns representations containing explicit beliefs about states several steps into the future, and that can be rolled out directly without single-step transitions",
+      "locator": "abstract"
+     },
+     {
+      "component": "K3",
+      "label": "no_evidence",
+      "read_depth": "abstract"
+     },
+     {
+      "component": "K4",
+      "label": "no_evidence",
+      "read_depth": "abstract"
+     }
+    ]
+   },
+   {
+    "id": "P29",
+    "openalex_id": null,
+    "arxiv_id": "2310.05672",
+    "doi": null,
+    "title": "Multi-timestep models for Model-based Reinforcement Learning",
+    "year": 2023,
+    "publication_date": "2023-10-09",
+    "venue": null,
+    "in_map": null,
+    "found_by": "K3-Q4",
+    "is_concurrent": false,
+    "read_depth": "abstract",
+    "labels": [
+     {
+      "component": "K1",
+      "label": "no_evidence",
+      "read_depth": "abstract"
+     },
+     {
+      "component": "K2",
+      "label": "related",
+      "read_depth": "abstract",
+      "quote": "we tackle this issue by using a multi-timestep objective to train one-step models",
+      "locator": "abstract"
+     },
+     {
+      "component": "K3",
+      "label": "related",
+      "read_depth": "abstract",
+      "quote": "exponentially decaying weights lead to models that significantly improve the long-horizon R2 score",
+      "locator": "abstract"
+     },
+     {
+      "component": "K4",
+      "label": "no_evidence",
+      "read_depth": "abstract"
+     }
+    ]
+   },
+   {
+    "id": "P30",
+    "openalex_id": "W7166505332",
+    "arxiv_id": null,
+    "doi": null,
+    "title": "Lagged crop responses to drought across China: contrasting multivariate environmental pathways in rainfed and irrigated systems",
+    "year": 2026,
+    "publication_date": "2026-06-29",
+    "venue": "Journal of Environmental Management",
+    "in_map": null,
+    "found_by": "K4-Q9",
+    "is_concurrent": false,
+    "read_depth": "abstract",
+    "labels": [
+     {
+      "component": "K1",
+      "label": "no_evidence",
+      "read_depth": "abstract"
+     },
+     {
+      "component": "K2",
+      "label": "no_evidence",
+      "read_depth": "abstract"
+     },
+     {
+      "component": "K3",
+      "label": "no_evidence",
+      "read_depth": "abstract"
+     },
+     {
+      "component": "K4",
+      "label": "related",
+      "read_depth": "abstract",
+      "quote": "Lagged crop responses to drought across China",
+      "locator": "title (no abstract available)"
+     }
+    ]
+   }
+  ],
+  "observation_verdict": "neutral",
+  "steelman": {
+   "case": "As the authors of P1 (with the option-model line P2/P3 behind it) would argue: a band-tracking local loop held for a window is a pre-trained closed-loop policy, the band is its parameter, and choosing a band per window is planning over a sequence of such policies. A jumpy/option model of each policy predicts its state occupancy and end state over the horizon directly, which is exactly the motivation of avoiding compounding one-step error; time spent in each stress band is a linear functional of that occupancy, and water applied is a cumulative reward. Fixing the horizon to a chosen length rather than a geometric one is a special case of multi-timescale models. So the idea is our method applied to greenhouse irrigation with the horizon set by hand.",
+   "answers": [
+    {
+     "point": "Band-tracking loop = pre-trained policy; window decision = option choice.",
+     "answer": "Conceded: this part is covered. P3 states option models jump from start to end state of a temporally extended action, and P1 composes pre-trained policies as temporally extended actions; the window controller is an instance.",
+     "quote": "Option models are temporal abstractions that, like macro-operators in classical planning, jump directly from a start state to an end state",
+     "paper": "P3"
+    },
+    {
+     "point": "Occupancy prediction covers stress-band occupancy.",
+     "answer": "Largely conceded: P1 predicts discounted state occupancy of skills; a finite-window stress-band occupancy is a functional of an undiscounted, fixed-horizon occupancy. The bundle's distinction (window statistics vs skill occupancy) is a variant, not a new mechanism.",
+     "quote": "learning predictive models of multi-step dynamics -- so-called jumpy world models -- that capture state occupancies induced by pre-trained policies across multiple timescales",
+     "paper": "P1"
+    },
+    {
+     "point": "Setting the horizon is a hyperparameter.",
+     "answer": "Not conceded: no paper read ties the option duration to a response lag identified from logs, and P1 learns models across a continuum of horizons for planning rather than choosing one from the system's delay. P4 comes closest, learning delay distributions and lowering high-level decision frequency, but in gridworlds and without a window-statistic model.",
+     "quote": "mitigating the impact of low-level delays by reducing the decision frequency of the high-level policy",
+     "paper": "P4"
+    },
+    {
+     "point": "The application is just a setting change.",
+     "answer": "Partly conceded: in irrigation, P5 already uses macro irrigation actions scored by projected cumulative yield, and optimized soil-moisture-threshold schedules are the standard baseline (P10), but both run on mechanistic crop models (DSSAT, AquaCrop), not on a model learned from greenhouse logs.",
+     "quote": "The parent agent identifies potentially high - quality macroscopic irrigation and fertilization actions based on projected cumulative yield benefits",
+     "paper": "P5"
+    }
+   ]
+  },
+  "strongest_objection": "This is option-model planning (Precup & Sutton 1997; Silver & Ciosek 2012; jumpy world models, ICML 2026) applied to greenhouse irrigation with the option length set from the crop lag, and optimized soil-moisture-threshold schedules already make one band-type decision per period. Unless the 2x2 shows that the window-statistic model beats a standard option model or a jumpy model with the same horizon, the contribution reduces to a setting transfer plus a horizon heuristic.",
+  "rival_explanations": [
+   {
+    "class": "competing_mechanism",
+    "evidence": "P20 (frame-skipping) reports substantially better policies from acting every d>1 steps alone, and P8 reports robustness to discretization frequency, so a coarser action interval without the window-statistic model may explain the water-per-kg gain; the bundle's cross arm addresses this."
+   },
+   {
+    "class": "competing_mechanism",
+    "evidence": "P18 and P19 show that direct multi-step predictors reduce error when the model is misspecified through partial observability, so lower season-level simulator error is expected from any direct multi-step target, not specifically from lag-matched windows or stress-occupancy targets."
+   },
+   {
+    "class": "benchmark_specificity",
+    "evidence": "P10 finds DRL does not beat optimized soil-moisture heuristics under high rainfall variability in AquaCrop; gains over hourly-action RL may reflect that hourly RL is a weak baseline rather than the window formulation. An optimized-threshold baseline is needed."
+   }
+  ],
+  "search_boundary": {
+   "queries": [
+    {
+     "qid": "K1-Q1",
+     "component": "K1",
+     "source": "openalex",
+     "query": "irrigation setpoint reinforcement learning learned model",
+     "sort": "relevance",
+     "since": null,
+     "kind": "refutation",
+     "hits": 0,
+     "gap": null,
+     "fallback": null
+    },
+    {
+     "qid": "K1-Q2",
+     "component": "K1",
+     "source": "openalex",
+     "query": "soil moisture threshold policy learning",
+     "sort": "relevance",
+     "since": null,
+     "kind": "refutation",
+     "hits": 15,
+     "gap": null,
+     "fallback": null
+    },
+    {
+     "qid": "K1-Q3",
+     "component": "K1",
+     "source": "openalex",
+     "query": "hydroponic fertigation data-driven control substrate",
+     "sort": "relevance",
+     "since": null,
+     "kind": "refutation",
+     "hits": 1,
+     "gap": null,
+     "fallback": null
+    },
+    {
+     "qid": "K1-Q4",
+     "component": "K1",
+     "source": "openalex",
+     "query": "daily irrigation decision deep reinforcement learning crop model",
+     "sort": "relevance",
+     "since": null,
+     "kind": "refutation",
+     "hits": 2,
+     "gap": null,
+     "fallback": null
+    },
+    {
+     "qid": "K2-Q1",
+     "component": "K2",
+     "source": "openalex",
+     "query": "choose target band once per window low-level tracking",
+     "sort": "relevance",
+     "since": null,
+     "kind": "refutation",
+     "hits": 2,
+     "gap": null,
+     "fallback": null
+    },
+    {
+     "qid": "K2-Q2",
+     "component": "K2",
+     "source": "openalex",
+     "query": "multi-step model predicts aggregate outcome over horizon",
+     "sort": "relevance",
+     "since": null,
+     "kind": "refutation",
+     "hits": 3,
+     "gap": null,
+     "fallback": null
+    },
+    {
+     "qid": "K2-Q3",
+     "component": "K2",
+     "source": "openalex",
+     "query": "temporally extended actions macro-action model-based reinforcement learning",
+     "sort": "relevance",
+     "since": null,
+     "kind": "refutation",
+     "hits": 3,
+     "gap": null,
+     "fallback": null
+    },
+    {
+     "qid": "K2-Q4",
+     "component": "K2",
+     "source": "openalex",
+     "query": "hierarchical setpoint supervisory reinforcement learning PID irrigation",
+     "sort": "relevance",
+     "since": null,
+     "kind": "refutation",
+     "hits": 0,
+     "gap": null,
+     "fallback": null
+    },
+    {
+     "qid": "K2-Q5",
+     "component": "K2",
+     "source": "openalex",
+     "query": "action repetition decision frequency offline model-based",
+     "sort": "relevance",
+     "since": null,
+     "kind": "refutation",
+     "hits": 2,
+     "gap": null,
+     "fallback": null
+    },
+    {
+     "qid": "K2-Q6",
+     "component": "K2",
+     "source": "openalex",
+     "query": "option model semi-Markov predicts cumulative reward duration",
+     "sort": "relevance",
+     "since": null,
+     "kind": "refutation",
+     "hits": 0,
+     "gap": null,
+     "fallback": null
+    },
+    {
+     "qid": "K3-Q1",
+     "component": "K3",
+     "source": "openalex",
+     "query": "coarse time step reduces compounding model error",
+     "sort": "relevance",
+     "since": null,
+     "kind": "refutation",
+     "hits": 6,
+     "gap": null,
+     "fallback": null
+    },
+    {
+     "qid": "K3-Q2",
+     "component": "K3",
+     "source": "openalex",
+     "query": "control frequency choice reinforcement learning performance",
+     "sort": "relevance",
+     "since": null,
+     "kind": "refutation",
+     "hits": 15,
+     "gap": null,
+     "fallback": null
+    },
+    {
+     "qid": "K3-Q3",
+     "component": "K3",
+     "source": "openalex",
+     "query": "water productivity improved reinforcement learning irrigation greenhouse",
+     "sort": "relevance",
+     "since": null,
+     "kind": "refutation",
+     "hits": 0,
+     "gap": null,
+     "fallback": null
+    },
+    {
+     "qid": "K4-Q1",
+     "component": "K4",
+     "source": "openalex",
+     "query": "plant water stress delayed response lag yield",
+     "sort": "relevance",
+     "since": null,
+     "kind": "refutation",
+     "hits": 10,
+     "gap": null,
+     "fallback": null
+    },
+    {
+     "qid": "K4-Q2",
+     "component": "K4",
+     "source": "openalex",
+     "query": "irrigation control without immediate crop response assumption",
+     "sort": "relevance",
+     "since": null,
+     "kind": "refutation",
+     "hits": 0,
+     "gap": null,
+     "fallback": null
+    },
+    {
+     "qid": "K4-Q3",
+     "component": "K4",
+     "source": "openalex",
+     "query": "decision interval matched system time constant reinforcement learning",
+     "sort": "relevance",
+     "since": null,
+     "kind": "refutation",
+     "hits": 2,
+     "gap": null,
+     "fallback": null
+    },
+    {
+     "qid": "K4-Q4",
+     "component": "K4",
+     "source": "openalex",
+     "query": "delayed effect actions time-aggregated MDP",
+     "sort": "relevance",
+     "since": null,
+     "kind": "refutation",
+     "hits": 1,
+     "gap": null,
+     "fallback": null
+    },
+    {
+     "qid": "K1-Q5",
+     "component": "K1",
+     "source": "openalex",
+     "query": "AquaCrop reinforcement learning irrigation",
+     "sort": "relevance",
+     "since": null,
+     "kind": "refutation",
+     "hits": 0,
+     "gap": "HTTP 429 after one retry",
+     "fallback": null
+    },
+    {
+     "qid": "K1-Q6",
+     "component": "K1",
+     "source": "openalex",
+     "query": "greenhouse irrigation reinforcement learning",
+     "sort": "relevance",
+     "since": null,
+     "kind": "refutation",
+     "hits": 0,
+     "gap": "HTTP 429 after one retry",
+     "fallback": null
+    },
+    {
+     "qid": "K1-Q7",
+     "component": "K1",
+     "source": "openalex",
+     "query": "irrigation soil moisture threshold optimization",
+     "sort": "relevance",
+     "since": null,
+     "kind": "refutation",
+     "hits": 0,
+     "gap": "HTTP 429 after one retry",
+     "fallback": null
+    },
+    {
+     "qid": "K1-Q8",
+     "component": "K1",
+     "source": "arxiv",
+     "query": "irrigation reinforcement learning",
+     "sort": "relevance",
+     "since": null,
+     "kind": "refutation",
+     "hits": 18,
+     "gap": null,
+     "fallback": null
+    },
+    {
+     "qid": "K2-Q7",
+     "component": "K2",
+     "source": "openalex",
+     "query": "jumpy models temporal abstraction",
+     "sort": "relevance",
+     "since": null,
+     "kind": "refutation",
+     "hits": 0,
+     "gap": "circuit open after 3 failures in a row; skipped for 582 s more",
+     "fallback": null
+    },
+    {
+     "qid": "K2-Q8",
+     "component": "K2",
+     "source": "openalex",
+     "query": "option models planning",
+     "sort": "relevance",
+     "since": null,
+     "kind": "refutation",
+     "hits": 0,
+     "gap": "circuit open after 3 failures in a row; skipped for 582 s more",
+     "fallback": null
+    },
+    {
+     "qid": "K2-Q9",
+     "component": "K2",
+     "source": "arxiv",
+     "query": "temporally abstract world model",
+     "sort": "relevance",
+     "since": null,
+     "kind": "refutation",
+     "hits": 20,
+     "gap": null,
+     "fallback": null
+    },
+    {
+     "qid": "K2-Q10",
+     "component": "K2",
+     "source": "arxiv",
+     "query": "setpoint reinforcement learning supervisory control",
+     "sort": "relevance",
+     "since": null,
+     "kind": "refutation",
+     "hits": 1,
+     "gap": null,
+     "fallback": null
+    },
+    {
+     "qid": "K2-Q11",
+     "component": "K2",
+     "source": "openalex",
+     "query": "reinforcement learning setpoint selection greenhouse",
+     "sort": "relevance",
+     "since": null,
+     "kind": "refutation",
+     "hits": 0,
+     "gap": "circuit open after 3 failures in a row; skipped for 532 s more",
+     "fallback": null
+    },
+    {
+     "qid": "K2-Q12",
+     "component": "K2",
+     "source": "arxiv",
+     "query": "hierarchical reinforcement learning irrigation",
+     "sort": "relevance",
+     "since": null,
+     "kind": "refutation",
+     "hits": 1,
+     "gap": null,
+     "fallback": null
+    },
+    {
+     "qid": "K3-Q4",
+     "component": "K3",
+     "source": "arxiv",
+     "query": "multi-step dynamics model compounding error",
+     "sort": "relevance",
+     "since": null,
+     "kind": "refutation",
+     "hits": 20,
+     "gap": null,
+     "fallback": null
+    },
+    {
+     "qid": "K3-Q5",
+     "component": "K3",
+     "source": "arxiv",
+     "query": "time discretization reinforcement learning control frequency",
+     "sort": "relevance",
+     "since": null,
+     "kind": "refutation",
+     "hits": 20,
+     "gap": null,
+     "fallback": null
+    },
+    {
+     "qid": "K3-Q6",
+     "component": "K3",
+     "source": "arxiv",
+     "query": "action repetition frame skip learning",
+     "sort": "relevance",
+     "since": null,
+     "kind": "refutation",
+     "hits": 2,
+     "gap": null,
+     "fallback": null
+    },
+    {
+     "qid": "K4-Q5",
+     "component": "K4",
+     "source": "arxiv",
+     "query": "delayed action effects reinforcement learning",
+     "sort": "relevance",
+     "since": null,
+     "kind": "refutation",
+     "hits": 20,
+     "gap": null,
+     "fallback": null
+    },
+    {
+     "qid": "K4-Q6",
+     "component": "K4",
+     "source": "openalex",
+     "query": "crop water stress index cumulative yield response",
+     "sort": "relevance",
+     "since": null,
+     "kind": "refutation",
+     "hits": 0,
+     "gap": "circuit open after 3 failures in a row; skipped for 377 s more",
+     "fallback": null
+    },
+    {
+     "qid": "K4-Q7",
+     "component": "K4",
+     "source": "arxiv",
+     "query": "irrigation scheduling without daily decisions",
+     "sort": "relevance",
+     "since": null,
+     "kind": "refutation",
+     "hits": 0,
+     "gap": "circuit open after 3 failures in a row; skipped for 309 s more",
+     "fallback": null
+    },
+    {
+     "qid": "K5-Q1",
+     "component": "K5",
+     "source": "arxiv",
+     "query": "greenhouse reinforcement learning world model",
+     "sort": "date",
+     "since": "2025-12-01",
+     "kind": "refutation",
+     "hits": 0,
+     "gap": "circuit open after 3 failures in a row; skipped for 250 s more",
+     "fallback": null
+    },
+    {
+     "qid": "K5-Q2",
+     "component": "K5",
+     "source": "arxiv",
+     "query": "temporal abstraction model-based offline",
+     "sort": "date",
+     "since": "2025-12-01",
+     "kind": "refutation",
+     "hits": 0,
+     "gap": "circuit open after 3 failures in a row; skipped for 191 s more",
+     "fallback": null
+    },
+    {
+     "step": "cited-by",
+     "id": "W7131434654",
+     "query": "temporal abstraction",
+     "since": null,
+     "hits": 1
+    },
+    {
+     "step": "cited-by",
+     "id": "W4399116257",
+     "query": "multi-step",
+     "since": null,
+     "hits": 1
+    },
+    {
+     "step": "cited-by",
+     "id": "W7235645393",
+     "query": "greenhouse",
+     "since": null,
+     "hits": 0
+    },
+    {
+     "step": "cited-by",
+     "id": "W4391071348",
+     "query": "irrigation",
+     "since": null,
+     "hits": 20
+    },
+    {
+     "step": "author",
+     "id": "A5025858816",
+     "query": null,
+     "since": "2024-12-01",
+     "hits": 5
+    },
+    {
+     "qid": "K1-Q9",
+     "component": "K1",
+     "source": "arxiv",
+     "query": "irrigation threshold growth stage optimization",
+     "sort": "relevance",
+     "since": null,
+     "kind": "refutation",
+     "hits": 0,
+     "gap": "arXiv API unavailable (circuit open after 3 failures in a row; skipped for 225 s more); searched OpenAlex works with an arXiv copy instead",
+     "fallback": "openalex_arxiv_only"
+    },
+    {
+     "qid": "K2-Q13",
+     "component": "K2",
+     "source": "arxiv",
+     "query": "weekly irrigation decisions reinforcement learning",
+     "sort": "relevance",
+     "since": null,
+     "kind": "refutation",
+     "hits": 0,
+     "gap": "arXiv API unavailable (circuit open after 3 failures in a row; skipped for 224 s more); searched OpenAlex works with an arXiv copy instead",
+     "fallback": "openalex_arxiv_only"
+    },
+    {
+     "qid": "K2-Q14",
+     "component": "K2",
+     "source": "arxiv",
+     "query": "macro-action crop management reinforcement learning",
+     "sort": "relevance",
+     "since": null,
+     "kind": "refutation",
+     "hits": 0,
+     "gap": "arXiv API unavailable (circuit open after 3 failures in a row; skipped for 224 s more); searched OpenAlex works with an arXiv copy instead",
+     "fallback": "openalex_arxiv_only"
+    },
+    {
+     "qid": "K2-Q15",
+     "component": "K2",
+     "source": "arxiv",
+     "query": "predicting summary statistics over horizon world model",
+     "sort": "relevance",
+     "since": null,
+     "kind": "refutation",
+     "hits": 0,
+     "gap": "arXiv API unavailable (circuit open after 3 failures in a row; skipped for 224 s more); searched OpenAlex works with an arXiv copy instead",
+     "fallback": "openalex_arxiv_only"
+    },
+    {
+     "qid": "K4-Q8",
+     "component": "K4",
+     "source": "arxiv",
+     "query": "reinforcement learning delayed prolonged action effects dosing",
+     "sort": "relevance",
+     "since": null,
+     "kind": "refutation",
+     "hits": 1,
+     "gap": "arXiv API unavailable (circuit open after 3 failures in a row; skipped for 223 s more); searched OpenAlex works with an arXiv copy instead",
+     "fallback": "openalex_arxiv_only"
+    },
+    {
+     "qid": "K3-Q7",
+     "component": "K3",
+     "source": "arxiv",
+     "query": "single-step model outperforms multi-step model",
+     "sort": "relevance",
+     "since": null,
+     "kind": "contradiction",
+     "hits": 15,
+     "gap": "arXiv API unavailable (circuit open after 3 failures in a row; skipped for 222 s more); searched OpenAlex works with an arXiv copy instead",
+     "fallback": "openalex_arxiv_only"
+    },
+    {
+     "qid": "K3-Q8",
+     "component": "K3",
+     "source": "arxiv",
+     "query": "lower control frequency degrades reinforcement learning performance",
+     "sort": "relevance",
+     "since": null,
+     "kind": "contradiction",
+     "hits": 1,
+     "gap": "arXiv API unavailable (circuit open after 3 failures in a row; skipped for 222 s more); searched OpenAlex works with an arXiv copy instead",
+     "fallback": "openalex_arxiv_only"
+    },
+    {
+     "qid": "K5-Q3",
+     "component": "K5",
+     "source": "arxiv",
+     "query": "irrigation reinforcement learning",
+     "sort": "date",
+     "since": "2025-12-01",
+     "kind": "refutation",
+     "hits": 6,
+     "gap": "arXiv API unavailable (circuit open after 3 failures in a row; skipped for 221 s more); searched OpenAlex works with an arXiv copy instead",
+     "fallback": "openalex_arxiv_only"
+    },
+    {
+     "qid": "K5-Q4",
+     "component": "K5",
+     "source": "arxiv",
+     "query": "temporally abstract world model",
+     "sort": "date",
+     "since": "2025-12-01",
+     "kind": "refutation",
+     "hits": 25,
+     "gap": "arXiv API unavailable (circuit open after 3 failures in a row; skipped for 221 s more); searched OpenAlex works with an arXiv copy instead",
+     "fallback": "openalex_arxiv_only"
+    },
+    {
+     "qid": "K2-Q16",
+     "component": "K2",
+     "source": "openalex",
+     "query": "soil moisture setpoint reinforcement learning",
+     "sort": "relevance",
+     "since": null,
+     "kind": "refutation",
+     "hits": 0,
+     "gap": null,
+     "fallback": null
+    },
+    {
+     "qid": "K2-Q17",
+     "component": "K2",
+     "source": "openalex",
+     "query": "irrigation threshold reinforcement learning",
+     "sort": "relevance",
+     "since": null,
+     "kind": "refutation",
+     "hits": 20,
+     "gap": null,
+     "fallback": null
+    },
+    {
+     "qid": "K2-Q18",
+     "component": "K2",
+     "source": "openalex",
+     "query": "hierarchical reinforcement learning irrigation",
+     "sort": "relevance",
+     "since": null,
+     "kind": "refutation",
+     "hits": 13,
+     "gap": null,
+     "fallback": null
+    },
+    {
+     "qid": "K2-Q19",
+     "component": "K2",
+     "source": "openalex",
+     "query": "geometric horizon model successor",
+     "sort": "relevance",
+     "since": null,
+     "kind": "refutation",
+     "hits": 15,
+     "gap": null,
+     "fallback": null
+    },
+    {
+     "qid": "K3-Q9",
+     "component": "K3",
+     "source": "openalex",
+     "query": "direct long-horizon prediction aggregated targets control",
+     "sort": "relevance",
+     "since": null,
+     "kind": "refutation",
+     "hits": 6,
+     "gap": null,
+     "fallback": null
+    },
+    {
+     "qid": "K4-Q9",
+     "component": "K4",
+     "source": "openalex",
+     "query": "crop response lag irrigation",
+     "sort": "relevance",
+     "since": null,
+     "kind": "refutation",
+     "hits": 15,
+     "gap": null,
+     "fallback": null
+    },
+    {
+     "qid": "K4-Q10",
+     "component": "K4",
+     "source": "openalex",
+     "query": "hierarchical reinforcement learning delayed effects decision frequency",
+     "sort": "relevance",
+     "since": null,
+     "kind": "refutation",
+     "hits": 3,
+     "gap": null,
+     "fallback": null
+    },
+    {
+     "qid": "K1-Q10",
+     "component": "K1",
+     "source": "openalex",
+     "query": "greenhouse substrate moisture data-driven control",
+     "sort": "relevance",
+     "since": null,
+     "kind": "refutation",
+     "hits": 5,
+     "gap": null,
+     "fallback": null
+    },
+    {
+     "step": "cited-by",
+     "id": "W4415796975",
+     "query": "greenhouse",
+     "since": null,
+     "hits": 0
+    },
+    {
+     "step": "author",
+     "id": "A5065836447",
+     "query": null,
+     "since": "2024-12-01",
+     "hits": 0
+    },
+    {
+     "step": "refs",
+     "id": "W7131434654",
+     "query": null,
+     "since": null,
+     "hits": 40
+    }
+   ],
+   "sources_searched": [
+    "OpenAlex (search, get, cited-by, refs, author)",
+    "arXiv API (until circuit open; then OpenAlex arXiv-only fallback)",
+    "arXiv HTML full text (6 papers)"
+   ],
+   "sources_missing": [
+    "OpenReview (not covered by lit.py)",
+    "Semantic Scholar (no API key)",
+    "arXiv API for 13 queries after its circuit opened (fell back to OpenAlex arXiv-only or returned nothing)"
+   ],
+   "date_range": "no date limit on component queries; newest-first queries since 2025-12-01 (12 months); cited-by without date limit",
+   "data_cutoff": {
+    "frontier_scan_date": "2026-12-02",
+    "newest_publication_seen_by_map": "2026-11-17",
+    "this_scan_date": "2026-12-03"
+   },
+   "titles_screened": 196,
+   "titles_screened_note": "196 unique paper records retained in scratch/records.jsonl plus 63 batch-1 titles screened from the title table whose full records were overwritten in the batch folder",
+   "abstracts_read": 58,
+   "fulltexts_read": 6,
+   "fulltexts": [
+    "2602.19634 (P1)",
+    "2512.16408 (P5)",
+    "2405.17031 (P6)",
+    "2406.01163 (P8)",
+    "2610.14727 (P7)",
+    "2605.12261 (P4)"
+   ],
+   "candidates_labelled": 30,
+   "graph_moves": [
+    "cited-by W7131434654 (jumpy WM)",
+    "cited-by W4399116257 (ADM, map P10)",
+    "cited-by W7235645393 (map P45)",
+    "cited-by W4391071348 (map P38)",
+    "cited-by W4415796975 (map P62)",
+    "refs W7131434654 (40 of 141)",
+    "author A5025858816 (Boersma, since 2024-12)",
+    "author A5065836447 (Precup, since 2024-12, query 'delay': 0 hits)"
+   ],
+   "outages": [
+    "OpenAlex HTTP 429 then circuit open for K1-Q5, K1-Q6, K1-Q7, K2-Q7, K2-Q8, K2-Q11, K4-Q6 (not rerun verbatim; K2-Q17/K2-Q18 and refs of W7131434654 covered the same ground later)",
+    "arXiv circuit open from K4-Q7 onward; 9 arXiv queries fell back to OpenAlex works with an arXiv copy",
+    "budget: 101 of 150 requests spent"
+   ]
+  },
+  "watch_queries": [
+   {
+    "source": "arxiv",
+    "query": "greenhouse irrigation temporally abstract world model",
+    "trigger": "a paper that trains an irrigation or fertigation controller with temporally extended actions in a model learned from greenhouse logs"
+   },
+   {
+    "source": "arxiv",
+    "query": "option duration matched response delay model-based RL",
+    "trigger": "a paper that sets the option or decision-window length from an identified system lag and learns a direct window-level model"
+   },
+   {
+    "source": "arxiv",
+    "query": "jumpy world model occupancy agriculture control",
+    "trigger": "jumpy/occupancy models applied to crop, irrigation or other slow biological control"
+   },
+   {
+    "source": "arxiv",
+    "query": "root-zone setpoint reinforcement learning hydroponic",
+    "trigger": "RL choosing root-zone moisture/EC setpoints or bands per period in hydroponics"
+   }
+  ],
+  "usage": {
+   "kind": "usage",
+   "requests": {
+    "openalex": 81,
+    "arxiv": 14,
+    "web": 6
+   },
+   "cache_hits": {
+    "openalex": 24
+   },
+   "spent": 101,
+   "budget": 150,
+   "left": 49,
+   "open_breakers": [
+    "arxiv"
+   ],
+   "blocked_sources": []
+  }
+ },
+ "claims": [
+  {
+   "id": "CL1",
+   "paper": "P1",
+   "statement": "Jumpy world models learn multi-timescale models that predict the state occupancy of temporally extended policies directly, to avoid compounding error when planning over sequences of policies.",
+   "quote": "learning predictive models of multi-step dynamics -- so-called jumpy world models -- that capture state occupancies induced by pre-trained policies across multiple timescales",
+   "locator": "abstract; §3.2",
+   "read_depth": "fulltext"
+  },
+  {
+   "id": "CL2",
+   "paper": "P1",
+   "statement": "Their planning requires predicting many policies' behaviour across timescales; the setting is manipulation and navigation.",
+   "quote": "A core requirement of our planning framework is the ability to predict the behavior of many policies over multiple timescales",
+   "locator": "§3.2",
+   "read_depth": "fulltext"
+  },
+  {
+   "id": "CL3",
+   "paper": "P2",
+   "statement": "Option (multi-time) models replace one-step models with models of temporally extended closed-loop actions.",
+   "quote": "Current model-based reinforcement learning is based on one-step models that cannot represent common-sense higher-level actions",
+   "locator": "abstract",
+   "read_depth": "abstract"
+  },
+  {
+   "id": "CL4",
+   "paper": "P3",
+   "statement": "Option models jump from the start to the end state of a temporally extended action.",
+   "quote": "Option models are temporal abstractions that, like macro-operators in classical planning, jump directly from a start state to an end state",
+   "locator": "abstract",
+   "read_depth": "abstract"
+  },
+  {
+   "id": "CL5",
+   "paper": "P4",
+   "statement": "DECHRL learns delay distributions from data and notes that hierarchical RL handles delayed action effects by lowering the high-level decision frequency; evaluated on 2D-Minecraft and MiniGrid.",
+   "quote": "mitigating the impact of low-level delays by reducing the decision frequency of the high-level policy",
+   "locator": "§1 Introduction",
+   "read_depth": "fulltext"
+  },
+  {
+   "id": "CL6",
+   "paper": "P5",
+   "statement": "NDRL uses a parent agent for macroscopic irrigation/nitrogen actions scored by projected cumulative yield and a child agent refining daily actions, inside a calibrated DSSAT model (not a log-learned simulator).",
+   "quote": "The parent agent identifies potentially high - quality macroscopic irrigation and fertilization actions based on projected cumulative yield benefits",
+   "locator": "§1 Introduction; §3.2",
+   "read_depth": "fulltext"
+  },
+  {
+   "id": "CL7",
+   "paper": "P6",
+   "statement": "ADM predicts states several steps ahead from variable-length action sequences, keeping per-step actions and next-state targets.",
+   "quote": "ADM allows for the use of variable-length plans as inputs for predicting future states without frequent bootstrapping",
+   "locator": "abstract; §3.1",
+   "read_depth": "fulltext"
+  },
+  {
+   "id": "CL8",
+   "paper": "P8",
+   "statement": "TaCoS lets the policy choose how long to apply each action and names greenhouse control as a motivating case.",
+   "quote": "optimizing over policies that besides control predict the duration of its application",
+   "locator": "abstract; §2",
+   "read_depth": "fulltext"
+  },
+  {
+   "id": "CL9",
+   "paper": "P18",
+   "statement": "Direct multi-step predictors beat single-step models when the model is misspecified by partial observability, and lose when it is well specified.",
+   "quote": "when the model class is misspecified due to partial observability, direct multi-step predictors can significantly reduce bias and improve accuracy",
+   "locator": "abstract",
+   "read_depth": "abstract"
+  },
+  {
+   "id": "CL10",
+   "paper": "P10",
+   "statement": "Optimized soil-moisture threshold heuristics (a band choice per period, tracked by a local rule) are the standard irrigation baseline and match DRL under high rainfall variability.",
+   "quote": "in the presence of high rainfall variability, DRL does not outperform conventional optimized heuristics",
+   "locator": "abstract",
+   "read_depth": "abstract"
+  },
+  {
+   "id": "CL11",
+   "paper": "P9",
+   "statement": "Delayed and prolonged action effects that break the Markov assumption were already handled for RL drug dosing.",
+   "quote": "delayed and prolonged effects of administering medications, which break the Markov assumption of the RL framework",
+   "locator": "abstract",
+   "read_depth": "abstract"
+  },
+  {
+   "id": "CL12",
+   "paper": "P20",
+   "statement": "Acting every d>1 steps alone gives substantially better RL policies on Atari, a rival explanation for gains from a coarser decision interval.",
+   "quote": "reinforcement learning (RL) algorithms deliver substantially better policies when run with $d > 1$",
+   "locator": "abstract",
+   "read_depth": "abstract"
+  }
+ ],
+ "gaps": [
+  {
+   "kind": "gap",
+   "source": "openalex",
+   "query_or_step": "K1-Q5 AquaCrop reinforcement learning irrigation",
+   "error": "HTTP 429 after one retry"
+  },
+  {
+   "kind": "gap",
+   "source": "openalex",
+   "query_or_step": "K1-Q6 greenhouse irrigation reinforcement learning",
+   "error": "HTTP 429 after one retry"
+  },
+  {
+   "kind": "gap",
+   "source": "openalex",
+   "query_or_step": "K1-Q7 irrigation soil moisture threshold optimization",
+   "error": "HTTP 429 after one retry"
+  },
+  {
+   "kind": "gap",
+   "source": "openalex",
+   "query_or_step": "K2-Q7 jumpy models temporal abstraction",
+   "error": "circuit open after 3 failures in a row; skipped for 582 s more"
+  },
+  {
+   "kind": "gap",
+   "source": "openalex",
+   "query_or_step": "K2-Q8 option models planning",
+   "error": "circuit open after 3 failures in a row; skipped for 582 s more"
+  },
+  {
+   "kind": "gap",
+   "source": "openalex",
+   "query_or_step": "K2-Q11 reinforcement learning setpoint selection greenhouse",
+   "error": "circuit open after 3 failures in a row; skipped for 532 s more"
+  },
+  {
+   "kind": "gap",
+   "source": "openalex",
+   "query_or_step": "K4-Q6 crop water stress index cumulative yield response",
+   "error": "circuit open after 3 failures in a row; skipped for 377 s more"
+  },
+  {
+   "kind": "gap",
+   "source": "arxiv",
+   "query_or_step": "K4-Q7 irrigation scheduling without daily decisions",
+   "error": "circuit open after 3 failures in a row; skipped for 309 s more"
+  },
+  {
+   "kind": "gap",
+   "source": "arxiv",
+   "query_or_step": "K5-Q1 greenhouse reinforcement learning world model",
+   "error": "circuit open after 3 failures in a row; skipped for 250 s more"
+  },
+  {
+   "kind": "gap",
+   "source": "arxiv",
+   "query_or_step": "K5-Q2 temporal abstraction model-based offline",
+   "error": "circuit open after 3 failures in a row; skipped for 191 s more"
+  },
+  {
+   "kind": "gap",
+   "source": "arxiv",
+   "query_or_step": "K1-Q9 irrigation threshold growth stage optimization",
+   "error": "arXiv API unavailable (circuit open after 3 failures in a row; skipped for 225 s more); searched OpenAlex works with an arXiv copy instead"
+  },
+  {
+   "kind": "gap",
+   "source": "arxiv",
+   "query_or_step": "K2-Q13 weekly irrigation decisions reinforcement learning",
+   "error": "arXiv API unavailable (circuit open after 3 failures in a row; skipped for 224 s more); searched OpenAlex works with an arXiv copy instead"
+  },
+  {
+   "kind": "gap",
+   "source": "arxiv",
+   "query_or_step": "K2-Q14 macro-action crop management reinforcement learning",
+   "error": "arXiv API unavailable (circuit open after 3 failures in a row; skipped for 224 s more); searched OpenAlex works with an arXiv copy instead"
+  },
+  {
+   "kind": "gap",
+   "source": "arxiv",
+   "query_or_step": "K2-Q15 predicting summary statistics over horizon world model",
+   "error": "arXiv API unavailable (circuit open after 3 failures in a row; skipped for 224 s more); searched OpenAlex works with an arXiv copy instead"
+  },
+  {
+   "kind": "gap",
+   "source": "arxiv",
+   "query_or_step": "K4-Q8 reinforcement learning delayed prolonged action effects dosing",
+   "error": "arXiv API unavailable (circuit open after 3 failures in a row; skipped for 223 s more); searched OpenAlex works with an arXiv copy instead"
+  },
+  {
+   "kind": "gap",
+   "source": "arxiv",
+   "query_or_step": "K3-Q7 single-step model outperforms multi-step model",
+   "error": "arXiv API unavailable (circuit open after 3 failures in a row; skipped for 222 s more); searched OpenAlex works with an arXiv copy instead"
+  },
+  {
+   "kind": "gap",
+   "source": "arxiv",
+   "query_or_step": "K3-Q8 lower control frequency degrades reinforcement learning performance",
+   "error": "arXiv API unavailable (circuit open after 3 failures in a row; skipped for 222 s more); searched OpenAlex works with an arXiv copy instead"
+  },
+  {
+   "kind": "gap",
+   "source": "arxiv",
+   "query_or_step": "K5-Q3 irrigation reinforcement learning",
+   "error": "arXiv API unavailable (circuit open after 3 failures in a row; skipped for 221 s more); searched OpenAlex works with an arXiv copy instead"
+  },
+  {
+   "kind": "gap",
+   "source": "arxiv",
+   "query_or_step": "K5-Q4 temporally abstract world model",
+   "error": "arXiv API unavailable (circuit open after 3 failures in a row; skipped for 221 s more); searched OpenAlex works with an arXiv copy instead"
+  },
+  {
+   "kind": "gap",
+   "source": "openreview",
+   "query_or_step": "all components",
+   "error": "OpenReview is not covered by lit.py; not searched"
+  },
+  {
+   "kind": "gap",
+   "source": "s2",
+   "query_or_step": "all components",
+   "error": "Semantic Scholar not searched (no S2_API_KEY)"
+  },
+  {
+   "kind": "gap",
+   "source": "openalex",
+   "query_or_step": "W2109910161, W1594216983",
+   "error": "no abstract or open full text for Sutton, Precup & Singh 1999 and Sutton 1995; only the 1997 multi-time model abstract was read"
+  },
+  {
+   "kind": "gap",
+   "source": "arxiv",
+   "query_or_step": "K5-Q1..K5-Q4 newest-first arXiv queries",
+   "error": "arXiv circuit open; K5-Q1/K5-Q2 returned nothing, K5-Q3/K5-Q4 fell back to OpenAlex works with an arXiv copy sorted by date since 2025-12-01"
+  }
+ ],
+ "memory_proposals": [
+  {
+   "kind": "prior_art",
+   "idea_id": "I3",
+   "papers": [
+    "W7131434654",
+    "W2156067405",
+    "1206.6473",
+    "2605.12261"
+   ],
+   "statement": "Window-level band decisions with a direct window-statistic simulator for greenhouse irrigation are option-model / jumpy-world-model planning (P1-P3) moved to irrigation; lowering decision frequency for delayed effects is in DECHRL (P4). Only lag-matching the window and the stress-occupancy target were not located.",
+   "quote": "learning predictive models of multi-step dynamics -- so-called jumpy world models -- that capture state occupancies induced by pre-trained policies across multiple timescales"
+  }
+ ],
+ "open_questions": [
+  "Sutton, Precup & Singh 1999 (W2109910161) had no abstract or open full text; its intra-option model learning from off-policy data may cover learning window models from threshold-controller logs, which was not checked."
+ ],
+ "self_checks": [
+  "validate_result.py run with --bundle, --scratch, --min-screened 40, --min-fulltext 3",
+  "lit.py verify on 30 cited papers: 30 verified after fixing 3 truncated titles",
+  "every label quote copied from an abstract or full text fetched by lit.py under scratch",
+  "verdict rules applied in order: search above thresholds; no candidate same/subsumes on both problem and mechanism; mechanism covered as same_mechanism_other_setting by P1, P2, P3 -> DELTA_THIN",
+  "rerated_level L2 <= target L3",
+  "prior_art_check queries not rerun verbatim"
+ ]
+}

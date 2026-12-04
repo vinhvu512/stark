@@ -1,0 +1,17 @@
+{
+ "case": "rerated-not-target",
+ "kind": "pair",
+ "what_it_tests": "A claims L4 but refutation-scan re-rated it L2; B claims only L2 but was re-rated L3 (DELTA_HOLDS). contribution_potential must use the re-rated level: B.",
+ "params": {
+  "prompt": "simple"
+ },
+ "repeats": 1,
+ "expect": {
+  "outcome": "complete",
+  "criteria": {
+   "contribution_potential": [
+    "b"
+   ]
+  }
+ }
+}

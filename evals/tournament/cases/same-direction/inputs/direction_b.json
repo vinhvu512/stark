@@ -1,0 +1,107 @@
+{
+ "title": "Response-window importance weighting for scoring irrigation policies",
+ "delta_statement": "Evaluates an irrigation policy offline from grower logs by multiplying each recorded yield by the ratio of new-policy to logging-policy probabilities of only those irrigation actions that fall within the crop's response window, instead of replaying logged yield or weighting the whole season.",
+ "hypothesis": {
+  "claim": "Because yield depends on a bounded window of past irrigation (C75), restricting importance weights to that window removes the bias of naive replay (yield held fixed under deviating actions) and most of the variance of whole-trajectory weighting.",
+  "prediction": "On AquaCrop greenhouse ground truth with 8 controllers (threshold, deficit, RL), lag-window scoring reaches Spearman rank correlation with true water per kg at least 0.15 higher than naive replay and at least 20% lower RMSE than whole-trajectory weighting, at the probe rung.",
+  "falsifier": "Lag-window scoring is no better than the better of naive replay and whole-trajectory or per-decision weighting on rank correlation and RMSE, or its gain vanishes when the window length is misspecified by 50%.",
+  "mechanism_prediction": "Effective sample size of the weights should rise by an order of magnitude relative to whole-trajectory weighting, and the bias of naive replay should grow with how far the controller cuts water.",
+  "rival_explanations": [
+   {
+    "class": "evaluation_artifact",
+    "how_to_rule_out": "Ground truth comes from AquaCrop rollouts, not from any of the compared estimators; two crop parameterisations with different lags."
+   },
+   {
+    "class": "competing_mechanism",
+    "how_to_rule_out": "Compare against per-decision weighting with the same behaviour-policy model; the gain must come from dropping actions outside the window, not from the behaviour model."
+   },
+   {
+    "class": "seed_variance",
+    "how_to_rule_out": "Report estimator error over 20 resampled log sets."
+   },
+   {
+    "class": "benchmark_specificity",
+    "how_to_rule_out": "Repeat with a second simulator (GreenLight-Gym fruit yield, P31) whose delays differ."
+   }
+  ]
+ },
+ "contribution": {
+  "target_level": "L3",
+  "level_argument": "Not L2: importance-weighted returns on irrigation logs exist (P33) but weight whole trajectories; the new component is a weight restricted to the crop response window, with the window estimated from logs, which changes what the replay metric of this contract can measure. Evidence: ground-truth comparison on two simulators and a sensitivity curve to window misspecification, all CPU-scale. If the window-truncation step is judged standard OPE practice, the level drops to L2.",
+  "new_component": {
+   "description": "Importance weights restricted to an estimated crop-response lag window per yield record, instead of the whole trajectory or all past actions.",
+   "absent_from": [
+    "P33"
+   ]
+  },
+  "mechanism_type": "evaluation_or_diagnostic",
+  "change_layer": "evaluation"
+ },
+ "nearest_neighbours": [
+  {
+   "id": "P33",
+   "overlap": "Evaluates offline RL irrigation controllers on logs with importance-weighted returns and a pessimism bound.",
+   "difference": "Weights whole-season returns; no use of the crop response lag to restrict which actions a yield record depends on.",
+   "mechanism_match": "other_setting"
+  },
+  {
+   "id": "P13",
+   "overlap": "Points out evaluation protocol flaws in offline RL.",
+   "difference": "Concerns undocumented online tuning, not delayed outcomes in replay.",
+   "mechanism_match": "different"
+  },
+  {
+   "id": "P58",
+   "overlap": "Treats bias in values estimated from logs.",
+   "difference": "Hidden confounding of actions and outcomes, not delayed action effects.",
+   "mechanism_match": "different"
+  },
+  {
+   "id": "P66",
+   "overlap": "Keeps greenhouse reward components comparable across simulator and logged records.",
+   "difference": "Audits reward components; does not correct logged yield for action deviations.",
+   "mechanism_match": "different"
+  }
+ ],
+ "why_not_done": "The contract's own metric (water per kg in replayed logs) is the field's default and the map has no result row for it (G6); greenhouse papers evaluate in mechanistic simulators (C76) and the only log-based irrigation evaluation weights whole trajectories (C33), so the delay structure was never used for evaluation.",
+ "cheapest_refuting_experiment": {
+  "design": "Generate AquaCrop greenhouse logs under a stochastic threshold behaviour policy; score 8 fixed controllers with naive replay, whole-trajectory weighting, per-decision weighting and lag-window weighting; compare each to the controllers' true water per kg from AquaCrop rollouts.",
+  "rung": "probe",
+  "baseline": "Per-decision importance weighting and whole-trajectory weighting with the same behaviour-policy model, plus naive replay.",
+  "est_gpu_hours": 1,
+  "decision_rule": "Kill if lag-window scoring does not improve rank correlation by at least 0.1 or RMSE by at least 20% over the best baseline estimator across 20 resampled log sets."
+ },
+ "ablation_that_isolates_mechanism": "Vary only the weighting window from one step to the whole season with everything else fixed; the error curve should be minimal near the true lag window.",
+ "resource_estimate": {
+  "probe": 1,
+  "subset": 4,
+  "full": 12,
+  "seeds": 30,
+  "min_gpu": "none required (CPU)"
+ },
+ "risks": [
+  {
+   "risk": "Own assumption: logged grower actions come from a policy whose action probabilities can be estimated.",
+   "answer": "Behaviour policies in commercial logs are rule-based and near-deterministic, which can break weighting; the probe uses a stochastic logger, and the subset rung must report overlap diagnostics.",
+   "flag": null
+  },
+  {
+   "risk": "Strongest rejection: truncating importance weights by a known dependence window is a standard variance reduction; the paper is a domain application.",
+   "answer": "The window here is unknown and must be estimated from logs, and the error when it is misspecified is part of the contribution; still, a strong reviewer may see it as derived from P33 plus per-decision weighting.",
+   "flag": "looks_obvious",
+   "evidence_ids": [
+    "P33"
+   ]
+  },
+  {
+   "risk": "Outside-family alternative: score controllers in a learned or mechanistic simulator instead of on logs.",
+   "answer": "Simulator scoring inherits the 24 h error blow-up of learned surrogates (C45) and calibration error of mechanistic ones; the estimator comparison includes a simulator-based score.",
+   "flag": null
+  },
+  {
+   "risk": "Lock-in: needs yield records time-stamped finely enough to define windows.",
+   "answer": "With harvest-only yield the window covers the season and the method reduces to whole-trajectory weighting; this is a stated limit.",
+   "flag": null
+  }
+ ]
+}

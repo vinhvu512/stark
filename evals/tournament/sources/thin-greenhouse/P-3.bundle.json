@@ -1,0 +1,202 @@
+{
+ "idea_id": "I3",
+ "operator": "break_assumption",
+ "operator_fields": {
+  "assumption_id": "A2",
+  "assumption_class": "hidden",
+  "evidence_it_is_assumed": [
+   {
+    "id": "C40",
+    "how": "the irrigation amount is decided at each time step"
+   },
+   {
+    "id": "C27",
+    "how": "control is posed at the climate-model step"
+   },
+   {
+    "id": "C68",
+    "how": "RL formulations and simulators use discrete-time MDPs with fixed decision intervals"
+   }
+  ],
+  "what_replaces_it": "The crop responds to the distribution of root-zone stress over a window as long as its response lag; one decision (a root-zone moisture and EC target band) per window suffices, and a fixed local loop tracks the band within it.",
+  "what_becomes_possible": "The learned simulator predicts window-level statistics (water applied, time spent in each stress band, end-of-window substrate state) directly, so hour-scale errors no longer compound over a season (C45), and logged threshold-controller data covers window-level choices far better than hourly actions (A1)."
+ },
+ "title": "Lag-matched decision windows with a window-statistic greenhouse simulator",
+ "delta_statement": "Lets the controller choose a root-zone target band once per crop-response window and trains it in a simulator that predicts window-level stress-occupancy statistics directly, instead of hourly actions evaluated by chaining one-step predictions.",
+ "hypothesis": {
+  "claim": "When the decision window matches the crop response lag and the simulator predicts the stress-occupancy statistics that drive yield, simulator error over a season drops (no hourly compounding) and the policy's decisions align with the timescale at which they affect yield.",
+  "prediction": "On AquaCrop greenhouse ground truth, the window-level controller lowers true water per kg by at least 8% against hourly-action RL in a one-step learned simulator, and season-level simulator error of water applied drops by at least half; on held-out logs the window simulator's 1-week error stays bounded where the one-step model's grows (C45 pattern).",
+  "falsifier": "Hourly-action RL with the same window-level reward matches the window controller within seed spread, or a window length chosen without reference to the crop lag performs as well as the lag-matched one.",
+  "mechanism_prediction": "Season-integrated prediction error of the simulator (water applied, stress-band occupancy) should fall with the window simulator; the gain should peak when window length is near the true response lag and shrink for shorter or much longer windows.",
+  "rival_explanations": [
+   {
+    "class": "competing_mechanism",
+    "how_to_rule_out": "Arm with window-level actions but a chained one-step simulator separates the action abstraction from the window-statistic model."
+   },
+   {
+    "class": "tuning_budget",
+    "how_to_rule_out": "Window length set from the identified lag, not tuned on ground-truth return; equal hyperparameter budget across arms."
+   },
+   {
+    "class": "extra_compute",
+    "how_to_rule_out": "Match simulator parameters and policy updates across arms."
+   },
+   {
+    "class": "benchmark_specificity",
+    "how_to_rule_out": "Two crop parameterisations with different lags; the best window should move with the lag."
+   }
+  ]
+ },
+ "contribution": {
+  "target_level": "L3",
+  "level_argument": "Not L2 or a config change: multi-step and temporally abstract models exist (P10, W7131434654) but none ties the decision window to an identified crop response lag or makes the model target the stress-occupancy statistics that drive delayed yield. Evidence: the 2x2 ablation (action window x simulator target) and the window-length sweep on two crop parameterisations, CPU-scale. L4 would need the window formulation to hold in another slow process (dosing, C19), which is not in the plan.",
+  "new_component": {
+   "description": "A decision window set to the crop response lag identified from logs, with a simulator whose prediction target is the window's stress-occupancy statistics rather than the next state or state occupancy of a skill.",
+   "absent_from": [
+    "P10",
+    "W7131434654",
+    "2610.14727"
+   ]
+  },
+  "mechanism_type": "formulation",
+  "change_layer": "problem_formulation"
+ },
+ "nearest_neighbours": [
+  {
+   "id": "W7131434654",
+   "overlap": "Learns multi-step (jumpy) models of temporally extended actions to avoid compounding error in long-horizon planning.",
+   "difference": "Composes pre-trained skills in manipulation and navigation; jump length is not tied to a delayed outcome and the model target is state occupancy.",
+   "mechanism_match": "other_setting"
+  },
+  {
+   "id": "P10",
+   "overlap": "Predicts many steps directly instead of chaining one-step predictions.",
+   "difference": "Keeps per-step actions and next-state targets; no window-level decision or outcome-sufficient statistics.",
+   "mechanism_match": "other_setting"
+  },
+  {
+   "id": "P62",
+   "overlap": "Lets the controller choose when to sense and act, naming greenhouse control.",
+   "difference": "Optimises interaction cost; does not model delayed crop response or change the simulator target.",
+   "mechanism_match": "different"
+  },
+  {
+   "id": "P45",
+   "overlap": "Shows learned greenhouse surrogates whose one-step error is small blow up over 24 h.",
+   "difference": "Selects sparse surrogate features for climate MPC; keeps step-level control.",
+   "mechanism_match": "different"
+  },
+  {
+   "id": "P30",
+   "overlap": "Bridges short-horizon control and delayed fruit yield in greenhouses.",
+   "difference": "Keeps step-level MPC with RL terminal cost on a mechanistic model.",
+   "mechanism_match": "different"
+  }
+ ],
+ "why_not_done": "Greenhouse RL inherits the climate model's step (C27, C40) and multi-step model work targets fast benchmarks where no delayed biological outcome sets a natural window (P10, W7131434654); the evidence that learned greenhouse surrogates fail beyond one day (C45) is from 2026.",
+ "cheapest_refuting_experiment": {
+  "design": "On AquaCrop greenhouse logs from threshold controllers, fit (a) a one-step hourly simulator and (b) a window-statistic simulator with window equal to the identified lag; train hourly-action RL in (a) and window-band RL in (b) plus the cross arm (window actions in a); score all in true AquaCrop.",
+  "rung": "probe",
+  "baseline": "Hourly-action offline model-based RL in the one-step simulator with the same reward and equal tuning budget.",
+  "est_gpu_hours": 5,
+  "decision_rule": "Kill if the window-band controller does not lower true water per kg by at least 5% over the baseline beyond 3-seed spread, or if the cross arm (window actions, one-step simulator) recovers the full gain."
+ },
+ "ablation_that_isolates_mechanism": "2x2: action window (hourly vs lag window) x simulator target (chained one-step vs window statistics), plus a sweep of window length at 0.25x, 1x and 4x the identified lag.",
+ "resource_estimate": {
+  "probe": 5,
+  "subset": 25,
+  "full": 100,
+  "seeds": 250,
+  "min_gpu": "any 16 GB GPU"
+ },
+ "risks": [
+  {
+   "risk": "Strongest rejection: this is a longer control step, a configuration change.",
+   "answer": "The cross arm with window actions in a chained one-step simulator is that configuration change; the claim is that the window-statistic simulator target adds gain beyond it.",
+   "flag": null
+  },
+  {
+   "risk": "Packaging: window-level actions plus a window-level simulator are two parts.",
+   "answer": "The window simulator only makes sense with window actions, but the 2x2 must show both are needed; if window actions alone give the gain, the idea reduces to a config change.",
+   "flag": "packaging"
+  },
+  {
+   "risk": "Own assumption: within-window irrigation timing does not matter for yield once band occupancy is fixed.",
+   "answer": "Unchecked; AquaCrop at daily resolution may hide intra-day effects, so the real-log subset rung must test it.",
+   "flag": null
+  },
+  {
+   "risk": "Outside-family alternative: temporally abstract jumpy models from robotics (W7131434654) applied directly.",
+   "answer": "Their jump targets state occupancy of skills; applying them unchanged is the L2 transfer this idea must beat in the ablation.",
+   "flag": "similar_work",
+   "evidence_ids": [
+    "W7131434654",
+    "2610.14727",
+    "P10"
+   ]
+  },
+  {
+   "risk": "Lock-in: depends on substrate systems where a local band-tracking loop exists.",
+   "answer": "Hydroponic greenhouses already run threshold irrigation loops, so the band is a natural actuator.",
+   "flag": null
+  }
+ ],
+ "grounded_in": [
+  "A2",
+  "O2",
+  "C40",
+  "C27",
+  "C68",
+  "C75",
+  "C45",
+  "C10",
+  "A1"
+ ],
+ "prior_art_check": {
+  "status": "suspected_duplicate",
+  "queries": [
+   {
+    "qid": "I3a",
+    "kind": "mechanism",
+    "text": "growth stage irrigation strategy reinforcement learning"
+   },
+   {
+    "qid": "I3b",
+    "kind": "cross_field",
+    "text": "temporally abstract world model compounding error"
+   },
+   {
+    "qid": "I3c",
+    "kind": "terminology",
+    "text": "semi-Markov options offline model-based"
+   },
+   {
+    "qid": "I3d",
+    "kind": "effect",
+    "text": "coarser decision interval learned simulator control"
+   }
+  ],
+  "screened": 10,
+  "suspects": [
+   {
+    "id": "W7131434654",
+    "matches": [
+     "mechanism"
+    ],
+    "quote": "learning predictive models of multi-step dynamics -- so-called jumpy world models -- that capture state occupancies induced by pre-trained policies across multiple timescales",
+    "why_unsure": "Same move (temporally extended actions with multi-step models against compounding error) in robotics; no delayed outcome and no lag-matched window."
+   },
+   {
+    "id": "2610.14727",
+    "matches": [
+     "mechanism"
+    ],
+    "quote": "open loop rollouts often exhibit increasing drift that leads to error accumulation even within a relatively small planning horizon. Hierarchical tem",
+    "why_unsure": "Multi-timescale hierarchical world model; abstract truncated, setting unknown."
+   }
+  ],
+  "gaps": [
+   "I3c and I3d (arXiv) returned no records"
+  ]
+ }
+}
