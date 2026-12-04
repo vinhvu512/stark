@@ -39,9 +39,10 @@ nine by default.
    | `diagnostic_lens` | A failure condition, negative result or unexplained regularity in claims or reading notes |
    | `merge_lines` | Two lines of work that rarely cite each other and whose interaction you can state |
 
-3. Rank the operators that have material by how likely they reach the venue's
-   `minimum_contribution_level` on this map: an `unbroken` assumption or a named failure beats a
-   generic family list; an operator whose ceiling is below the minimum ranks last.
+3. Rank the operators that have material by how likely they reach the aspiration level on this map
+   (`levels.md`, "Minimum and aspiration"), then the contract's `minimum_contribution_level`: an
+   `unbroken` assumption or a named failure beats a generic family list; an operator whose ceiling is
+   below the minimum ranks last.
 4. Pick 3 to 5 (4 by default) with `role: "fit"`. You may give one slot `role: "exploration"`: an
    operator with weaker but real material that would reach a direction the others will not (a
    different mechanism type, change layer or part of the map). Use it when the fit operators all

@@ -12,6 +12,21 @@ counts (PRD §7.1).
 | L3 | A new mechanism or component | An ablation that isolates the mechanism; holds on a held-out evaluator and at least 2 benchmarks | `break_assumption`, `oracle_gap`, `extreme_regime`, `transfer_mechanism` with a new component |
 | L4 | A new formulation or backbone change | All of L3, plus holds across scales and domains, with an explanation of why | `invert_formulation`, `unify_abstract`, `extreme_regime`, `break_assumption` |
 
+## Minimum and aspiration
+
+The contract's `minimum_contribution_level` is the floor; the aspiration is one level above it, at most
+L4, unless `params.aspiration_level` says otherwise.
+
+| Minimum | Aspiration | What aiming at the aspiration means |
+| --- | --- | --- |
+| L2 | L3 | Look for the part a transfer still lacks in the new setting: a component no covering paper has, which the ablation can isolate. A plain transfer, argued well, is a valid L2 idea |
+| L3 | L4 | Look for a change in how the problem is posed; a new mechanism argued well is a valid L3 idea |
+| L4 | L4 | No level above; aim at L4 |
+
+The aspiration changes where you look, never what you claim: the level rules below and the covered
+mechanism rule apply unchanged. A candidate that falls short of the aspiration but reaches the minimum
+is bundled after the aspiration candidates (`SKILL.md` step 6) with no risk flag.
+
 ## Covered mechanisms
 
 refutation-scan rates a mechanism that any paper already uses, in this problem or another one, at most
