@@ -1,0 +1,14 @@
+{
+  "note": "CORE C conference",
+  "form": {
+    "research_question": "Can a decoder-only LLM keep its LongBench accuracy when the memory for past tokens is capped at 10% of the full KV cache?",
+    "venue": {
+      "name": "ACML",
+      "year": 2027
+    }
+  },
+  "stages": [],
+  "expect": {
+    "form_valid": false
+  }
+}

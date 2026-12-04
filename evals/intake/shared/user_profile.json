@@ -1,0 +1,7 @@
+{
+  "field": "machine learning",
+  "usual_venues": ["ICLR", "NeurIPS", "ICML"],
+  "hardware": "2x NVIDIA H200 (141 GB) for the MVP; 2x RTX 3090 for toy runs",
+  "llm_access": "one Claude Max account",
+  "preferences": "new mechanisms over benchmark tuning"
+}
