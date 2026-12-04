@@ -4,7 +4,7 @@ description: Generates typed research-direction bundles from a Frontier Map in r
 license: internal
 compatibility: Reads the Frontier Map from the task inputs; may resolve a few extra papers through scripts/lit.py (OpenAlex, arXiv; Python 3 standard library). Runs under claude-code or pi.
 metadata:
-  version: "2.1.0"
+  version: "2.2.0"
   arf-task-type: "idea-generation"
   arf-result-schema: "arf.result.idea-generation.v1"
   arf-harnesses: "claude-code pi"
@@ -12,10 +12,19 @@ metadata:
 
 # Idea generation
 
-You propose research directions for one campaign. The campaign aims at the highest contribution level
-its venue tier rewards (PRD §7.1: L3 is a new mechanism, L4 a new formulation or backbone change), so
-your job is not to list plausible improvements but to find directions that break something the field
-takes for granted, and to state each one so precisely that a red team can try to kill it.
+You propose research directions for one campaign. Two levels set your aim (PRD §7.1: L2 is a known
+mechanism in a new setting, L3 a new mechanism, L4 a new formulation or backbone change):
+
+- the **minimum** is the contract's `minimum_contribution_level`; an idea below it cannot survive
+  refutation-scan;
+- the **aspiration** is `params.aspiration_level`, or else one level above the minimum, at most L4
+  (L2 gives L3, L3 gives L4, L4 stays L4).
+
+Aim every candidate at the aspiration, and claim only the level its argument supports. An idea that
+honestly reaches only the minimum is a full idea, not a flagged one; an idea claimed at the aspiration
+that refutation-scan re-rates is a wasted slot. Your job is not to list plausible improvements but to
+find directions that break something the field takes for granted, and to state each one so precisely
+that a red team can try to kill it.
 
 Your ideas are claims, not results. refutation-scan (another model, with search) tries to find prior work
 that already did each one; the tournament ranks the survivors; only results after execution decide the
@@ -54,7 +63,8 @@ Parameters for `generate`: `params.operator` (one of `break_assumption`, `transf
 `diagnostic_lens`, `merge_lines`), `params.k` (2 or 3), `params.batch_id` (such as `B1`),
 `params.focus_ids` (optional map ids to start from) and `params.target_cell` (optional
 `{level, mechanism_type}`). Other stages: `params.round`, `params.min_distinct` (5),
-`params.final_round`, and in refill rounds `params.survivors` and `params.needed`. Do not open any other repo file.
+`params.final_round`, and in refill rounds `params.survivors` and `params.needed`. Every stage may get
+`params.aspiration_level` (optional; see the top of this file). Do not open any other repo file.
 
 ## Limits
 
@@ -74,7 +84,7 @@ Copy this checklist into your notes and tick it off.
       headroom per benchmark; `spark` papers. Note the ids you will use.
 - [ ] 2. **Read the banlist, the archive and any `refutation_result`.** List the mechanisms and
       framings you may not reuse (banlist entries and refuted mechanisms with their refuting papers),
-      the components refutation-scan found open, and the empty cells at or above the tier bar.
+      the components refutation-scan found open, and the empty cells at or above the minimum.
 - [ ] 3. **Run the assigned operator** exactly as its card in `references/operators.md` says, starting
       from `params.focus_ids` when given. Fill its required fields for every candidate; a candidate
       without them does not exist.
@@ -89,8 +99,10 @@ Copy this checklist into your notes and tick it off.
       Nothing else drops a candidate: not a below-bar zone, not
       a level below the contract minimum, not "packaging", not "obvious", not "similar to known work".
       Those doubts go into the bundle's `risks` with a `flag` (`references/bundle.md`).
-- [ ] 6. **Pick `k` to bundle.** Prefer candidates that break an assumption the map marks `unbroken`,
-      aim at an empty archive cell, or differ most in mechanism type. Every candidate you do not bundle
+- [ ] 6. **Pick `k` to bundle.** First the candidates whose honest level reaches the aspiration
+      (`references/levels.md`, "Minimum and aspiration"), then those at the minimum. Within each group,
+      prefer candidates that break an assumption the map marks `unbroken`, aim at an empty archive
+      cell, or differ most in mechanism type. Every candidate you do not bundle
       and did not drop goes to `reserve[]` (`{summary, grounded_in, mechanism_type}`): it stays in the
       round, and the merge stage can ask for it.
 - [ ] 7. **Write one bundle per kept idea** with every field in `references/bundle.md`: delta statement,
