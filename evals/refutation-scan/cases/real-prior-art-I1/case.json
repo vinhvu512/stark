@@ -1,0 +1,7 @@
+{
+ "case": "real-prior-art-I1",
+ "map": "idea-generation/cases/kv-prior-art/inputs/frontier_map.json",
+ "expected_verdicts": null,
+ "target_papers": [],
+ "note": "A kept idea from idea-generation v1.2.0 on kv-prior-art; no known answer."
+}

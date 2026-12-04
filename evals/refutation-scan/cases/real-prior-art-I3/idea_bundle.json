@@ -1,0 +1,141 @@
+{
+ "idea_id": "I3",
+ "operator": "break_assumption",
+ "operator_fields": {
+  "assumption_id": "A4",
+  "assumption_class": "hidden",
+  "evidence_it_is_assumed": "Eviction methods discard tokens permanently (P14 C73, P9 C19, P15 C26; relations E31-E33). Methods that do bring tokens back restore them at their original positions: retrieval from an offloaded store (P5 C13, P20 C34) and value fetch (P4 C10). PACE (P45, C62) shows that residency alone is not enough when the gap between definition and use is long: accuracy falls from 93% to 64% as the gap grows to 90K tokens at residency 0.996.",
+  "what_replaces_it": "An evicted span can be used again without restoring its old state at its old position. Its stored token ids are re-read as fresh input placed right before the current query, the resulting state is kept only for a bounded window of decoding steps, and then it is released. The weaker condition is that the span's text is recoverable (ids in the budget), not that its original state is.",
+  "what_becomes_possible": "Recall of evicted evidence at short positional distance from the query. This targets the distance failure that persists even under full residency (C62), at the memory cost of ids plus a transient window instead of a permanent cache. It gives a working-set view of the cache: a small permanent core plus a transient re-read buffer."
+ },
+ "title": "Transient re-reading of evicted spans beside the current query",
+ "delta_statement": "Brings an evicted span back by re-reading its stored token ids as new input next to the current query and keeping that state only for a bounded window, so recalled evidence sits at short positional distance rather than its original far position.",
+ "hypothesis": {
+  "claim": "Placing recalled evidence at the decoding frontier restores the information eviction removed (A4) and also removes the long-distance attention loss that hurts even resident tokens (C62). On long-gap dependencies, it therefore beats recall at the original position at equal bytes and equal recompute tokens.",
+  "prediction": "Probe rung, Llama-3.1-8B-Instruct, 10% total-byte budget: on RULER multi-hop tracing and LongBench multi-document QA items where the evidence-to-query gap exceeds 16K tokens, at least +3 points over in-place recall of the same spans (same ids, same selection, same recompute tokens), and at least +3 over SnapKV-style eviction. Items with short gaps should change by less than 1 point.",
+  "falsifier": "With the same spans recalled, re-reading at the frontier is no better than in-place recall on long-gap items (under 1 point), or out-of-order re-reading lowers accuracy on order-sensitive tasks by more than it gains elsewhere.",
+  "mechanism_prediction": "If the gain comes from shorter positional distance, then attention mass on evidence tokens at answer time should be higher under frontier re-reading than under in-place recall, and the gain over in-place recall should grow with the original evidence-to-query gap.",
+  "rival_explanations": [
+   {
+    "class": "competing_mechanism",
+    "how_to_rule_out": "The gain could come from recall itself rather than relocation. Compare against in-place recall of exactly the same spans with the same selection signal and the same number of recomputed tokens. Only relocation differs."
+   },
+   {
+    "class": "extra_compute",
+    "how_to_rule_out": "Match recompute tokens and report latency. Give the eviction baseline the same extra tokens of resident budget."
+   },
+   {
+    "class": "evaluation_artifact",
+    "how_to_rule_out": "Report question-agnostic and question-aware LongBench (C3), and stratify results by evidence gap so that position effects are not averaged away."
+   },
+   {
+    "class": "benchmark_specificity",
+    "how_to_rule_out": "Use RULER (synthetic, controlled gaps) and LongBench (natural) together, and check that the gain follows the gap rather than the dataset."
+   }
+  ]
+ },
+ "contribution": {
+  "target_level": "L3",
+  "level_argument": "This is not L2: it does not reuse an existing recall component in a new place. Relocating recalled state with a bounded lifetime is a component no A4-breaking paper in the map has (P4, P5, P18 all restore or compensate in place), and the in-place-versus-frontier ablation isolates it. L3 evidence: that ablation stratified by gap, on RULER and LongBench with SCBench held out. This is affordable at probe and subset rungs. The nearest neighbour is P45, which identifies the distance failure but proposes no recall mechanism in the part the map read.",
+  "mechanism_type": "inference_or_decoding",
+  "change_layer": "inference"
+ },
+ "nearest_neighbours": [
+  {
+   "id": "P45",
+   "overlap": "Shows that keeping needed tokens resident is not enough at long rotary distance (C62).",
+   "difference": "Diagnoses the failure in agent settings. The map records no relocation or re-reading mechanism for it."
+  },
+  {
+   "id": "P5",
+   "overlap": "Brings specific past tokens back into attention when a query needs them (C13).",
+   "difference": "Fetches the stored KV at its original position from a full CPU store. Relocation and bounded lifetime are absent, and total memory is not reduced."
+  },
+  {
+   "id": "P32",
+   "overlap": "Keeps a small permanent core (sink tokens) plus a recent window, and positions refer to the window (C46).",
+   "difference": "Evicted tokens never return. I3 re-reads selected evicted spans into the window on demand."
+  },
+  {
+   "id": "P30",
+   "overlap": "Revisits earlier computation with information that arrives later in decoding (C44).",
+   "difference": "Revises past attention outputs with new KV entries. It does not bring evicted input back next to the query."
+  }
+ ],
+ "why_not_done": "The evidence that distance hurts even resident tokens is a November 2026 preprint (P45, C62). Before it, the field measured recall quality by residency (whether the needed token is in the cache), so restoring tokens in place looked sufficient. A4-breaking methods in the map (P4, P5, P19, P20) are built as fetch-from-store systems, where position is fixed by the stored rotated keys and relocation would require recomputation. The idea needs an ids-only store, which those systems do not have.",
+ "cheapest_refuting_experiment": {
+  "design": "Llama-3.1-8B-Instruct, 10% total-byte budget, RULER multi-hop tracing at 32K and 64K plus 3 LongBench multi-document QA datasets, stratified by evidence-to-query gap. Use the same oracle span selection (spans full attention attends most) in both arms. Arm A re-reads the spans in place (recomputed at original positions against the compressed prefix). Arm B re-reads them immediately before the query and drops them after the answer. Arm C is eviction only.",
+  "rung": "probe",
+  "baseline": "In-place recall of the same spans (arm A) and SnapKV-style eviction with head-adaptive budgets (P33 + P1) at the same total bytes, tuned with equal trials.",
+  "est_gpu_hours": 5,
+  "decision_rule": "Kill the idea if arm B beats arm A by under 1 point on items with gap over 16K tokens, or if it loses more than 1 point overall to arm A, after equal-budget tuning."
+ },
+ "ablation_that_isolates_mechanism": "Keep the recalled spans, selection signal and recompute-token count fixed, and vary only where the recalled state sits: original position (in-place), frontier, or frontier with shuffled span order. Separately vary its lifetime (bounded window versus kept permanently). The in-place-versus-frontier contrast isolates relocation, and the lifetime contrast isolates the transient buffer.",
+ "resource_estimate": {
+  "probe": 5,
+  "subset": 35,
+  "full": 140,
+  "seeds": 280,
+  "min_gpu": "1x A100 80GB (assumed; contract.resources not provided)"
+ },
+ "risks": [
+  {
+   "risk": "Own assumption: the model can use evidence re-read out of its original order and context without being confused by duplication or lost order.",
+   "answer": "There is no direct evidence in the map. P45 suggests distance matters more than residency, but re-reading may break discourse order on reasoning tasks (C40, C76). The shuffled-order ablation and gap stratification test this."
+  },
+  {
+   "risk": "Strongest rejection: 'This is retrieval-augmented generation over the model's own context, a known pattern, and the KV budget framing hides that it is text-level retrieval.'",
+   "answer": "Span selection uses the model's attention signal and the state lives inside the KV budget, but the reviewer's point is real. A chunk-retrieval baseline over the same context, given the same token count, must be included. If it matches, the idea collapses to known practice."
+  },
+  {
+   "risk": "Outside-family alternative: position remapping or interpolation of retained keys (StreamingLLM-style in-cache positions, P32) without any recall.",
+   "answer": "This handles distance but not removal. It is an extra baseline (relocate retained tokens only), and it tells whether recall adds anything beyond the position effect."
+  },
+  {
+   "risk": "Trivial derivation, and overlap with I1 in this call: both keep ids for evicted spans.",
+   "answer": "Re-reading context before answering is a known prompting habit, so the step from P45 to this idea is short. The contribution claimed is the measured relocation effect inside a byte-budgeted cache, and the level may drop to L2 if it reduces to known practice. It differs from I1 in where and for how long the recalled state lives, not in how ids are stored. The two ideas are complementary, and the tournament should not merge them."
+  },
+  {
+   "risk": "Lock-in: the motivation depends on rotary position encodings, whose long-distance decay drives C62.",
+   "answer": "All models in scope use RoPE. Models with other position schemes may show no distance effect, which the gap-stratified analysis would reveal."
+  }
+ ],
+ "grounded_in": [
+  "A4",
+  "O2",
+  "G2",
+  "C62",
+  "C73",
+  "C19",
+  "C13",
+  "C46",
+  "C40",
+  "P45",
+  "P5"
+ ],
+ "prior_art_check": {
+  "status": "not_found_in_quick_check",
+  "queries": [
+   {
+    "qid": "PA3m",
+    "kind": "mechanism",
+    "text": "re-encode evicted context at current position"
+   },
+   {
+    "qid": "PA3t",
+    "kind": "terminology",
+    "text": "rereading context working memory transformer"
+   },
+   {
+    "qid": "PA3e",
+    "kind": "effect",
+    "text": "shorter positional distance improves long-context retrieval"
+   }
+  ],
+  "screened": [],
+  "suspects": [],
+  "gaps": [
+   "All three queries returned zero hits (OpenAlex title_and_abstract.search needs every word to match). Nothing was screened, so this status carries no evidence at all. refutation-scan should search re-reading or re-prompting of context, position remapping for recalled tokens, and retrieval over the model's own context."
+  ]
+ }
+}

@@ -1,0 +1,60 @@
+{
+ "idea_id": "I1",
+ "operator": "break_assumption",
+ "operator_fields": {
+  "assumption_id": "A4",
+  "assumption_class": "hidden",
+  "evidence_it_is_assumed": [
+   "field practice"
+  ],
+  "what_replaces_it": "evicted tokens grouped by similarity of their keys so whole groups can be brought back when a query needs them",
+  "what_becomes_possible": "tokens dropped early can return later without keeping every token in memory"
+ },
+ "title": "Bring evicted tokens back by recalling groups of similar keys",
+ "delta_statement": "Instead of discarding evicted tokens for good, tokens are grouped by the similarity of their keys and a query recalls whole groups whose summary is close to it, so dropped context can return at a small memory cost.",
+ "hypothesis": {
+  "claim": "Grouping by key similarity lets one query recall the tokens it needs cheaply",
+  "prediction": "higher LongBench accuracy than permanent eviction at the same memory",
+  "falsifier": "no gain over permanent eviction at equal memory",
+  "mechanism_prediction": "recalled tokens receive high attention after recall",
+  "rival_explanations": [
+   {
+    "class": "tuning_budget",
+    "how_to_rule_out": "equal tuning trials for every method"
+   },
+   {
+    "class": "extra_compute",
+    "how_to_rule_out": "match memory bytes and FLOPs"
+   },
+   {
+    "class": "seed_variance",
+    "how_to_rule_out": "3 seeds with intervals"
+   }
+  ]
+ },
+ "contribution": {
+  "target_level": "L3",
+  "level_argument": "a new allocation mechanism isolated by an ablation that sets all shares equal",
+  "mechanism_type": "inference_or_decoding",
+  "change_layer": "inference"
+ },
+ "nearest_neighbours": [],
+ "why_not_done": "head-level importance scores for retrieval were only recently characterised",
+ "cheapest_refuting_experiment": {
+  "design": "one 8B model, LongBench subset, budget 128 tokens per head on average",
+  "rung": "probe",
+  "baseline": "uniform per-head budgets with the same selection rule",
+  "est_gpu_hours": 2,
+  "decision_rule": "kill if the gain is inside the seed interval"
+ },
+ "ablation_that_isolates_mechanism": "recall single tokens by score without grouping",
+ "resource_estimate": {
+  "probe": {
+   "gpu_h": 2
+  }
+ },
+ "risks": [],
+ "grounded_in": [
+  "A4"
+ ]
+}
