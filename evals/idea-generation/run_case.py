@@ -306,12 +306,56 @@ def save_refutations(
     return results
 
 
+def is_merged(run_dir: Path, round_no: int) -> bool:
+    return (run_dir / f"r{round_no}-merge" / "out" / "result.json").is_file()
+
+
+def find_batch_results(run_dir: Path, round_no: int) -> list[Path]:
+    """The generate results a kept round already wrote."""
+    return sorted(run_dir.glob(f"r{round_no}-generate-*/out/result.json"))
+
+
+def save_selection_and_batches(
+    run_dir: Path,
+    settings: Json,
+    round_no: int,
+    *,
+    survivors: list[str] | None,
+    feedback: dict[str, Path],
+    first_batch: int,
+) -> list[Path]:
+    """select_operators, then its generate calls; survivors is None outside refill rounds."""
+    select_params: Json = {"stage": "select_operators", "round": round_no}
+    if settings["params"].get("focus_ids"):
+        select_params["focus_ids"] = settings["params"]["focus_ids"]
+    if survivors is not None:
+        select_params.update({"survivors": survivors, "needed": SURVIVORS_NEEDED - len(survivors)})
+    extra = dict(feedback)
+    if round_no > 1:
+        extra["idea_pool"] = run_dir / f"r{round_no - 1}-merge" / "out" / "result.json"
+    save_stage(run_dir / f"r{round_no}-select", settings, select_params, extra)
+    return save_batches(run_dir, settings, round_no, first_batch=first_batch, feedback=feedback)
+
+
+def save_aborted_refutations(run_dir: Path) -> None:
+    """Move refutation folders of a stopped run aside, so a resumed run starts them fresh."""
+    for stage_dir in sorted(run_dir.glob("r*-refute-*")):
+        target = run_dir / "aborted" / stage_dir.name
+        target.parent.mkdir(exist_ok=True)
+        stage_dir.rename(target)
+
+
 def save_round_run(settings: Json) -> Json:
-    """Rounds until five entries survive (or, without refutation, diversity is met)."""
+    """Rounds until five entries survive (or, without refutation, diversity is met).
+
+    With settings["resume"], rounds whose merge already exists are kept and only their
+    refutations run again.
+    """
     run_dir = RUNS_DIR / settings["label"] / settings["case"]
-    if run_dir.exists():
+    if run_dir.exists() and not settings["resume"]:
         raise SystemExit(f"{run_dir} exists; pick another --label or delete it")
-    run_dir.mkdir(parents=True)
+    run_dir.mkdir(parents=True, exist_ok=True)
+    save_aborted_refutations(run_dir)
     case_params = settings["params"]
     venue = read_json(CASES_DIR / settings["case"] / "inputs" / "contract.venue.json") or {}
     min_level = venue.get("minimum_contribution_level")
@@ -325,20 +369,18 @@ def save_round_run(settings: Json) -> Json:
     rounds_run = 0
     for round_no in range(1, max_rounds + 1):
         rounds_run = round_no
-        select_params: Json = {"stage": "select_operators", "round": round_no}
-        if case_params.get("focus_ids"):
-            select_params["focus_ids"] = case_params["focus_ids"]
-        if is_refill:
-            select_params.update(
-                {"survivors": survivors, "needed": SURVIVORS_NEEDED - len(survivors)}
+        is_reused = settings["resume"] and is_merged(run_dir, round_no)
+        if is_reused:
+            new_batches = find_batch_results(run_dir, round_no)
+        else:
+            new_batches = save_selection_and_batches(
+                run_dir,
+                settings,
+                round_no,
+                survivors=survivors if is_refill else None,
+                feedback=feedback,
+                first_batch=len(all_batches) + 1,
             )
-        extra = dict(feedback)
-        if round_no > 1:
-            extra["idea_pool"] = run_dir / f"r{round_no - 1}-merge" / "out" / "result.json"
-        save_stage(run_dir / f"r{round_no}-select", settings, select_params, extra)
-        new_batches = save_batches(
-            run_dir, settings, round_no, first_batch=len(all_batches) + 1, feedback=feedback
-        )
         all_batches += new_batches
         pending += new_batches
         if not pending:
@@ -352,7 +394,9 @@ def save_round_run(settings: Json) -> Json:
         if is_refill:
             merge_params["survivors"] = survivors
         batch_files = {f"idea_batch.{p.parent.parent.name}": p for p in pending}
-        save_stage(run_dir / f"r{round_no}-merge", settings, merge_params, batch_files | feedback)
+        if not is_reused:
+            merge_files = batch_files | feedback
+            save_stage(run_dir / f"r{round_no}-merge", settings, merge_params, merge_files)
         if read_payload(run_dir / f"r{round_no}-merge").get("needs_more"):
             continue
         if not case_params.get("refute"):
@@ -402,6 +446,11 @@ def main() -> int:
         action="store_true",
         help="stop when the first refutation-scan pass leaves no survivor",
     )
+    parser.add_argument(
+        "--resume",
+        action="store_true",
+        help="keep the rounds a stopped run already merged; rerun only their refutations",
+    )
     args = parser.parse_args()
     case = json.loads((CASES_DIR / args.case / "case.json").read_text())
     settings = {
@@ -413,6 +462,7 @@ def main() -> int:
         "max_api_requests": args.max_api_requests,
         "timeout": args.timeout,
         "stop_without_survivors": args.stop_without_survivors,
+        "resume": args.resume,
     }
     print(json.dumps(save_round_run(settings)))
     return 0

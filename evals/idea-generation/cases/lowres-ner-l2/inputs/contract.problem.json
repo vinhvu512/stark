@@ -1,0 +1,53 @@
+{
+  "research_question": "How can a named-entity recognizer reach useful accuracy in a language with almost no labeled data, using models and annotations built for high-resource languages?",
+  "scope": "Named-entity recognition for low-resource languages (MasakhaNER 2.0, low-resource WikiANN languages) with zero to 100 labeled target-language sentences; multilingual encoders up to about 600M parameters, and large language models only through prompting or to generate data; one 24 GB GPU. Annotating new corpora by hand is out of scope.",
+  "lifted_problem": "Structured sequence labels must be transferred from languages with abundant annotation to a language with almost none, which differs in script, morphology and how entities are written; the question is what carries over (the shared multilingual representation, translated or projected data, generated data) and how to detect and correct what does not.",
+  "hidden_assumptions": [
+    {
+      "id": "A1",
+      "statement": "Entity boundaries and types are expressed the same way in the source and target languages, so labels can be projected word by word.",
+      "class": "hidden"
+    },
+    {
+      "id": "A2",
+      "statement": "The multilingual encoder represents the target language about as well as the high-resource languages it was mostly trained on.",
+      "class": "hidden"
+    },
+    {
+      "id": "A3",
+      "statement": "The labeled source data is English.",
+      "class": "soft"
+    },
+    {
+      "id": "A4",
+      "statement": "Translated or generated target-language training sentences have the same entity distribution as real target-language text.",
+      "class": "hidden"
+    }
+  ],
+  "benchmarks": [
+    "MasakhaNER 2.0",
+    "WikiANN"
+  ],
+  "metric": {
+    "name": "average entity-level F1 over MasakhaNER 2.0 languages with 100 target-language labeled sentences",
+    "direction": "higher"
+  },
+  "named_papers": [],
+  "lifting_chain": [
+    {
+      "level": 0,
+      "statement": "Fine-tune a multilingual encoder on English NER data and then on 100 sentences of the target language.",
+      "why_up": "One recipe; the question is why transfer fails for some languages."
+    },
+    {
+      "level": 1,
+      "statement": "Zero- and few-shot cross-lingual NER for African and other low-resource languages.",
+      "why_up": "NER is one instance of transferring token-level structure across languages."
+    },
+    {
+      "level": 2,
+      "statement": "Transferring token-level structured labels from high- to low-resource languages, and correcting the parts of the label structure that do not carry over.",
+      "why_up": "The lifted problem."
+    }
+  ]
+}

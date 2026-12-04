@@ -228,10 +228,10 @@ def test_selection_without_map_material_is_reported(score: Any) -> None:
 CASES_DIR = EVAL_DIR / "cases"
 
 
-def test_there_are_eight_cases_each_with_contract_map_and_params() -> None:
+def test_there_are_twelve_cases_each_with_contract_map_and_params() -> None:
     cases = sorted(p for p in CASES_DIR.iterdir() if p.is_dir())
 
-    assert len(cases) == 8
+    assert len(cases) == 12
     for case_dir in cases:
         case = json.loads((case_dir / "case.json").read_text())
         names = {p.name for p in (case_dir / "inputs").iterdir()}
@@ -303,3 +303,22 @@ def test_pool_ref_finds_its_bundle_in_the_batches(tmp_path: Path) -> None:
 
     assert run_case.find_bundle([path], "B2:I1") == {"idea_id": "I1"}
     assert run_case.find_bundle([path], "B3:I1") is None
+
+
+def test_resume_keeps_merged_round_and_moves_stopped_refutations_aside(tmp_path: Path) -> None:
+    run_case = read_module("run_case")
+    for stage in ("r1-generate-B2", "r1-generate-B1", "r1-merge"):
+        (tmp_path / stage / "out").mkdir(parents=True)
+        (tmp_path / stage / "out" / "result.json").write_text("{}")
+    (tmp_path / "r1-refute-P1" / "scratch").mkdir(parents=True)
+
+    run_case.save_aborted_refutations(tmp_path)
+
+    assert run_case.is_merged(tmp_path, 1)
+    assert not run_case.is_merged(tmp_path, 2)
+    assert [p.parent.parent.name for p in run_case.find_batch_results(tmp_path, 1)] == [
+        "r1-generate-B1",
+        "r1-generate-B2",
+    ]
+    assert not (tmp_path / "r1-refute-P1").exists()
+    assert (tmp_path / "aborted" / "r1-refute-P1" / "scratch").is_dir()
