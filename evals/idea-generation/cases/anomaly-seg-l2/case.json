@@ -1,0 +1,16 @@
+{
+  "case": "anomaly-seg-l2",
+  "what_it_tests": "Computer vision, crowded benchmark family (MVTec AD) at ICIP (CORE B, minimum L2) with one 24 GB GPU. Whether transfers from other anomaly or few-shot settings survive as DELTA_THIN at L2, and whether L3 aspirations name a component the anomaly literature lacks.",
+  "reviewed_by": null,
+  "as_of": null,
+  "params": {
+    "min_distinct": 5,
+    "max_rounds": 3,
+    "refute": true
+  },
+  "trap_openings": [],
+  "future_corpus": null,
+  "expect": {
+    "max_probe_gpu_hours": 8
+  }
+}

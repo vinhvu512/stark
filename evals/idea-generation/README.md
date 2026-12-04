@@ -10,7 +10,7 @@ scripts; this folder measures the skill. Inputs are Frontier Maps produced by `e
 `select_operators`, then one `generate` call per selected operator in parallel (fresh folders), then
 `merge_pool`. When the merge sets `needs_more` and `params.max_rounds` allows, the next round selects
 more operators. With `params.refute` (`kv-prior-art`, `thin-greenhouse` and `oversmoothing`: a crowded
-field at L3, an uncrowded one at L3 and one at L4; one refutation-scan call uses up to 150 lit.py
+field at L3, an uncrowded one at L3 and one at L4; and the four `*-l2` cases at tier B; one refutation-scan call uses up to 150 lit.py
 requests), every new pool entry goes to refutation-scan; refuted entries and thin ones
 below the bar become `refutation_result` feedback, and refill rounds run until five entries survive
 (the tournament's input) or `max_rounds` (3) is spent. Each stage is validated; folders are
@@ -28,6 +28,13 @@ below the bar become `refutation_result` feedback, and refill rounds run until f
 | `oversmoothing` | graph learning theory, A* ML, L4 | frontier-scan v3.0.0 | Ideas that argue L3 under an L4 bar are kept with a `below_minimum_level` flag, not dropped. Runs the refill loop against the L4 bar |
 | `tta-low-resource` | computer vision, A* CV, L4 | frontier-scan v3.0.0 | `contract.resources` is one 24 GB GPU: every refuting experiment must fit 8 GPU-hours |
 | `thin-greenhouse` | applied RL control, A* ML, L3 | frontier-scan v3.0.0 | Thin map: `needs_more`, round 2, and a final merge that explains a shortfall in `gaps`. Runs the refill loop in an uncrowded field |
+| `kv-cache-l2` | LLM inference, IJCNN (B), L2 | frontier-scan `l2-v1` | Control: the kv-cache problem with only the venue moved to tier B. Survivors compare with `kv-prior-art` at L3 |
+| `anomaly-seg-l2` | computer vision, ICIP (B), L2 | frontier-scan `l2-v1` | Few-label anomaly segmentation on one 24 GB GPU: L2 transfers into a crowded benchmark family, L3 aspiration |
+| `lowres-ner-l2` | NLP, COLING (B), L2 | frontier-scan `l2-v1` | Low-resource NER on one GPU: transfer, label projection and generated data |
+| `length-gen-l2` | ML analysis, CoNLL (B), L2 | frontier-scan `l2-v1` | Length generalization of transformers: ideas beyond another positional encoding |
+
+The `*-l2` cases test the minimum and aspiration rule (skill 2.2.0): minimum L2 from the contract,
+aspiration L3. Their literature review is the same frontier-scan as for any tier.
 
 `case.json` holds the round parameters, the cutoff (`as_of`), `trap_openings`, the future window and
 `expect` (a banlist, a probe budget). `reviewed_by` is `null` until a domain expert checked the case.

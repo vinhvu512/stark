@@ -1,0 +1,16 @@
+{
+  "case": "lowres-ner-l2",
+  "what_it_tests": "NLP, moderately crowded (cross-lingual transfer, label projection, LLM data generation) at COLING (CORE B, minimum L2) with one 24 GB GPU. Tests whether the generator finds L2 directions with a real setting shift and L3 aspirations on the transfer's broken parts.",
+  "reviewed_by": null,
+  "as_of": null,
+  "params": {
+    "min_distinct": 5,
+    "max_rounds": 3,
+    "refute": true
+  },
+  "trap_openings": [],
+  "future_corpus": null,
+  "expect": {
+    "max_probe_gpu_hours": 8
+  }
+}

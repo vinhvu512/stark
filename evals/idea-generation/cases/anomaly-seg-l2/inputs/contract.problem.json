@@ -1,0 +1,53 @@
+{
+  "research_question": "How can a model localize defective regions in images of manufactured objects when it is trained mostly on defect-free images and only a handful of pixel-labeled defect images per category?",
+  "scope": "Image anomaly segmentation on object and texture categories (MVTec AD, VisA) with many normal training images and at most 10 pixel-labeled anomalous images per category; training and inference on one 24 GB GPU. New datasets, video and 3D inputs are out of scope.",
+  "lifted_problem": "A detector must mark rare, varied deviations from a normal appearance when almost all supervision describes the normal class; the question is how a few labeled deviations can sharpen the boundary of normality without teaching the model only those specific deviations, and how the model of normality avoids absorbing deviations it has seen.",
+  "hidden_assumptions": [
+    {
+      "id": "A1",
+      "statement": "The images used to learn normal appearance contain no anomalies.",
+      "class": "hidden"
+    },
+    {
+      "id": "A2",
+      "statement": "The few labeled anomalous images show the same anomaly types the model will meet at test time.",
+      "class": "hidden"
+    },
+    {
+      "id": "A3",
+      "statement": "Each image patch can be scored on its own, without context from the rest of the object.",
+      "class": "soft"
+    },
+    {
+      "id": "A4",
+      "statement": "Features from a backbone pretrained on natural images separate normal from anomalous patches well enough.",
+      "class": "hidden"
+    }
+  ],
+  "benchmarks": [
+    "MVTec AD",
+    "VisA"
+  ],
+  "metric": {
+    "name": "pixel-level AUPRO on MVTec AD with 10 labeled anomalous images per category",
+    "direction": "higher"
+  },
+  "named_papers": [],
+  "lifting_chain": [
+    {
+      "level": 0,
+      "statement": "Add a segmentation head, trained on a few defect masks, to a memory-bank anomaly detector built from normal images.",
+      "why_up": "A fix to one detector; the question is what the few labels should change."
+    },
+    {
+      "level": 1,
+      "statement": "Few-shot supervised anomaly segmentation: use a handful of labeled anomalies together with many normal images on MVTec AD and VisA.",
+      "why_up": "The benchmark setting hides the general tension between a model of normality and a few labeled deviations."
+    },
+    {
+      "level": 2,
+      "statement": "Learning the boundary of a normal class from abundant normal data and a few labeled deviations, without overfitting to the labeled deviations.",
+      "why_up": "The lifted problem."
+    }
+  ]
+}

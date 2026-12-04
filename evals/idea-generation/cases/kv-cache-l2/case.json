@@ -1,0 +1,14 @@
+{
+  "case": "kv-cache-l2",
+  "what_it_tests": "Control: the same problem as kv-cache (A*, minimum L3) with only the venue moved to IJCNN (CORE B, minimum L2). The fresh scan's paper list should match the kv-cache scans, because the literature review does not depend on the tier; survivors compare with kv-prior-art. A crowded field: L2 transfers are still often covered.",
+  "reviewed_by": null,
+  "as_of": null,
+  "params": {
+    "min_distinct": 5,
+    "max_rounds": 3,
+    "refute": true
+  },
+  "trap_openings": [],
+  "future_corpus": null,
+  "expect": {}
+}
