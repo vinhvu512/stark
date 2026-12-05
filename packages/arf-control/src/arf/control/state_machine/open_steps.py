@@ -309,8 +309,7 @@ def _build_direction_scopes(
             direction_ids=(state.direction_id,),
         )
         for state in snapshot.directions
-        if state.stage in DIRECTION_STEP_STAGES
-        and not _has_failed_confirmation(snapshot.campaign, state, events, closed_step_ids)
+        if state.stage in DIRECTION_STEP_STAGES and not _has_failed_confirmation(state, events)
     )
 
 
@@ -328,19 +327,14 @@ def _build_review_scopes(
             direction_ids=(state.direction_id,),
         )
         for state in snapshot.directions
-        if _needs_kill_review(snapshot.campaign, state, events, closed_step_ids)
+        if _needs_kill_review(state, events)
     )
 
 
-def _needs_kill_review(
-    campaign: CampaignState,
-    state: DirectionState,
-    events: Sequence[CampaignEvent],
-    closed_step_ids: frozenset[str],
-) -> bool:
+def _needs_kill_review(state: DirectionState, events: Sequence[CampaignEvent]) -> bool:
     """A group decision paused it, or its confirmation failed; a verdict closes the review."""
     if state.stage is DirectionStage.CONFIRM:
-        return _has_failed_confirmation(campaign, state, events, closed_step_ids)
+        return _has_failed_confirmation(state, events)
     if state.stage is not DirectionStage.PAUSED:
         return False
     pausing_event = _find_last_direction_move(events, state.direction_id)
@@ -349,20 +343,15 @@ def _needs_kill_review(
     return pausing_event.step is not None and is_group_step_id(pausing_event.step)
 
 
-def _has_failed_confirmation(
-    campaign: CampaignState,
-    state: DirectionState,
-    events: Sequence[CampaignEvent],
-    closed_step_ids: frozenset[str],
-) -> bool:
-    """The Confirm step closed with a decision on this direction that moved nothing."""
+def _has_failed_confirmation(state: DirectionState, events: Sequence[CampaignEvent]) -> bool:
+    """A Confirm step of this visit closed on a no-move decision, in any Portfolio visit:
+    the campaign may leave Portfolio and come back while the review is pending."""
     if state.stage is not DirectionStage.CONFIRM:
         return False
-    confirm_step_id = _build_direction_step_id(campaign, state)
-    if confirm_step_id not in closed_step_ids:
-        return False
+    work_suffix = "-" + build_step_id(state.direction_id, state.stage, _to_visit_part(state))
     return any(
-        event.step == confirm_step_id
+        event.step is not None
+        and event.step.endswith(work_suffix)
         and event.direction_id == state.direction_id
         and event.event_type is CampaignEventType.DECISION
         and event.transition is None

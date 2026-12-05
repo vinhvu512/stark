@@ -25,6 +25,7 @@ from arf.control.state_machine.triggers import (
     BudgetSpent,
     Gate,
     GateDecision,
+    KillReviewed,
     LeaderFailed,
     ResourcesAllocated,
     ShortlistApproved,
@@ -34,6 +35,7 @@ from arf.schemas.campaign_events import CampaignEvent, CampaignEventType
 from arf.schemas.campaign_state import LADDER_STAGES, CampaignStage, DirectionStage, Transition
 from arf.schemas.ledger import KillVerdictRecorded
 from arf.schemas.tasks.task import TaskType
+from arf.schemas.tasks.task_types.kill_review import KillReviewTrigger
 from arf.schemas.tasks.validation import to_result
 
 from .fake_campaign import (
@@ -490,3 +492,73 @@ def test_a_kill_review_citing_a_missing_file_is_retried_and_the_campaign_goes_on
     assert rejected.event_type is Event.RESULT_REJECTED
     assert finished.snapshot.campaign.stage is Campaign.STOPPED
     assert [state.stage for state in finished.snapshot.directions] == [Direction.KILLED]
+
+
+@dataclass(frozen=True)
+class GroupTriggerJudge(FakeJudge):
+    """Gives `trigger` from every group step and behaves normally elsewhere."""
+
+    trigger: Trigger
+
+    def build_group_trigger(self, scope: StepScope) -> Trigger:
+        return self.trigger
+
+
+@pytest.mark.parametrize(
+    "trigger",
+    [
+        LeaderFailed(reason="wake", direction_ids=frozenset({"d001"})),
+        BudgetSpent(reason="spent"),
+    ],
+)
+def test_a_refused_group_trigger_is_recorded_once_and_does_not_open_round_after_round(
+    tmp_path: Path, trigger: Trigger
+) -> None:
+    policy = CampaignPolicy()
+    save_new_campaign(tmp_path / "camp-1", policy.idea_count)
+    launcher = FakeLauncher(policy, tmp_path / "sessions")
+    with open_campaign_repo(tmp_path / "camp-1", now=fixed_now) as repo:
+        saved_count = 0
+        while saved_count < 40 and save_next_transition(
+            repo, launcher, GroupTriggerJudge(policy, trigger)
+        ):
+            saved_count += 1
+        events = repo.writer.read_saved_state().events
+    refusals = [event for event in events if event.reason and "refused" in event.reason]
+    assert saved_count < 40
+    assert len(refusals) == 1
+    assert refusals[0].step is None
+    assert "portfolio-v1-probe-v1" in (refusals[0].reason or "")
+
+
+@dataclass(frozen=True)
+class StaleReviewJudge(FakeJudge):
+    """Cites a review task the open review step never committed."""
+
+    def build_trigger(
+        self,
+        open_step: OpenStep,
+        snapshot: CampaignSnapshot,
+        events: tuple[CampaignEvent, ...],
+    ) -> Trigger | None:
+        if open_step.scope.kind is not StepKind.KILL_REVIEW:
+            return super().build_trigger(open_step, snapshot, events)
+        return KillReviewed(
+            direction_id=open_step.scope.direction_ids[0],
+            review_task_id=f"{open_step.scope.step_id}-s1-a9",
+            review_trigger=KillReviewTrigger.NOT_PROMOTED,
+        )
+
+
+def test_a_kill_review_citing_a_task_its_step_did_not_commit_is_refused(tmp_path: Path) -> None:
+    policy = CampaignPolicy(leader_id="none")
+    save_new_campaign(tmp_path / "camp-1", policy.idea_count)
+    launcher = FakeLauncher(policy, tmp_path / "sessions")
+    with open_campaign_repo(tmp_path / "camp-1", now=fixed_now) as repo:
+        while save_next_transition(repo, launcher, StaleReviewJudge(policy)):
+            pass
+        saved = repo.writer.read_saved_state()
+    refusal = saved.events[-1]
+    assert refusal.step == "d001-paused-v1-review"
+    assert "is no result of d001-paused-v1-review" in (refusal.reason or "")
+    assert not any(isinstance(entry, KillVerdictRecorded) for entry in saved.ledger_entries)

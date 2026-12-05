@@ -261,8 +261,9 @@ HEAD always gives the same steps.
   decision opens the next round. A campaign move out of Portfolio closes the current round.
 - **Kill reviews.** A direction needs one when its last moving event is a `pause` saved by a group step
   (an `AllocatorDecision`), or when its Confirm step closed with a `decision` on it that moved nothing
-  (`ConfirmationFailed`); its Confirm step stays closed while that review is pending. The review id has no
-  campaign part, so a pending review survives a campaign move and is not run again in Writing. A verdict,
+  (`ConfirmationFailed`); its Confirm step stays closed while that review is pending, in this and any
+  later Portfolio visit. The review id has no campaign part, so a pending review survives a campaign move
+  and is not run again in Writing. A verdict,
   keep or kill, closes it.
 - **Ids.** `build_step_id` joins parts that match `[a-z0-9_]+` with `-`; direction ids are minted by the
   controller. A task id is `<work_id>-s<slot>-a<attempt>` (`build_task_id`), and `parse_task_id` reads it
@@ -291,7 +292,7 @@ HEAD always gives the same steps.
 3. Read HEAD again. Take the open steps in step-id order; skip any with an unsettled slot. For an exhausted
    slot of a `direction` or `kill_review` step the loop itself gives `InfrastructureFailed`; any other step
    is asked for a trigger. The first trigger that moves HEAD is saved as one step, and the turn ends; a
-   campaign or gate step whose refusal is already recorded is passed over (see
+   campaign, gate or group step whose refusal is already recorded is passed over (see
    [Refused triggers](#refused-triggers)).
 
 `save_transitions_until_idle(repo, launcher, judge)` repeats that until no step moves, which a terminal
@@ -328,13 +329,14 @@ A failure in one direction must not block the others or crash on every restart (
 trigger raises `IllegalTransitionError`, `KillReviewRefusedError`, `TriggerScopeError`,
 `StepRefusedError` or `LedgerRuleError`:
 
-- From a `group`, `direction` or `kill_review` step, for a direction trigger, the loop saves a `decision`
-  event with `step` set to the step id, no `direction_id`, no transition, and the reason
-  `"<TriggerType> refused: <error>"` (`build_refusal_step`). That closes the step, so it is not repeated,
-  and the other directions go on. An `InfrastructureFailed` on a Proposed or Paused direction is refused and
-  recorded this way.
-- From a `campaign` or `gate` step, or for a campaign trigger, the loop saves a `decision` event with no
-  `step`, so the step stays open (closing it would stall the campaign), and the reason
+- From a `direction` or `kill_review` step, the loop saves a `decision` event with `step` set to the step
+  id, no `direction_id`, no transition, and the reason `"<TriggerType> refused: <error>"`
+  (`build_refusal_step`). That closes the step, so it is not repeated, and the other directions go on. An
+  `InfrastructureFailed` on a Proposed or Paused direction is refused and recorded this way. A
+  `KillReviewed` that cites a task the open review step did not commit is refused here too.
+- From a `campaign`, `gate` or `group` step, the loop saves a `decision` event with no `step`, so the step
+  stays open (closing a campaign step would stall the campaign; closing a group round would open the next
+  round, whose settled slots would give the same refusal at once, round after round), and the reason
   `"<step id>: <TriggerType> refused: <error>"` (`build_open_refusal_step`). A judge that gives the same
   trigger again builds the identical step, which the writer reports as already saved
   (`was_saved=False`); the loop then treats that step as idle and goes on to the next one. So the same
@@ -376,7 +378,7 @@ stability) and `test_writer.py` (a kill review citing a missing file is rejected
 - Fake campaigns driven by the loop end in Submitted (through an audit rerun) and in Stopped with
   `find_repo_problems` and `find_state_problems` clean; two fresh repos driven alike end with the same
   state files and moves; a refused direction trigger is recorded once and the campaign still finishes; a
-  refused campaign or gate trigger is recorded once without closing its step, also across a restart,
+  refused campaign, gate or group trigger is recorded once without closing its step, also across a restart,
   while a trigger outside a campaign step's scope is raised; a slot that fails every retry pauses its
   direction; a kill review whose first attempt cites a missing file is retried and the campaign goes on;
   the Portfolio campaign step can spend the budget after it woke paused directions; each direction's work

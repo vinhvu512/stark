@@ -345,3 +345,18 @@ def test_a_group_slot_belongs_to_its_member_work_whatever_the_round_and_other_me
         "d002",
         "portfolio-v1-d002-seeds-v1-s1-a1",
     )
+
+
+def test_a_failed_confirmation_keeps_its_review_when_the_campaign_returns_to_portfolio() -> None:
+    campaign = CampaignState(
+        stage=Campaign.PORTFOLIO,
+        visits=((Campaign.EXPLORE, 1), (Campaign.AWAITING_G1, 1), (Campaign.PORTFOLIO, 2)),
+    )
+    snapshot = CampaignSnapshot(
+        campaign=campaign, directions=(build_direction("d001", Direction.CONFIRM),)
+    )
+    failed_in_first_visit = (build_decision_event(1, "portfolio-v1-d001-confirm-v1", "d001"),)
+    assert to_step_ids(build_step_scopes(snapshot, failed_in_first_visit)) == [
+        "d001-confirm-v1-review",
+        "portfolio-v2-r1",
+    ]

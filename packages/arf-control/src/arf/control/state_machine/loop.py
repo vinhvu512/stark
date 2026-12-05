@@ -68,6 +68,7 @@ CAMPAIGN_TRIGGER_TYPES = (
     AuditFinding,
 )
 CAMPAIGN_STEP_KINDS = frozenset({StepKind.CAMPAIGN, StepKind.GATE})
+OPEN_REFUSAL_STEP_KINDS = CAMPAIGN_STEP_KINDS | {StepKind.GROUP}
 DIRECTION_STEP_KINDS = frozenset({StepKind.DIRECTION, StepKind.KILL_REVIEW})
 # The triggers each kind of step may give; a direction step's exhausted slot gives the last one.
 STEP_TRIGGER_TYPES: Mapping[StepKind, tuple[type[Trigger], ...]] = MappingProxyType(
@@ -142,9 +143,10 @@ def save_next_transition(repo: CampaignRepo, launcher: TaskLauncher, judge: Step
     """Start every missing attempt, then save the first trigger an open step gives; return
     whether a step was saved.
 
-    A refusal is saved as a `decision`: from a direction's step it closes the step; from a
-    campaign or gate step it leaves the step open and is saved once, a repeat moving nothing. A
-    trigger outside a campaign or gate step's scope is raised, as is a transition HEAD held.
+    A refusal is saved as a `decision`: from a direction or review step it closes the step; from
+    a campaign, gate or group step it leaves the step open and is saved once, a repeat moving
+    nothing. A trigger outside a campaign or gate step's scope is raised, as is a transition HEAD
+    held.
     """
     config = read_merged_config(repo.path / CONFIG_FILE)
     for open_step in _read_head_steps(repo, judge, config).open_steps:
@@ -152,7 +154,7 @@ def save_next_transition(repo: CampaignRepo, launcher: TaskLauncher, judge: Step
     head_steps = _read_head_steps(repo, judge, config)
     for open_step in head_steps.open_steps:
         trigger = _find_step_trigger(open_step, head_steps, judge)
-        if trigger is not None and _save_trigger(repo, head_steps, open_step.scope, trigger):
+        if trigger is not None and _save_trigger(repo, head_steps, open_step, trigger):
             return True
     return False
 
@@ -247,11 +249,12 @@ def _find_step_trigger(
 
 
 def _save_trigger(
-    repo: CampaignRepo, head_steps: _HeadSteps, scope: StepScope, trigger: Trigger
+    repo: CampaignRepo, head_steps: _HeadSteps, open_step: OpenStep, trigger: Trigger
 ) -> bool:
-    """Return whether HEAD moved; only a campaign step's repeated refusal leaves it alone."""
+    """Return whether HEAD moved; only a repeated open refusal leaves it alone."""
+    scope = open_step.scope
     try:
-        saved_step = _save_transition(repo, head_steps, scope, trigger)
+        saved_step = _save_transition(repo, head_steps, open_step, trigger)
     except (
         IllegalTransitionError,
         KillReviewRefusedError,
@@ -259,10 +262,9 @@ def _save_trigger(
         LedgerRuleError,
         TriggerScopeError,
     ) as refusal:
-        is_campaign_decision = _is_campaign_decision(scope, trigger)
-        if is_campaign_decision and isinstance(refusal, TriggerScopeError):
+        if scope.kind in CAMPAIGN_STEP_KINDS and isinstance(refusal, TriggerScopeError):
             raise
-        if is_campaign_decision:
+        if _is_open_refusal(scope):
             open_refusal = build_open_refusal_step(scope.step_id, trigger, refusal)
             return repo.writer.save_step(open_refusal).was_saved
         saved_step = repo.writer.save_step(build_refusal_step(scope.step_id, trigger, refusal))
@@ -272,11 +274,24 @@ def _save_trigger(
 
 
 def _save_transition(
-    repo: CampaignRepo, head_steps: _HeadSteps, scope: StepScope, trigger: Trigger
+    repo: CampaignRepo, head_steps: _HeadSteps, open_step: OpenStep, trigger: Trigger
 ) -> SavedStep:
+    scope = open_step.scope
     _assert_trigger_fits(scope, trigger)
+    _assert_review_from_step(open_step, trigger)
     transition_step = read_transition_step(repo.git, head_steps.saved, head_steps.snapshot, trigger)
     return repo.writer.save_step(_to_named_step(transition_step.step, scope.step_id))
+
+
+def _assert_review_from_step(open_step: OpenStep, trigger: Trigger) -> None:
+    """A kill review must cite a result this step committed, never an older review."""
+    if not isinstance(trigger, KillReviewed):
+        return
+    succeeded_task_ids = {slot.succeeded_task_id for slot in open_step.slots}
+    if trigger.review_task_id not in succeeded_task_ids:
+        raise TriggerScopeError(
+            f"{trigger.review_task_id} is no result of {open_step.scope.step_id}"
+        )
 
 
 def _assert_trigger_fits(scope: StepScope, trigger: Trigger) -> None:
@@ -304,9 +319,11 @@ def _is_trigger_in_scope(scope: StepScope, trigger: Trigger) -> bool:
             return True
 
 
-def _is_campaign_decision(scope: StepScope, trigger: Trigger) -> bool:
-    """A refusal of these is saved without closing the step: closing it would stall the campaign."""
-    return scope.kind in CAMPAIGN_STEP_KINDS or isinstance(trigger, CAMPAIGN_TRIGGER_TYPES)
+def _is_open_refusal(scope: StepScope) -> bool:
+    """A refusal on these steps leaves them open: closing a campaign step would stall the
+    campaign, and closing a group round would open the next one to the same refusal.
+    """
+    return scope.kind in OPEN_REFUSAL_STEP_KINDS
 
 
 def _to_refusal_reason(trigger: Trigger, refusal: Exception) -> str:
