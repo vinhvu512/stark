@@ -9,8 +9,6 @@ from pydantic import TypeAdapter
 
 from arf.control.config.merged_file import read_merged_config
 from arf.control.repo.campaign import CampaignRepo, create_campaign_repo, open_campaign_repo
-from arf.control.repo.consistency import find_repo_problems
-from arf.control.repo.git import GitRepo
 from arf.control.repo.layout import (
     CAMPAIGN_STATE_FILE,
     EVENT_LOG,
@@ -63,6 +61,7 @@ from arf.schemas.tasks.task_types.kill_review import (
 from arf.schemas.tasks.validation import to_result, to_task
 
 from .conftest import REASON, build_direction, build_idea, build_snapshot
+from .fake_campaign import find_campaign_problems
 
 MERGED_CONFIG = Path(__file__).resolve().parents[1] / "config" / "merged_config_v1.json"
 SAMPLES = resources.files("arf.schemas.tasks") / "samples"
@@ -262,7 +261,7 @@ def test_a_campaign_saved_transition_by_transition_replays_with_no_repo_problems
             )
             snapshot = save_trigger(repo, snapshot, reviewed).snapshot
         replayed = read_snapshot(repo.git, repo.git.read_head())
-    assert find_repo_problems(GitRepo(campaign_path), campaign_id="camp-1") == ()
+    assert find_campaign_problems(campaign_path) == ()
     assert replayed == snapshot == EXPECTED_SNAPSHOT
 
 

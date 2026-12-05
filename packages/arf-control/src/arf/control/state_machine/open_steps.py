@@ -1,6 +1,7 @@
 """The steps in progress at HEAD: recomputed from the state and the events, never stored.
 
-A step is closed once a non-result event names it in `step`; a result names its step in its task id.
+A step is closed once a non-result event names it in `step`. A result names the work it belongs to
+in its task id: the step's own id, or for a group step the member direction's work at its level.
 """
 
 import re
@@ -9,8 +10,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import Protocol
 
-from arf.control.state_machine.campaign_rules import WINNER_STAGES
-from arf.control.state_machine.snapshot import CampaignSnapshot
+from arf.control.state_machine.snapshot import WINNER_STAGES, CampaignSnapshot
 from arf.schemas.campaign_events import RESULT_EVENT_TYPES, CampaignEvent, CampaignEventType
 from arf.schemas.campaign_state import (
     LADDER_STAGES,
@@ -25,10 +25,12 @@ from arf.schemas.tasks.task import TaskType
 
 STEP_ID_PART_PATTERN = re.compile(r"[a-z0-9_]+")
 TASK_ID_PATTERN = re.compile(
-    r"(?P<step_id>[a-z0-9_]+(?:-[a-z0-9_]+)*)-s(?P<slot>[1-9][0-9]*)-a(?P<attempt>[1-9][0-9]*)"
+    r"(?P<work_id>[a-z0-9_]+(?:-[a-z0-9_]+)*)-s(?P<slot>[1-9][0-9]*)-a(?P<attempt>[1-9][0-9]*)"
 )
 GROUP_STEP_ID_PATTERN = re.compile(rf"[a-z0-9_]+-v[0-9]+-(?:{'|'.join(LADDER_STAGES)})-v[0-9]+")
 REVIEW_PART = "review"
+GROUP_ROUND_PREFIX = "v"
+CAMPAIGN_ROUND_PREFIX = "r"
 TERMINAL_STAGES = frozenset({CampaignStage.SUBMITTED, CampaignStage.STOPPED})
 GATE_STAGES = frozenset(
     {CampaignStage.AWAITING_G0, CampaignStage.AWAITING_G1, CampaignStage.AWAITING_G2}
@@ -61,10 +63,16 @@ class StepScope:
 
 @dataclass(frozen=True, kw_only=True)
 class Slot:
-    """One task a step needs. `attempts_used` is the highest attempt number any result used."""
+    """One task a step needs, numbered within `work_id`, the id its task ids derive from.
+
+    `direction_id` is the direction the task works on, None for a campaign step's.
+    `attempts_used` is the highest attempt number any result used.
+    """
 
     number: int
     task_type: TaskType
+    direction_id: str | None
+    work_id: str
     attempts_used: int
     succeeded_task_id: str | None
     is_exhausted: bool
@@ -90,12 +98,18 @@ class OpenStep:
 
 @dataclass(frozen=True, kw_only=True)
 class TaskAttempt:
-    """What a controller-minted task id names: the step, the slot and the attempt."""
+    """What a controller-minted task id names: the work, the slot and the attempt."""
 
     task_id: str
-    step_id: str
+    work_id: str
     slot: int
     attempt: int
+
+
+@dataclass(frozen=True)
+class _SlotWork:
+    direction_id: str | None
+    work_id: str
 
 
 @dataclass(frozen=True)
@@ -106,12 +120,15 @@ class _AttemptOutcome:
 
 
 class SlotPlanner(Protocol):
-    """Declares the task type of each slot a step needs; the same scope gives the same types."""
+    """Declares the task type of each slot a step needs; the same scope gives the same types.
+
+    For a group step the types are those of each member direction's work at the level.
+    """
 
     def build_slot_task_types(self, scope: StepScope) -> tuple[TaskType, ...]: ...
 
 
-def resolve_open_steps(
+def build_open_steps(
     snapshot: CampaignSnapshot,
     events: Sequence[CampaignEvent],
     *,
@@ -120,21 +137,22 @@ def resolve_open_steps(
 ) -> tuple[OpenStep, ...]:
     """Return the steps in progress, sorted by step id, each with its slots read from `events`.
 
-    The same state and events always give the same steps; a terminal campaign has none.
+    A group step has the declared slots once per member direction, under that member's work id,
+    so its rounds and other members never change them. A terminal campaign has no steps.
     """
     outcomes = _build_attempt_outcomes(events)
     return tuple(
         OpenStep(
             scope=scope,
-            slots=_build_indexed_slots(
-                scope.step_id, slot_planner.build_slot_task_types(scope), outcomes, config
+            slots=_build_step_slots(
+                snapshot, scope, slot_planner.build_slot_task_types(scope), outcomes, config=config
             ),
         )
-        for scope in resolve_step_scopes(snapshot, events)
+        for scope in build_step_scopes(snapshot, events)
     )
 
 
-def resolve_step_scopes(
+def build_step_scopes(
     snapshot: CampaignSnapshot, events: Sequence[CampaignEvent]
 ) -> tuple[StepScope, ...]:
     """Return the scope of every step in progress, sorted by step id; closed steps are left out."""
@@ -143,7 +161,7 @@ def resolve_step_scopes(
         return ()
     closed_step_ids = build_closed_step_ids(events)
     scopes = [
-        _build_campaign_scope(snapshot.campaign),
+        _build_campaign_scope(snapshot.campaign, closed_step_ids),
         *_build_group_scopes(snapshot, closed_step_ids),
         *_build_direction_scopes(snapshot, events, closed_step_ids),
         *_build_review_scopes(snapshot, events, closed_step_ids),
@@ -162,20 +180,23 @@ def build_closed_step_ids(events: Iterable[CampaignEvent]) -> frozenset[str]:
 
 
 def build_slot(
-    step_id: str,
+    work_id: str,
     number: int,
     task_type: TaskType,
     events: Iterable[CampaignEvent],
     *,
     config: CampaignConfig,
+    direction_id: str | None,
 ) -> Slot:
-    """Return slot `number` of `step_id` from the results already saved.
+    """Return slot `number` of `work_id` from the results already saved.
 
     It is exhausted once its attempts reach its task type's `max_retries + 1` without success.
     """
-    outcomes = _build_attempt_outcomes(events).get((step_id, number), ())
+    outcomes = _build_attempt_outcomes(events).get((work_id, number), ())
     max_attempts = config.tasks[task_type].max_retries + 1
-    return _build_slot(step_id, number, task_type, outcomes, max_attempts=max_attempts)
+    return _build_slot(
+        _SlotWork(direction_id, work_id), number, task_type, outcomes, max_attempts=max_attempts
+    )
 
 
 def build_step_id(*parts: str) -> str:
@@ -186,13 +207,13 @@ def build_step_id(*parts: str) -> str:
     return "-".join(parts)
 
 
-def build_task_id(step_id: str, slot: int, attempt: int) -> str:
-    """Return `<step_id>-s<slot>-a<attempt>`; raise ValueError when it would not parse back."""
-    task_id = f"{step_id}-s{slot}-a{attempt}"
-    expected = TaskAttempt(task_id=task_id, step_id=step_id, slot=slot, attempt=attempt)
+def build_task_id(work_id: str, slot: int, attempt: int) -> str:
+    """Return `<work_id>-s<slot>-a<attempt>`; raise ValueError when it would not parse back."""
+    task_id = f"{work_id}-s{slot}-a{attempt}"
+    expected = TaskAttempt(task_id=task_id, work_id=work_id, slot=slot, attempt=attempt)
     if parse_task_id(task_id) != expected:
         raise ValueError(
-            f"{task_id!r} does not name step {step_id!r}, slot {slot}, attempt {attempt}"
+            f"{task_id!r} does not name work {work_id!r}, slot {slot}, attempt {attempt}"
         )
     return task_id
 
@@ -204,7 +225,7 @@ def parse_task_id(task_id: str) -> TaskAttempt | None:
         return None
     return TaskAttempt(
         task_id=task_id,
-        step_id=id_match.group("step_id"),
+        work_id=id_match.group("work_id"),
         slot=int(id_match.group("slot")),
         attempt=int(id_match.group("attempt")),
     )
@@ -215,10 +236,10 @@ def is_group_step_id(step_id: str) -> bool:
     return GROUP_STEP_ID_PATTERN.fullmatch(step_id) is not None
 
 
-def _build_campaign_scope(campaign: CampaignState) -> StepScope:
+def _build_campaign_scope(campaign: CampaignState, closed_step_ids: frozenset[str]) -> StepScope:
     kind = StepKind.GATE if campaign.stage in GATE_STAGES else StepKind.CAMPAIGN
     return StepScope(
-        step_id=build_step_id(*_to_campaign_parts(campaign)),
+        step_id=_build_campaign_step_id(campaign, closed_step_ids),
         kind=kind,
         stage=campaign.stage,
         direction_stage=None,
@@ -238,7 +259,7 @@ def _build_group_scopes(
     }
     return tuple(
         StepScope(
-            step_id=_find_open_group_step_id(snapshot.campaign, level, closed_step_ids),
+            step_id=_build_open_group_step_id(snapshot.campaign, level, closed_step_ids),
             kind=StepKind.GROUP,
             stage=snapshot.campaign.stage,
             direction_stage=level,
@@ -249,17 +270,29 @@ def _build_group_scopes(
     )
 
 
-def _find_open_group_step_id(
+def _build_campaign_step_id(campaign: CampaignState, closed_step_ids: frozenset[str]) -> str:
+    """Portfolio's step has rounds: waking paused directions must not close it for the visit."""
+    campaign_parts = _to_campaign_parts(campaign)
+    if campaign.stage is not CampaignStage.PORTFOLIO:
+        return build_step_id(*campaign_parts)
+    return _build_open_round_id(campaign_parts, CAMPAIGN_ROUND_PREFIX, closed_step_ids)
+
+
+def _build_open_group_step_id(
     campaign: CampaignState, level: DirectionStage, closed_step_ids: frozenset[str]
 ) -> str:
+    group_parts = (*_to_campaign_parts(campaign), level.value)
+    return _build_open_round_id(group_parts, GROUP_ROUND_PREFIX, closed_step_ids)
+
+
+def _build_open_round_id(
+    parts: tuple[str, ...], round_prefix: str, closed_step_ids: frozenset[str]
+) -> str:
+    """The first round of the step named by `parts` that no event has closed."""
     round_number = 1
-    while _build_group_step_id(campaign, level, round_number) in closed_step_ids:
+    while build_step_id(*parts, f"{round_prefix}{round_number}") in closed_step_ids:
         round_number += 1
-    return _build_group_step_id(campaign, level, round_number)
-
-
-def _build_group_step_id(campaign: CampaignState, level: DirectionStage, round_number: int) -> str:
-    return build_step_id(*_to_campaign_parts(campaign), level, f"v{round_number}")
+    return build_step_id(*parts, f"{round_prefix}{round_number}")
 
 
 def _build_direction_scopes(
@@ -351,6 +384,7 @@ def _find_last_direction_move(
 
 
 def _build_direction_step_id(campaign: CampaignState, state: DirectionState) -> str:
+    """The direction's own step, or its work in a group step, at its stage and visit."""
     return build_step_id(
         *_to_campaign_parts(campaign), state.direction_id, state.stage, _to_visit_part(state)
     )
@@ -369,6 +403,32 @@ def _to_visit_part(state: DirectionState) -> str:
     return f"v{dict(state.visits)[state.stage]}"
 
 
+def _build_step_slots(
+    snapshot: CampaignSnapshot,
+    scope: StepScope,
+    task_types: Sequence[TaskType],
+    outcomes_by_slot: Mapping[tuple[str, int], tuple[_AttemptOutcome, ...]],
+    *,
+    config: CampaignConfig,
+) -> tuple[Slot, ...]:
+    return tuple(
+        slot
+        for work in _build_slot_works(snapshot, scope)
+        for slot in _build_indexed_slots(work, task_types, outcomes_by_slot, config)
+    )
+
+
+def _build_slot_works(snapshot: CampaignSnapshot, scope: StepScope) -> tuple[_SlotWork, ...]:
+    """The work a step's slots belong to: the step itself, or each member of a group."""
+    if scope.kind is not StepKind.GROUP:
+        return (_SlotWork(next(iter(scope.direction_ids), None), scope.step_id),)
+    return tuple(
+        _SlotWork(state.direction_id, _build_direction_step_id(snapshot.campaign, state))
+        for state in snapshot.directions
+        if state.direction_id in scope.direction_ids
+    )
+
+
 def _build_attempt_outcomes(
     events: Iterable[CampaignEvent],
 ) -> dict[tuple[str, int], tuple[_AttemptOutcome, ...]]:
@@ -377,7 +437,7 @@ def _build_attempt_outcomes(
         attempt = _find_result_attempt(event)
         if attempt is not None:
             outcome = _AttemptOutcome(attempt.attempt, attempt.task_id, _is_success(event))
-            outcomes_by_slot.setdefault((attempt.step_id, attempt.slot), []).append(outcome)
+            outcomes_by_slot.setdefault((attempt.work_id, attempt.slot), []).append(outcome)
     return {slot_key: tuple(outcomes) for slot_key, outcomes in outcomes_by_slot.items()}
 
 
@@ -393,17 +453,17 @@ def _is_success(event: CampaignEvent) -> bool:
 
 
 def _build_indexed_slots(
-    step_id: str,
+    work: _SlotWork,
     task_types: Sequence[TaskType],
     outcomes_by_slot: Mapping[tuple[str, int], tuple[_AttemptOutcome, ...]],
     config: CampaignConfig,
 ) -> tuple[Slot, ...]:
     return tuple(
         _build_slot(
-            step_id,
+            work,
             number,
             task_type,
-            outcomes_by_slot.get((step_id, number), ()),
+            outcomes_by_slot.get((work.work_id, number), ()),
             max_attempts=config.tasks[task_type].max_retries + 1,
         )
         for number, task_type in enumerate(task_types, start=1)
@@ -411,7 +471,7 @@ def _build_indexed_slots(
 
 
 def _build_slot(
-    step_id: str,
+    work: _SlotWork,
     number: int,
     task_type: TaskType,
     outcomes: Sequence[_AttemptOutcome],
@@ -423,8 +483,10 @@ def _build_slot(
     return Slot(
         number=number,
         task_type=task_type,
+        direction_id=work.direction_id,
+        work_id=work.work_id,
         attempts_used=attempts_used,
         succeeded_task_id=succeeded_task_id,
         is_exhausted=succeeded_task_id is None and attempts_used >= max_attempts,
-        next_task_id=build_task_id(step_id, number, attempts_used + 1),
+        next_task_id=build_task_id(work.work_id, number, attempts_used + 1),
     )

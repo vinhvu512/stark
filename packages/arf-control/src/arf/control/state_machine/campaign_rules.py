@@ -19,7 +19,11 @@ from arf.control.state_machine.direction import (
     build_caused_direction_transition,
     get_direction_cause,
 )
-from arf.control.state_machine.snapshot import CampaignSnapshot
+from arf.control.state_machine.snapshot import (
+    WINNER_STAGES,
+    CampaignSnapshot,
+    find_snapshot_problem,
+)
 from arf.control.state_machine.triggers import (
     AllocatorDecision,
     AuditFinding,
@@ -120,7 +124,6 @@ _DIRECTION_CHANGE_KINDS: Mapping[DirectionCause, ChangeKind] = MappingProxyType(
         DirectionCause.AUDIT_RERUN: ChangeKind.RERUN,
     }
 )
-WINNER_STAGES = frozenset({CampaignStage.WRITING, CampaignStage.AUDIT, CampaignStage.AWAITING_G2})
 _KILL_REVIEW_STAGES = WINNER_STAGES | {CampaignStage.PORTFOLIO}
 _DIRECTION_ID_PATTERN = re.compile(r"d(\d+)")
 
@@ -145,19 +148,6 @@ def build_snapshot_transition(
         changes=(*campaign_changes, *(move.change for move in sorted_moves)),
         trigger=trigger,
     )
-
-
-def find_snapshot_problem(snapshot: CampaignSnapshot) -> str | None:
-    """Return the cross-level rule `snapshot` breaks, or None.
-
-    At most one direction is Won, and Writing, Audit and Awaiting G2 need exactly one.
-    """
-    won_ids = [state.direction_id for state in snapshot.directions if _is_won(state)]
-    if len(won_ids) > 1:
-        return f"more than one direction won: {won_ids}"
-    if snapshot.campaign.stage in WINNER_STAGES and len(won_ids) != 1:
-        return f"{snapshot.campaign.stage} needs exactly one won direction"
-    return None
 
 
 def _build_moves(

@@ -16,9 +16,12 @@ from pydantic import TypeAdapter
 
 from arf.control.config.merged_file import read_merged_config
 from arf.control.repo.campaign import create_campaign_repo, open_campaign_repo
+from arf.control.repo.consistency import find_repo_problems
+from arf.control.repo.git import GitRepo
 from arf.control.repo.step import EventDraft, Step
+from arf.control.state_machine.consistency import find_state_problems
 from arf.control.state_machine.loop import ResultSaver, save_transitions_until_idle
-from arf.control.state_machine.open_steps import OpenStep, StepKind, StepScope, parse_task_id
+from arf.control.state_machine.open_steps import OpenStep, Slot, StepKind, StepScope, parse_task_id
 from arf.control.state_machine.snapshot import CampaignSnapshot, read_snapshot
 from arf.control.state_machine.triggers import (
     AllocatorDecision,
@@ -99,6 +102,12 @@ def build_idea(number: int) -> IdeaKey:
     return IdeaKey(source_task_id="task-003", idea_id=f"idea-{number:02d}")
 
 
+def find_campaign_problems(path: Path) -> tuple[str, ...]:
+    """Every repo and state problem in the campaign's history."""
+    git = GitRepo(path)
+    return (*find_repo_problems(git, campaign_id=CAMPAIGN_ID), *find_state_problems(git))
+
+
 def save_new_campaign(path: Path, idea_count: int) -> None:
     """Create the campaign and record its ideas, as the Explore stage will."""
     create_campaign_repo(
@@ -135,25 +144,24 @@ class FakeLauncher:
     stop_after: frozenset[str] = frozenset()
     asked_task_ids: list[str] = field(default_factory=list[str])
 
-    def save_attempt(self, task_id: str, open_step: OpenStep, saver: ResultSaver) -> None:
+    def save_attempt(self, slot: Slot, open_step: OpenStep, saver: ResultSaver) -> None:
+        task_id = slot.next_task_id
         self.asked_task_ids.append(task_id)
         if task_id in self.stop_before:
             raise StopRequestedError(task_id)
-        task, task_result = self.build_attempt(task_id, open_step)
+        task, task_result = self.build_attempt(slot)
         session_folder = self.session_root / task_id
         session_folder.mkdir(parents=True, exist_ok=True)
         saver.save_result(task, task_result, session_folder)
         if task_id in self.stop_after:
             raise StopRequestedError(task_id)
 
-    def build_attempt(self, task_id: str, open_step: OpenStep) -> tuple[Task, TaskResult]:
-        attempt = parse_task_id(task_id)
-        if attempt is None:
+    def build_attempt(self, slot: Slot) -> tuple[Task, TaskResult]:
+        task_id = slot.next_task_id
+        if parse_task_id(task_id) is None:
             raise ValueError(f"the loop asked for an id it did not mint: {task_id!r}")
-        task_type = open_step.slots[attempt.slot - 1].task_type
-        direction_id = find_slot_direction(open_step.scope, attempt.slot)
-        task = build_task(task_type, task_id, direction_id)
-        result_fields = self.build_result_fields(task_type, task_id, direction_id)
+        task = build_task(slot.task_type, task_id, slot.direction_id)
+        result_fields = self.build_result_fields(slot.task_type, task_id, slot.direction_id)
         return task, to_result(json.dumps(result_fields), task=task)
 
     def build_result_fields(
@@ -176,13 +184,6 @@ class FakeLauncher:
         }
 
 
-def find_slot_direction(scope: StepScope, slot: int) -> str | None:
-    """A group's slot n works on its n-th direction; a campaign step's on none."""
-    if scope.kind is StepKind.GROUP:
-        return scope.direction_ids[slot - 1]
-    return next(iter(scope.direction_ids), None)
-
-
 def build_task(task_type: TaskType, task_id: str, direction_id: str | None) -> Task:
     task_fields = json.loads((SAMPLES / task_type / "task.json").read_bytes())
     task_fields.update(task_id=task_id, campaign_id=CAMPAIGN_ID, direction_id=direction_id)
@@ -196,10 +197,8 @@ class FakeJudge:
     policy: CampaignPolicy
 
     def build_slot_task_types(self, scope: StepScope) -> tuple[TaskType, ...]:
-        """`slot_counts` slots per step; a group has them once per direction."""
+        """`slot_counts` slots per step; a group has them once per member direction."""
         slot_count = self.policy.slot_counts.get(scope.kind, 0)
-        if scope.kind is StepKind.GROUP:
-            slot_count *= len(scope.direction_ids)
         return (SLOT_TASK_TYPES[scope.kind],) * slot_count
 
     def build_trigger(
@@ -324,10 +323,13 @@ class FinishedCampaign:
     asked_task_ids: tuple[str, ...]
 
 
-def save_fake_campaign(path: Path, launcher: FakeLauncher) -> FinishedCampaign:
-    """Drive the campaign at `path` until no step moves."""
+def save_fake_campaign(
+    path: Path, launcher: FakeLauncher, *, judge: FakeJudge | None = None
+) -> FinishedCampaign:
+    """Drive the campaign at `path` until no step moves; `judge` defaults to a FakeJudge."""
+    step_judge = judge or FakeJudge(launcher.policy)
     with open_campaign_repo(path, now=fixed_now) as repo:
-        transition_count = save_transitions_until_idle(repo, launcher, FakeJudge(launcher.policy))
+        transition_count = save_transitions_until_idle(repo, launcher, step_judge)
         saved = repo.writer.read_saved_state()
         snapshot = read_snapshot(repo.git, saved.head)
     return FinishedCampaign(

@@ -23,8 +23,8 @@ from arf.control.state_machine.open_steps import (
     SlotPlanner,
     StepKind,
     StepScope,
+    build_open_steps,
     build_slot,
-    resolve_open_steps,
 )
 from arf.control.state_machine.snapshot import CampaignSnapshot, read_snapshot
 from arf.control.state_machine.transition_step import (
@@ -110,9 +110,11 @@ class ResultSaver:
 
 
 class TaskLauncher(Protocol):
-    """Starts one attempt the loop picked, and saves its result through `saver` when it ends."""
+    """Starts the attempt the loop picked, `slot.next_task_id`, and saves its result through
+    `saver` when it ends.
+    """
 
-    def save_attempt(self, task_id: str, open_step: OpenStep, saver: ResultSaver) -> None: ...
+    def save_attempt(self, slot: Slot, open_step: OpenStep, saver: ResultSaver) -> None: ...
 
 
 class StepJudge(SlotPlanner, Protocol):
@@ -138,10 +140,11 @@ class _HeadSteps:
 
 def save_next_transition(repo: CampaignRepo, launcher: TaskLauncher, judge: StepJudge) -> bool:
     """Start every missing attempt, then save the first trigger an open step gives; return
-    whether a step was decided.
+    whether a step was saved.
 
-    A refused direction trigger is saved as a `decision` naming the step, which closes it; a
-    refused campaign trigger is raised. Raises TransitionNotSavedError when HEAD held the step.
+    A refusal is saved as a `decision`: from a direction's step it closes the step; from a
+    campaign or gate step it leaves the step open and is saved once, a repeat moving nothing. A
+    trigger outside a campaign or gate step's scope is raised, as is a transition HEAD held.
     """
     config = read_merged_config(repo.path / CONFIG_FILE)
     for open_step in _read_head_steps(repo, judge, config).open_steps:
@@ -149,8 +152,7 @@ def save_next_transition(repo: CampaignRepo, launcher: TaskLauncher, judge: Step
     head_steps = _read_head_steps(repo, judge, config)
     for open_step in head_steps.open_steps:
         trigger = _find_step_trigger(open_step, head_steps, judge)
-        if trigger is not None:
-            _save_trigger(repo, head_steps, open_step.scope, trigger)
+        if trigger is not None and _save_trigger(repo, head_steps, open_step.scope, trigger):
             return True
     return False
 
@@ -159,7 +161,7 @@ def save_transitions_until_idle(
     repo: CampaignRepo, launcher: TaskLauncher, judge: StepJudge
 ) -> int:
     """Save transitions until no step moves, at a terminal stage at the latest; return how many
-    steps were decided.
+    steps were saved.
     """
     transition_count = 0
     while save_next_transition(repo, launcher, judge):
@@ -169,15 +171,27 @@ def save_transitions_until_idle(
 
 def build_refusal_step(step_id: str, trigger: Trigger, refusal: Exception) -> Step:
     """Return the `decision` that records why `trigger` was refused and closes `step_id`."""
-    reason = to_log_line(f"{type(trigger).__name__} refused: {refusal}")
-    refused = EventDraft(event_type=CampaignEventType.DECISION, step=step_id, reason=reason)
+    refused = EventDraft(
+        event_type=CampaignEventType.DECISION,
+        step=step_id,
+        reason=_to_refusal_reason(trigger, refusal),
+    )
+    return Step(events=(refused,))
+
+
+def build_open_refusal_step(step_id: str, trigger: Trigger, refusal: Exception) -> Step:
+    """Return the `decision` that records why `trigger` was refused; its reason names `step_id`,
+    but it sets no `step`, so the step stays open.
+    """
+    reason = to_log_line(f"{step_id}: {_to_refusal_reason(trigger, refusal)}")
+    refused = EventDraft(event_type=CampaignEventType.DECISION, reason=reason)
     return Step(events=(refused,))
 
 
 def _read_head_steps(repo: CampaignRepo, judge: StepJudge, config: CampaignConfig) -> _HeadSteps:
     saved = repo.writer.read_saved_state()
     snapshot = read_snapshot(repo.git, saved.head)
-    open_steps = resolve_open_steps(snapshot, saved.events, config=config, slot_planner=judge)
+    open_steps = build_open_steps(snapshot, saved.events, config=config, slot_planner=judge)
     return _HeadSteps(saved=saved, snapshot=snapshot, open_steps=open_steps)
 
 
@@ -199,11 +213,16 @@ def _save_slot_attempts(
     """Start attempts until the slot settles; stop early when an attempt saves no result."""
     current_slot = slot
     while not current_slot.is_settled:
-        task_id = current_slot.next_task_id
-        launcher.save_attempt(task_id, open_step, ResultSaver(writer, task_id=task_id))
+        saver = ResultSaver(writer, task_id=current_slot.next_task_id)
+        launcher.save_attempt(current_slot, open_step, saver)
         events = writer.read_saved_state().events
         next_slot = build_slot(
-            open_step.scope.step_id, slot.number, slot.task_type, events, config=config
+            slot.work_id,
+            slot.number,
+            slot.task_type,
+            events,
+            config=config,
+            direction_id=slot.direction_id,
         )
         if next_slot.attempts_used == current_slot.attempts_used:
             return
@@ -229,7 +248,8 @@ def _find_step_trigger(
 
 def _save_trigger(
     repo: CampaignRepo, head_steps: _HeadSteps, scope: StepScope, trigger: Trigger
-) -> None:
+) -> bool:
+    """Return whether HEAD moved; only a campaign step's repeated refusal leaves it alone."""
     try:
         saved_step = _save_transition(repo, head_steps, scope, trigger)
     except (
@@ -239,11 +259,16 @@ def _save_trigger(
         LedgerRuleError,
         TriggerScopeError,
     ) as refusal:
-        if _is_campaign_decision(scope, trigger):
+        is_campaign_decision = _is_campaign_decision(scope, trigger)
+        if is_campaign_decision and isinstance(refusal, TriggerScopeError):
             raise
+        if is_campaign_decision:
+            open_refusal = build_open_refusal_step(scope.step_id, trigger, refusal)
+            return repo.writer.save_step(open_refusal).was_saved
         saved_step = repo.writer.save_step(build_refusal_step(scope.step_id, trigger, refusal))
     if not saved_step.was_saved:
         raise TransitionNotSavedError(f"{scope.step_id}: HEAD already holds this step")
+    return True
 
 
 def _save_transition(
@@ -280,8 +305,12 @@ def _is_trigger_in_scope(scope: StepScope, trigger: Trigger) -> bool:
 
 
 def _is_campaign_decision(scope: StepScope, trigger: Trigger) -> bool:
-    """Recording these would close the campaign's own step and stall it, so they are raised."""
+    """A refusal of these is saved without closing the step: closing it would stall the campaign."""
     return scope.kind in CAMPAIGN_STEP_KINDS or isinstance(trigger, CAMPAIGN_TRIGGER_TYPES)
+
+
+def _to_refusal_reason(trigger: Trigger, refusal: Exception) -> str:
+    return to_log_line(f"{type(trigger).__name__} refused: {refusal}")
 
 
 def _to_named_step(step: Step, step_id: str) -> Step:

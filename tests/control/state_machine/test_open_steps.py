@@ -7,12 +7,12 @@ from arf.control.state_machine.open_steps import (
     StepKind,
     StepScope,
     TaskAttempt,
+    build_open_steps,
     build_slot,
     build_step_id,
+    build_step_scopes,
     build_task_id,
     parse_task_id,
-    resolve_open_steps,
-    resolve_step_scopes,
 )
 from arf.control.state_machine.snapshot import CampaignSnapshot
 from arf.schemas.campaign_events import CampaignEvent, CampaignEventType
@@ -105,15 +105,15 @@ class OneSlotPlanner:
 
 
 @pytest.mark.parametrize(
-    ("step_id", "slot", "attempt"),
+    ("work_id", "slot", "attempt"),
     [("intake-v1", 1, 1), ("portfolio-v2-d003-probe-v1", 2, 3), ("d001-seeds-v1-review", 10, 12)],
 )
-def test_a_task_id_parses_back_to_its_step_slot_and_attempt(
-    step_id: str, slot: int, attempt: int
+def test_a_task_id_parses_back_to_its_work_slot_and_attempt(
+    work_id: str, slot: int, attempt: int
 ) -> None:
-    task_id = build_task_id(step_id, slot, attempt)
+    task_id = build_task_id(work_id, slot, attempt)
     assert parse_task_id(task_id) == TaskAttempt(
-        task_id=task_id, step_id=step_id, slot=slot, attempt=attempt
+        task_id=task_id, work_id=work_id, slot=slot, attempt=attempt
     )
 
 
@@ -133,7 +133,7 @@ def test_a_step_id_part_with_a_separator_or_capital_is_refused(parts: tuple[str,
 @pytest.mark.parametrize("stage", [Campaign.SUBMITTED, Campaign.STOPPED])
 def test_a_terminal_campaign_has_no_open_step(stage: Campaign) -> None:
     snapshot = build_snapshot(stage, build_direction("d001", Direction.WON))
-    assert resolve_step_scopes(snapshot, ()) == ()
+    assert build_step_scopes(snapshot, ()) == ()
 
 
 @pytest.mark.parametrize(
@@ -148,7 +148,7 @@ def test_a_terminal_campaign_has_no_open_step(stage: Campaign) -> None:
 def test_a_campaign_stage_gives_one_step_named_by_its_visit(
     stage: Campaign, kind: StepKind
 ) -> None:
-    (scope,) = resolve_step_scopes(build_snapshot(stage), ())
+    (scope,) = build_step_scopes(build_snapshot(stage), ())
     assert (scope.step_id, scope.kind, scope.direction_ids) == (f"{stage}-v1", kind, ())
 
 
@@ -164,12 +164,12 @@ def test_portfolio_gives_a_group_per_level_and_a_step_per_proposed_or_confirming
         build_direction("d005", Direction.SUBSET),
         build_direction("d006", Direction.KILLED),
     )
-    scopes = resolve_step_scopes(snapshot, ())
+    scopes = build_step_scopes(snapshot, ())
     assert [(scope.step_id, scope.kind, scope.direction_ids) for scope in scopes] == [
-        ("portfolio-v1", StepKind.CAMPAIGN, ()),
         ("portfolio-v1-d002-proposed-v1", StepKind.DIRECTION, ("d002",)),
         ("portfolio-v1-d004-confirm-v1", StepKind.DIRECTION, ("d004",)),
         ("portfolio-v1-probe-v1", StepKind.GROUP, ("d001", "d003")),
+        ("portfolio-v1-r1", StepKind.CAMPAIGN, ()),
         ("portfolio-v1-subset-v1", StepKind.GROUP, ("d005",)),
     ]
 
@@ -185,29 +185,29 @@ def test_a_decided_group_opens_its_next_round_and_a_decided_step_stays_closed() 
         build_decision_event(2, "portfolio-v1-probe-v2"),
         build_decision_event(3, "portfolio-v1-d002-proposed-v1"),
     )
-    assert to_step_ids(resolve_step_scopes(snapshot, events)) == [
-        "portfolio-v1",
+    assert to_step_ids(build_step_scopes(snapshot, events)) == [
         "portfolio-v1-probe-v3",
+        "portfolio-v1-r1",
     ]
 
 
 def test_a_direction_paused_by_its_group_needs_a_review_until_a_verdict_closes_it() -> None:
     snapshot = build_snapshot(Campaign.PORTFOLIO, build_direction("d001", Direction.PAUSED))
     paused = (build_pause_event(1, "d001", "portfolio-v1-probe-v1"),)
-    (review, _) = resolve_step_scopes(snapshot, paused)
+    (review, _) = build_step_scopes(snapshot, paused)
     assert (review.step_id, review.kind, review.direction_stage) == (
         "d001-paused-v1-review",
         StepKind.KILL_REVIEW,
         Direction.PAUSED,
     )
     kept = (*paused, build_decision_event(2, "d001-paused-v1-review", "d001"))
-    assert to_step_ids(resolve_step_scopes(snapshot, kept)) == ["portfolio-v1"]
+    assert to_step_ids(build_step_scopes(snapshot, kept)) == ["portfolio-v1-r1"]
 
 
 def test_a_direction_paused_by_another_step_needs_no_review() -> None:
     snapshot = build_snapshot(Campaign.PORTFOLIO, build_direction("d001", Direction.PAUSED))
     events = (build_pause_event(1, "d001", "portfolio-v1-d002-confirm-v1"),)
-    assert to_step_ids(resolve_step_scopes(snapshot, events)) == ["portfolio-v1"]
+    assert to_step_ids(build_step_scopes(snapshot, events)) == ["portfolio-v1-r1"]
 
 
 def test_a_pending_review_stays_open_after_the_campaign_moves_on() -> None:
@@ -217,7 +217,7 @@ def test_a_pending_review_stays_open_after_the_campaign_moves_on() -> None:
         build_direction("d002", Direction.WON),
     )
     events = (build_pause_event(1, "d001", "portfolio-v1-probe-v1"),)
-    assert to_step_ids(resolve_step_scopes(snapshot, events)) == [
+    assert to_step_ids(build_step_scopes(snapshot, events)) == [
         "d001-paused-v1-review",
         "writing-v1",
     ]
@@ -227,12 +227,12 @@ def test_a_failed_confirmation_opens_a_review_instead_of_the_confirm_step() -> N
     snapshot = build_snapshot(Campaign.PORTFOLIO, build_direction("d001", Direction.CONFIRM))
     confirm_step = "portfolio-v1-d001-confirm-v1"
     failed = (build_decision_event(1, confirm_step, "d001"),)
-    assert to_step_ids(resolve_step_scopes(snapshot, failed)) == [
+    assert to_step_ids(build_step_scopes(snapshot, failed)) == [
         "d001-confirm-v1-review",
-        "portfolio-v1",
+        "portfolio-v1-r1",
     ]
     refused = (build_decision_event(1, confirm_step),)
-    assert to_step_ids(resolve_step_scopes(snapshot, refused)) == ["portfolio-v1"]
+    assert to_step_ids(build_step_scopes(snapshot, refused)) == ["portfolio-v1-r1"]
 
 
 def test_a_later_visit_of_the_same_stage_is_a_new_step() -> None:
@@ -242,9 +242,9 @@ def test_a_later_visit_of_the_same_stage_is_a_new_step() -> None:
     snapshot = CampaignSnapshot(
         campaign=campaign, directions=(build_visited_direction("d001", Direction.CONFIRM, 2),)
     )
-    assert to_step_ids(resolve_step_scopes(snapshot, ())) == [
-        "portfolio-v2",
+    assert to_step_ids(build_step_scopes(snapshot, ())) == [
         "portfolio-v2-d001-confirm-v2",
+        "portfolio-v2-r1",
     ]
 
 
@@ -257,7 +257,9 @@ def test_slots_count_every_attempt_and_only_an_accepted_success_settles_one() ->
         build_result_event(5, "portfolio-v1-d001-proposed-v2-s1-a7", ResultStatus.TIMEOUT),
     )
     first, second, third = (
-        build_slot(PROPOSED_STEP, number, TaskType.SEARCH_STEP, events, config=CONFIG)
+        build_slot(
+            PROPOSED_STEP, number, TaskType.SEARCH_STEP, events, config=CONFIG, direction_id="d001"
+        )
         for number in (1, 2, 3)
     )
     assert (first.attempts_used, first.has_succeeded, first.is_exhausted) == (3, False, True)
@@ -274,8 +276,12 @@ def test_the_retry_cap_is_read_from_the_slot_task_type() -> None:
     no_retries = CONFIG.tasks[TaskType.KILL_REVIEW].model_copy(update={"max_retries": 0})
     config = CONFIG.model_copy(update={"tasks": {**CONFIG.tasks, TaskType.KILL_REVIEW: no_retries}})
     events = (build_result_event(1, f"{PROPOSED_STEP}-s1-a1", ResultStatus.TIMEOUT),)
-    review_slot = build_slot(PROPOSED_STEP, 1, TaskType.KILL_REVIEW, events, config=config)
-    search_slot = build_slot(PROPOSED_STEP, 1, TaskType.SEARCH_STEP, events, config=config)
+    review_slot = build_slot(
+        PROPOSED_STEP, 1, TaskType.KILL_REVIEW, events, config=config, direction_id="d001"
+    )
+    search_slot = build_slot(
+        PROPOSED_STEP, 1, TaskType.SEARCH_STEP, events, config=config, direction_id="d001"
+    )
     assert (review_slot.is_exhausted, search_slot.is_exhausted) == (True, False)
 
 
@@ -286,10 +292,56 @@ def test_open_steps_carry_the_slots_their_planner_declares() -> None:
         build_direction("d002", Direction.PROBE),
     )
     events = (build_result_event(1, f"{PROPOSED_STEP}-s1-a1", ResultStatus.SUCCESS),)
-    open_steps = resolve_open_steps(snapshot, events, config=CONFIG, slot_planner=OneSlotPlanner())
+    open_steps = build_open_steps(snapshot, events, config=CONFIG, slot_planner=OneSlotPlanner())
     assert [(step.scope.step_id, len(step.slots)) for step in open_steps] == [
-        ("portfolio-v1", 0),
         (PROPOSED_STEP, 1),
         ("portfolio-v1-probe-v1", 0),
+        ("portfolio-v1-r1", 0),
     ]
-    assert open_steps[1].slots[0].has_succeeded
+    assert open_steps[0].slots[0].has_succeeded
+
+
+def test_the_portfolio_campaign_step_opens_its_next_round_once_one_is_closed() -> None:
+    snapshot = build_snapshot(Campaign.PORTFOLIO, build_direction("d001", Direction.PROBE))
+    events = (build_decision_event(1, "portfolio-v1-r1"),)
+    assert to_step_ids(build_step_scopes(snapshot, events)) == [
+        "portfolio-v1-probe-v1",
+        "portfolio-v1-r2",
+    ]
+
+
+class GroupSlotPlanner:
+    def build_slot_task_types(self, scope: StepScope) -> tuple[TaskType, ...]:
+        return (TaskType.HYPERPARAMETER_TUNING,) if scope.kind is StepKind.GROUP else ()
+
+
+def test_a_group_slot_belongs_to_its_member_work_whatever_the_round_and_other_members() -> None:
+    both = build_snapshot(
+        Campaign.PORTFOLIO,
+        build_direction("d001", Direction.SEEDS),
+        build_direction("d002", Direction.SEEDS),
+    )
+    planner = GroupSlotPlanner()
+    first_round = build_open_steps(both, (), config=CONFIG, slot_planner=planner)
+    first_group = next(step for step in first_round if step.scope.kind is StepKind.GROUP)
+    assert [(slot.direction_id, slot.work_id, slot.next_task_id) for slot in first_group.slots] == [
+        ("d001", "portfolio-v1-d001-seeds-v1", "portfolio-v1-d001-seeds-v1-s1-a1"),
+        ("d002", "portfolio-v1-d002-seeds-v1", "portfolio-v1-d002-seeds-v1-s1-a1"),
+    ]
+    one_left = build_snapshot(
+        Campaign.PORTFOLIO,
+        build_direction("d001", Direction.CONFIRM),
+        build_direction("d002", Direction.SEEDS),
+    )
+    events = (
+        build_result_event(1, "portfolio-v1-d002-seeds-v1-s1-a1", ResultStatus.SUCCESS),
+        build_decision_event(2, "portfolio-v1-seeds-v1", "d001"),
+    )
+    second_round = build_open_steps(one_left, events, config=CONFIG, slot_planner=planner)
+    group = next(step for step in second_round if step.scope.kind is StepKind.GROUP)
+    (slot,) = group.slots
+    assert (group.scope.step_id, slot.direction_id, slot.succeeded_task_id) == (
+        "portfolio-v1-seeds-v2",
+        "d002",
+        "portfolio-v1-d002-seeds-v1-s1-a1",
+    )

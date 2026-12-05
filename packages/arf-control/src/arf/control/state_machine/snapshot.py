@@ -14,7 +14,8 @@ from arf.control.repo.layout import (
     to_direction_state_path,
 )
 from arf.control.repo.logs import CorruptRepoError, to_events, to_ledger_entries
-from arf.control.state_machine.campaign import build_visits_with_entry
+from arf.control.state_machine.campaign import CAMPAIGN_MOVES, build_visits_with_entry
+from arf.control.state_machine.direction import DIRECTION_MOVES
 from arf.schemas.campaign_events import CampaignEvent
 from arf.schemas.campaign_state import (
     CampaignStage,
@@ -25,6 +26,8 @@ from arf.schemas.campaign_state import (
     TransitionLevel,
 )
 from arf.schemas.ledger import DirectionOpened, IdeaKey, LedgerEntry
+
+WINNER_STAGES = frozenset({CampaignStage.WRITING, CampaignStage.AUDIT, CampaignStage.AWAITING_G2})
 
 
 @dataclass(frozen=True)
@@ -62,7 +65,8 @@ def build_snapshot_from_events(
     """Return the state the events' transitions lead to from the starting state.
 
     Each opened direction takes its idea from the `direction_opened` entry of its event. Raises
-    CorruptRepoError naming the first transition that does not start where the replay stands.
+    CorruptRepoError naming the first transition that does not start where the replay stands or
+    that no table row allows, or the cross-level rule the replayed state breaks.
     """
     opened_ideas = {
         (entry.event_id, entry.direction_id): entry.idea
@@ -72,7 +76,25 @@ def build_snapshot_from_events(
     snapshot = build_starting_snapshot()
     for event in events:
         snapshot = _build_replayed_snapshot(snapshot, event, opened_ideas)
+    problem = find_snapshot_problem(snapshot)
+    if problem is not None:
+        raise CorruptRepoError((f"events: the replayed state breaks a rule: {problem}",))
     return snapshot
+
+
+def find_snapshot_problem(snapshot: CampaignSnapshot) -> str | None:
+    """Return the cross-level rule `snapshot` breaks, or None.
+
+    At most one direction is Won, and Writing, Audit and Awaiting G2 need exactly one.
+    """
+    won_ids = [
+        state.direction_id for state in snapshot.directions if state.stage is DirectionStage.WON
+    ]
+    if len(won_ids) > 1:
+        return f"more than one direction won: {won_ids}"
+    if snapshot.campaign.stage in WINNER_STAGES and len(won_ids) != 1:
+        return f"{snapshot.campaign.stage} needs exactly one won direction"
+    return None
 
 
 def to_state_file_content(state: CampaignState | DirectionState) -> bytes:
@@ -151,6 +173,9 @@ def _build_replayed_campaign(
     if transition.from_state is not state.stage or not isinstance(to_stage, CampaignStage):
         detail = f"moves the campaign from {transition.from_state}, but it is in {state.stage}"
         raise _to_replay_error(event_id, detail)
+    if (state.stage, to_stage) not in CAMPAIGN_MOVES:
+        detail = f"moves the campaign from {state.stage} to {to_stage}, which no row allows"
+        raise _to_replay_error(event_id, detail)
     return CampaignState(stage=to_stage, visits=build_visits_with_entry(state.visits, to_stage))
 
 
@@ -187,6 +212,9 @@ def _build_moved_direction(
         raise _to_replay_error(event_id, detail)
     if not isinstance(to_stage, DirectionStage):
         raise _to_replay_error(event_id, f"moves {before.direction_id} to {to_stage}")
+    problem = _find_direction_move_problem(before, to_stage, transition.paused_at)
+    if problem is not None:
+        raise _to_replay_error(event_id, problem)
     return DirectionState(
         direction_id=before.direction_id,
         idea=before.idea,
@@ -194,6 +222,18 @@ def _build_moved_direction(
         paused_at=transition.paused_at,
         visits=build_visits_with_entry(before.visits, to_stage),
     )
+
+
+def _find_direction_move_problem(
+    before: DirectionState, to_stage: DirectionStage, paused_at: DirectionStage | None
+) -> str | None:
+    """A move must be a table row or the resume to `paused_at`; a pause stops where it was."""
+    is_resume = before.stage is DirectionStage.PAUSED and to_stage is before.paused_at
+    if not is_resume and (before.stage, to_stage) not in DIRECTION_MOVES:
+        return f"moves {before.direction_id} from {before.stage} to {to_stage}, which no row allows"
+    if paused_at is not None and paused_at is not before.stage:
+        return f"pauses {before.direction_id} at {paused_at}, but it was in {before.stage}"
+    return None
 
 
 def _build_snapshot_with_direction(

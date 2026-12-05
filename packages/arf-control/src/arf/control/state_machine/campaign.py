@@ -101,6 +101,10 @@ CAMPAIGN_TRANSITIONS: Mapping[tuple[CampaignStage, CampaignCause], CampaignStage
         }
     )
 )
+# Every (from, to) pair a campaign transition may record, whatever its cause.
+CAMPAIGN_MOVES: frozenset[tuple[CampaignStage, CampaignStage]] = frozenset(
+    (from_stage, to_stage) for (from_stage, _), to_stage in CAMPAIGN_TRANSITIONS.items()
+)
 # A G1 approval is absent on purpose: it must come as ShortlistApproved, with the ideas.
 _GATE_CAUSES: Mapping[tuple[Gate, bool], CampaignCause] = MappingProxyType(
     {

@@ -6,9 +6,12 @@ from arf.control.state_machine.campaign_rules import (
     SnapshotChange,
     StateChange,
     build_snapshot_transition,
+)
+from arf.control.state_machine.snapshot import (
+    CampaignSnapshot,
+    build_starting_snapshot,
     find_snapshot_problem,
 )
-from arf.control.state_machine.snapshot import CampaignSnapshot, build_starting_snapshot
 from arf.control.state_machine.triggers import (
     AllocatorDecision,
     AuditFinding,

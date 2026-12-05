@@ -169,6 +169,87 @@ def test_a_transition_that_does_not_start_where_the_replay_stands_is_corrupt(
         build_snapshot_from_events(events, opened_entries)
 
 
+OPENED_AT_PROBE = (
+    build_direction_event(3, CampaignEventType.DECISION, None, Direction.PROPOSED),
+    build_direction_event(4, CampaignEventType.PROMOTION, Direction.PROPOSED, Direction.PROBE),
+)
+
+
+@pytest.mark.parametrize(
+    ("events", "message"),
+    [
+        (
+            (build_campaign_event(1, Campaign.INTAKE, Campaign.EXPLORE),),
+            "event 1 moves the campaign from intake to explore, which no row allows",
+        ),
+        (
+            (
+                *OPENED_AT_PROBE,
+                build_direction_event(
+                    5, CampaignEventType.PROMOTION, Direction.PROBE, Direction.FULL
+                ),
+            ),
+            "event 5 moves d001 from probe to full, which no row allows",
+        ),
+        (
+            (
+                *OPENED_AT_PROBE,
+                build_direction_event(
+                    5,
+                    CampaignEventType.PAUSE,
+                    Direction.PROBE,
+                    Direction.PAUSED,
+                    paused_at=Direction.FULL,
+                ),
+            ),
+            "event 5 pauses d001 at full, but it was in probe",
+        ),
+        (
+            (
+                *OPENED_AT_PROBE,
+                build_direction_event(
+                    5,
+                    CampaignEventType.PAUSE,
+                    Direction.PROBE,
+                    Direction.PAUSED,
+                    paused_at=Direction.PROBE,
+                ),
+                build_direction_event(
+                    6, CampaignEventType.RESUME, Direction.PAUSED, Direction.SUBSET
+                ),
+            ),
+            "event 6 moves d001 from paused to subset, which no row allows",
+        ),
+        (
+            (
+                *OPENED_AT_PROBE,
+                build_direction_event(
+                    6, CampaignEventType.PROMOTION, Direction.PROBE, Direction.WON
+                ),
+            ),
+            "event 6 moves d001 from probe to won, which no row allows",
+        ),
+    ],
+)
+def test_a_transition_no_table_row_allows_is_corrupt(
+    events: tuple[CampaignEvent, ...], message: str
+) -> None:
+    with pytest.raises(CorruptRepoError, match=message):
+        build_snapshot_from_events(events, (build_opened_entry(3),))
+
+
+def test_a_replay_that_breaks_a_cross_level_rule_is_corrupt() -> None:
+    events = (
+        build_campaign_event(1, Campaign.INTAKE, Campaign.AWAITING_G0),
+        build_campaign_event(2, Campaign.AWAITING_G0, Campaign.EXPLORE),
+        build_campaign_event(3, Campaign.EXPLORE, Campaign.AWAITING_G1),
+        build_campaign_event(4, Campaign.AWAITING_G1, Campaign.PORTFOLIO),
+        build_campaign_event(5, Campaign.PORTFOLIO, Campaign.WRITING),
+    )
+    with pytest.raises(CorruptRepoError, match="writing needs exactly one won direction"):
+        build_snapshot_from_events(events, ())
+
+
 def test_one_state_always_gives_the_same_file_bytes() -> None:
     forward = CampaignState(
         stage=Campaign.EXPLORE, visits=((Campaign.INTAKE, 1), (Campaign.EXPLORE, 2))

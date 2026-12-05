@@ -14,7 +14,6 @@ from pathlib import Path
 import pytest
 
 from arf.control.repo.campaign import RepoLockedError, open_campaign_repo
-from arf.control.repo.consistency import find_repo_problems
 from arf.control.repo.git import GitRepo
 from arf.control.repo.layout import EVENT_LOG
 from arf.control.repo.logs import to_events
@@ -24,11 +23,11 @@ from arf.control.state_machine.snapshot import read_state_files
 from arf.schemas.campaign_events import CampaignEvent, CampaignEventType
 
 from .fake_campaign import (
-    CAMPAIGN_ID,
     FakeJudge,
     FakeLauncher,
     FinishedCampaign,
     StopRequestedError,
+    find_campaign_problems,
     fixed_now,
     save_fake_campaign,
     save_new_campaign,
@@ -108,7 +107,7 @@ def save_restarted_transition(path: Path, launcher: FakeLauncher) -> Restart:
 
 
 def to_step_ids(task_ids: list[str]) -> set[str | None]:
-    return {getattr(parse_task_id(task_id), "step_id", None) for task_id in task_ids}
+    return {getattr(parse_task_id(task_id), "work_id", None) for task_id in task_ids}
 
 
 def has_resume_event(events: tuple[CampaignEvent, ...]) -> bool:
@@ -268,7 +267,7 @@ def assert_killed_round_resumes(
     assert asked_task_ids | committed_task_ids == to_result_task_ids(reference.events)
     assert to_decided_moves(finished.events) == to_decided_moves(reference.events)
     assert read_head_state_files(path) == read_head_state_files(reference.path)
-    assert find_repo_problems(GitRepo(path), campaign_id=CAMPAIGN_ID) == ()
+    assert find_campaign_problems(path) == ()
 
 
 def test_seeded_kills_after_a_result_or_during_a_transition_resume_the_same_steps(

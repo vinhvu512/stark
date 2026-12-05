@@ -19,7 +19,7 @@ from arf.control.repo.campaign import open_campaign_repo
 from arf.control.repo.layout import EVENT_LOG
 from arf.control.repo.logs import to_jsonl_line
 from arf.control.state_machine.loop import ResultSaver, TaskLauncher, save_transitions_until_idle
-from arf.control.state_machine.open_steps import OpenStep, StepKind
+from arf.control.state_machine.open_steps import OpenStep, Slot, StepKind
 from arf.schemas.campaign_events import CampaignEvent
 from arf.schemas.ledger import LedgerEntry
 from tests.control.state_machine.fake_campaign import (
@@ -61,8 +61,8 @@ class KillingLauncher:
     kill_number: int
     saved_count: int = 0
 
-    def save_attempt(self, task_id: str, open_step: OpenStep, saver: ResultSaver) -> None:
-        self.launcher.save_attempt(task_id, open_step, saver)
+    def save_attempt(self, slot: Slot, open_step: OpenStep, saver: ResultSaver) -> None:
+        self.launcher.save_attempt(slot, open_step, saver)
         self.saved_count += 1
         if self.saved_count == self.kill_number:
             post_kill_signal()

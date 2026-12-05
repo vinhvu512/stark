@@ -22,9 +22,10 @@ from arf.control.repo.step import (
     to_sha256,
 )
 from arf.schemas.base import find_clashing_paths, find_respelled_paths, to_disk_path
-from arf.schemas.campaign_events import RESULT_EVENT_TYPES, CampaignEvent
+from arf.schemas.campaign_events import RESULT_EVENT_TYPES, CampaignEvent, CampaignEventType
 from arf.schemas.ledger import LedgerEntry
 from arf.schemas.tasks.catalog import Task, TaskResult
+from arf.schemas.tasks.task_types.kill_review import KillReviewResult
 from arf.schemas.violations import to_log_line
 
 DRAFT_ONLY_FIELDS = frozenset({"parent_index", "ledger_entries", "has_quarantine"})
@@ -94,13 +95,17 @@ class RepoWriter:
         return self._save_step(step, self.read_saved_state())
 
     def save_result(self, task: Task, task_result: TaskResult, session_folder: Path) -> SavedStep:
-        """Save the step of an adapter's result; files clashing with tracked ones reject it.
+        """Save the step of an adapter's result; it is rejected when its files clash with tracked
+        ones, or when a kill review cites a file that neither HEAD nor the result holds.
 
-        Only HEAD tells a case variant or a file where a folder is tracked, so the check is here.
+        Only HEAD tells which files exist, so these checks are here.
         """
         saved = self.read_saved_state()
         result_step = build_result_step(task, task_result, session_folder)
-        problems = _find_tracked_path_problems(result_step, saved.tracked_paths)
+        problems = [
+            *_find_tracked_path_problems(result_step, saved.tracked_paths),
+            *_find_review_evidence_problems(task_result, result_step, saved.tracked_paths),
+        ]
         if problems:
             reason = to_log_line("; ".join(problems))
             result_step = build_rejected_step(task, task_result, reason=reason)
@@ -250,6 +255,22 @@ def _find_tracked_path_problems(step: Step, tracked_paths: frozenset[str]) -> li
         ("files: both a file and a folder", clashing_paths),
     )
     return [f"{label}: {paths[:MAX_LISTED_PATHS]}" for label, paths in labelled_paths if paths]
+
+
+def _find_review_evidence_problems(
+    task_result: TaskResult, result_step: Step, tracked_paths: frozenset[str]
+) -> list[str]:
+    """A kill review's evidence becomes its verdict's evidence, which must point to real files."""
+    is_accepted = result_step.events[0].event_type is CampaignEventType.RESULT_ACCEPTED
+    review = task_result.output if isinstance(task_result, KillReviewResult) else None
+    if not is_accepted or review is None:
+        return []
+    available_paths = tracked_paths | {repo_file.path for repo_file in result_step.files}
+    return [
+        f"evidence: the kill review cites a missing file {repo_path!r}"
+        for repo_path in find_pointed_paths((), review.evidence)
+        if repo_path not in available_paths
+    ]
 
 
 def _find_pointer_problems(step: Step, tracked_paths: frozenset[str]) -> list[str]:

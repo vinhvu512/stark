@@ -70,6 +70,14 @@ DIRECTION_TRANSITIONS: Mapping[tuple[DirectionStage, DirectionCause], DirectionS
     )
 )
 
+# Every (from, to) pair a direction transition may record but a resume, which returns a paused
+# direction to its `paused_at`; a row that records without moving writes no transition.
+DIRECTION_MOVES: frozenset[tuple[DirectionStage, DirectionStage]] = frozenset(
+    (from_stage, to_stage)
+    for (from_stage, _), to_stage in DIRECTION_TRANSITIONS.items()
+    if to_stage is not from_stage
+)
+
 
 def build_direction_transition(
     state: DirectionState, trigger: DirectionTrigger, *, verdict: KillVerdict | None = None
