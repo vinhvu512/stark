@@ -13,6 +13,7 @@ import pytest
 from arf.jobrunner.docker_command import build_container_name, build_evaluator_container_name
 from arf.jobrunner.docker_job_runner import DockerJobRunner
 from arf.jobrunner.job_folder import build_job_folder
+from arf.jobrunner.job_server import JobServer
 from arf.jobrunner.server_shell import CommandOutput, ServerCommandError, ServerShell
 from arf.jobrunner.settings import EvaluatorSettings, JobRunnerSettings
 from arf.schemas.job_runner import (
@@ -953,3 +954,29 @@ def test_an_evaluator_with_a_link_is_refused(scorer: JobRunner, evaluator_folder
 def test_scoring_without_an_evaluator_is_refused(runner: DockerJobRunner) -> None:
     with pytest.raises(ScoringError, match="no evaluator"):
         runner.read_evaluator_hash()
+
+
+def test_a_lost_server_call_while_saving_keeps_the_container_for_the_retry(
+    scorer: JobRunner,
+    docker: FakeDocker,
+    settings: JobRunnerSettings,
+    code: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    finish_job(scorer, docker, settings, code)
+    real_find_capped_file = JobServer.find_capped_file
+
+    def find_capped_file_after_lost_ssh(server: JobServer, path: str, max_bytes: int) -> bytes:
+        raise ServerUnreachableError(f"ssh dropped reading {path} ({max_bytes})")
+
+    monkeypatch.setattr(JobServer, "find_capped_file", find_capped_file_after_lost_ssh)
+    with pytest.raises(ServerUnreachableError):
+        scorer.score_job("job-1")
+    assert any(name.startswith("arf-eval") for name in docker.containers)
+    monkeypatch.setattr(JobServer, "find_capped_file", real_find_capped_file)
+
+    job_scores = scorer.score_job("job-1")
+
+    assert docker.evaluator_runs == 1
+    assert scorer.read_job_scores("job-1") == (job_scores,)
+    assert not any(name.startswith("arf-eval") for name in docker.containers)
