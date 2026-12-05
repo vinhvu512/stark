@@ -72,6 +72,7 @@ stark/
 │   │       ├── contract_json_schema.py, generated/   exists   the contract's JSON Schema; never edited by hand
 │   │       ├── contract_samples/   exists     one valid contract
 │   │       ├── events.py           exists     session events: tool calls and LLM calls
+│   │       ├── campaign_state.py   exists     campaign and direction states, one transition between two states
 │   │       ├── campaign_events.py, ledger.py   exists   the campaign event log and the Novelty Ledger lines
 │   │       ├── repo_json_schema.py exists     their JSON Schema files in generated/; never edited by hand
 │   │       └── tasks/              exists     task and result schemas
@@ -82,7 +83,7 @@ stark/
 │   │           └── samples/        one valid task and result per task type
 │   ├── arf-control/                exists     control plane (SD §4), deterministic code only
 │   │   └── src/arf/control/
-│   │       ├── state_machine/      campaign and direction states, transitions, main loop
+│   │       ├── state_machine/      exists     campaign and direction state machines, replay from events, state checks, open steps, main loop
 │   │       ├── stages/             per stage: which step comes next, which transition to propose
 │   │       ├── scheduler/          queue, GPU and LLM-budget pools, retries, spend
 │   │       ├── allocator/          DirectionAllocator: confidence-interval promotion rule
@@ -178,7 +179,7 @@ Limits to keep in mind:
 | Task and result payloads (§3.2) | `arf.schemas.tasks`; see [task and result schemas](./task-and-result-schemas.md) |
 | Event payloads (§7.2) | `arf.schemas` |
 | Research Contract and config schemas (§4.6) | `arf.schemas.contract`, `arf.schemas.config` |
-| State machine (§4.1) | `arf.control.state_machine` |
+| State machine (§4.1) | `arf.control.state_machine`; states and transitions in `arf.schemas.campaign_state`; it builds on `arf.control.repo`, which imports nothing from it; see [state machine](./state-machine.md) |
 | Step ordering inside a stage (§5.2, "Stage" in §7.3) | `arf.control.stages` |
 | Scheduler and budget control (§4.2) | `arf.control.scheduler` |
 | DirectionAllocator (§4.3) | `arf.control.allocator` |
