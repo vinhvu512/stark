@@ -15,6 +15,7 @@ from arf.schemas.base import (
     assert_unique,
     to_disk_path,
 )
+from arf.schemas.campaign_state import Transition, TransitionLevel
 from arf.schemas.cost import Cost
 from arf.schemas.references import EvidenceRef, RepoPath
 from arf.schemas.tasks.result import ActualModel, ResultStatus
@@ -54,6 +55,14 @@ REASONED_EVENT_TYPES = frozenset(
         CampaignEventType.RESULT_REJECTED,
     }
 )
+DIRECTION_MOVE_EVENT_TYPES = frozenset(
+    {CampaignEventType.PROMOTION, CampaignEventType.PAUSE, CampaignEventType.KILL}
+)
+DIRECTION_EVENT_TYPES = DIRECTION_MOVE_EVENT_TYPES | {CampaignEventType.RESUME}
+TRANSITION_EVENT_TYPES = DIRECTION_EVENT_TYPES | {
+    CampaignEventType.DECISION,
+    CampaignEventType.GATE,
+}
 
 
 class OutputFile(SchemaModel):
@@ -88,6 +97,7 @@ class CampaignEvent(SchemaModel):
     cost: Cost | None = None
     reason: NonEmptyText | None = None
     evidence: tuple[EvidenceRef, ...] = ()
+    transition: Transition | None = None
 
     @model_validator(mode="after")
     def assert_parent_is_earlier(self) -> Self:
@@ -131,3 +141,25 @@ class CampaignEvent(SchemaModel):
         if has_model and self.event_type not in MODEL_EVENT_TYPES:
             raise ValueError("requested, actual: only on result and LLM-call events")
         return self
+
+    @model_validator(mode="after")
+    def assert_transition_fits_event(self) -> Self:
+        if self.transition is None:
+            self._assert_transition_not_required()
+            return self
+        if self.event_type not in TRANSITION_EVENT_TYPES:
+            raise ValueError(f"transition: not allowed on {self.event_type}")
+        if self.reason is None:
+            raise ValueError("reason: required with a transition")
+        is_direction = self.transition.level is TransitionLevel.DIRECTION
+        if is_direction != (self.direction_id is not None):
+            raise ValueError("direction_id: required with a direction transition, not otherwise")
+        if self.event_type in DIRECTION_EVENT_TYPES and not is_direction:
+            raise ValueError(f"transition: a {self.event_type} moves a direction")
+        return self
+
+    def _assert_transition_not_required(self) -> None:
+        if self.event_type in DIRECTION_MOVE_EVENT_TYPES:
+            raise ValueError(f"transition: a {self.event_type} moves a direction and names how")
+        if self.event_type is CampaignEventType.RESUME and self.direction_id is not None:
+            raise ValueError("transition: a direction's resume names how it moves")

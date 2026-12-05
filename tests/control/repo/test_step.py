@@ -1,3 +1,4 @@
+import dataclasses
 import hashlib
 import unicodedata
 from pathlib import Path
@@ -15,6 +16,7 @@ from arf.control.repo.step import (
     merge_steps,
 )
 from arf.schemas.campaign_events import CampaignEventType
+from arf.schemas.campaign_state import DirectionStage, Transition, TransitionLevel
 from arf.schemas.ledger import DirectionOpened, IdeaKey
 
 from .conftest import build_proposed_file, build_session_folder, read_sample
@@ -252,3 +254,39 @@ def test_a_path_too_long_to_store_rejects_the_result(tmp_path: Path) -> None:
     step = build_result_step(task, task_result, folder)
     assert step.files == ()
     assert step.events[0].event_type is CampaignEventType.RESULT_REJECTED
+
+
+def test_a_step_without_a_transition_keeps_the_digest_it_had_before_the_field() -> None:
+    opened = DirectionOpened(
+        kind="direction_opened",
+        event_id=1,
+        direction_id="d001",
+        idea=IdeaKey(source_task_id="task-003", idea_id="idea-1"),
+    )
+    draft = EventDraft(
+        event_type=CampaignEventType.DECISION,
+        direction_id="d001",
+        reason="shortlist approved",
+        ledger_entries=(opened,),
+    )
+    step = Step(files=(RepoFile("state/campaign.json", b"{}"),), events=(draft,))
+    assert (
+        calculate_step_sha256(step)
+        == "c38726eb5846ecdf894af38289ec290d4688ef3ce81ae43404643faf1b709b1e"
+    )
+
+
+def test_a_transition_changes_the_digest() -> None:
+    plain = EventDraft(event_type=CampaignEventType.PAUSE, direction_id="d001", reason="lost")
+    paused = dataclasses.replace(
+        plain,
+        transition=Transition(
+            level=TransitionLevel.DIRECTION,
+            from_state=DirectionStage.FULL,
+            to_state=DirectionStage.PAUSED,
+            paused_at=DirectionStage.FULL,
+        ),
+    )
+    assert calculate_step_sha256(Step(events=(plain,))) != calculate_step_sha256(
+        Step(events=(paused,))
+    )

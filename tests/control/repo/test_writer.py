@@ -15,6 +15,7 @@ from arf.control.repo.logs import to_events
 from arf.control.repo.step import EventDraft, RepoFile, Step, build_result_step, merge_steps
 from arf.control.repo.writer import RepoWriter, ResultConflictError, StepRefusedError
 from arf.schemas.campaign_events import CampaignEventType, OutputFile
+from arf.schemas.campaign_state import DirectionStage, Transition, TransitionLevel
 from arf.schemas.config import CampaignConfig
 from arf.schemas.ledger import DirectionOpened, IdeaKey
 from arf.schemas.references import FileEvidence
@@ -375,7 +376,18 @@ def test_a_kill_step_after_its_result_was_saved_alone_is_a_conflict(
 ) -> None:
     result_step = build_writing_step(tmp_path / "s")
     head = repo.writer.save_step(result_step).commit
-    kill = EventDraft(event_type=CampaignEventType.KILL, reason="weak", parent_index=0)
+    killed = Transition(
+        level=TransitionLevel.DIRECTION,
+        from_state=DirectionStage.PROBE,
+        to_state=DirectionStage.KILLED,
+    )
+    kill = EventDraft(
+        event_type=CampaignEventType.KILL,
+        direction_id="dir-01",
+        reason="weak",
+        transition=killed,
+        parent_index=0,
+    )
     with pytest.raises(ResultConflictError, match="task-011"):
         repo.writer.save_step(merge_steps(result_step, Step(events=(kill,))))
     assert_unchanged(repo, head)

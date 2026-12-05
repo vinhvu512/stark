@@ -12,6 +12,7 @@ from pydantic import TypeAdapter
 from arf.control.repo.contained_files import UnsafeFileError, read_contained_file
 from arf.control.repo.layout import TASKS_FOLDER, is_writable_by
 from arf.schemas.campaign_events import CampaignEventType, OutputFile
+from arf.schemas.campaign_state import Transition
 from arf.schemas.cost import Cost
 from arf.schemas.harness import RAW_OUTPUT_NAME, WORKSPACE_NAME
 from arf.schemas.ledger import LedgerEntry
@@ -55,6 +56,7 @@ class EventDraft:
     cost: Cost | None = None
     reason: str | None = None
     evidence: tuple[EvidenceRef, ...] = ()
+    transition: Transition | None = None
     parent_id: int | None = None
     parent_index: int | None = None
     ledger_entries: tuple[LedgerEntry, ...] = ()
@@ -137,6 +139,9 @@ def _to_digest_fields(draft: EventDraft) -> dict[str, Any]:
     for entry in fields["ledger_entries"]:
         for field_name in WRITER_SET_LEDGER_FIELDS:
             entry.pop(field_name)
+    # Leaving out an absent transition keeps the digests of steps saved before the field existed.
+    if fields["transition"] is None:
+        fields.pop("transition")
     return fields
 
 
