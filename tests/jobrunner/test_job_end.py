@@ -63,12 +63,11 @@ def test_container_facts_read_labels_state_and_times() -> None:
                 "StartedAt": "2026-12-02T10:00:00Z",
                 "FinishedAt": "0001-01-01T00:00:00Z",
             },
-            "Config": {"Labels": {"arf.gpus": "0,1", "arf.deadline": "1800000000"}},
+            "Config": {"Labels": {"arf.gpus": "0,1"}},
         }
     )
     assert (facts.exit_code, facts.is_oom_killed, facts.finished_at) == (3, True, None)
     assert facts.gpu_indices == (0, 1)
-    assert facts.deadline == datetime.datetime.fromtimestamp(1_800_000_000, UTC)
     assert not facts.is_running
 
 

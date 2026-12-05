@@ -54,16 +54,16 @@ def test_no_answer_from_docker_counts_as_unreachable(stderr: str) -> None:
 
 
 def test_ssh_argv_turns_off_forwarding_and_quotes_the_command() -> None:
-    shell = ServerShell(ssh_host="aivnserver", environment={})
+    shell = ServerShell(ssh_host="gpu-host", environment={})
     argv = shell.build_argv(["/usr/bin/docker", "inspect", "a b", "$HOME"])
     assert argv[:1] == ["ssh"]
     for option in ("-a", "-x", "-T", "BatchMode=yes", "ForwardAgent=no", "ClearAllForwardings=yes"):
         assert option in argv
-    assert argv[-3:] == ["aivnserver", "--", "/usr/bin/docker inspect 'a b' '$HOME'"]
+    assert argv[-3:] == ["gpu-host", "--", "/usr/bin/docker inspect 'a b' '$HOME'"]
 
 
 def test_ssh_exit_255_counts_as_unreachable_only_over_ssh() -> None:
-    assert ServerShell(ssh_host="aivnserver", environment={}).is_unanswered(255, "")
+    assert ServerShell(ssh_host="gpu-host", environment={}).is_unanswered(255, "")
     assert not LOCAL.is_unanswered(255, "")
 
 

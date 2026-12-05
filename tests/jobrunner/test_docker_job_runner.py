@@ -481,11 +481,13 @@ def test_container_left_after_the_report_is_removed(
     assert name_of(settings) not in docker.containers
 
 
-def test_job_past_its_deadline_is_killed_as_over_the_wall_limit(
-    runner: DockerJobRunner, docker: FakeDocker, settings: JobRunnerSettings, code: Path
+def test_job_past_its_wall_limit_and_grace_is_killed_as_over_the_wall_limit(
+    runner: DockerJobRunner, settings: JobRunnerSettings, code: Path
 ) -> None:
     runner.start_job(to_spec(), code_folder=code)
-    docker.containers[name_of(settings)]["Config"]["Labels"]["arf.deadline"] = "1"
+    started_path = job_path(settings) / "started.json"
+    started = json.loads(started_path.read_text())
+    started_path.write_text(json.dumps({**started, "started_at": "2026-01-01T00:00:00+00:00"}))
     status = runner.read_job_status("job-1")
     report = runner.find_job_report("job-1")
     assert report is not None
@@ -590,7 +592,32 @@ def test_campaign_listing_reads_every_job_without_writing(
     assert listing.unreadable_job_ids == ("broken",)
     assert not (job_path(settings, "ended") / "report.json").exists()
     assert name_of(settings, "ended") in docker.containers
-    assert [call[0] for call in docker.calls[calls_before:]] == ["ps", "container"]
+    assert {call[0] for call in docker.calls[calls_before:]} == {"ps", "container"}
+
+
+def test_campaign_listing_survives_a_job_finalized_between_list_and_inspect(
+    runner: DockerJobRunner,
+    docker: FakeDocker,
+    settings: JobRunnerSettings,
+    code: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    for job_id in ("done", "running"):
+        runner.start_job(to_spec(job_id=job_id, gpu_count=0), code_folder=code)
+    docker.end(name_of(settings, "done"), 0)
+    other = DockerJobRunner(settings, shell=FakeShell(docker))
+    list_containers = docker.answer
+
+    def finalize_after_listing(arguments: list[str]) -> bytes:
+        listed = list_containers(arguments)
+        if arguments[0] == "ps" and name_of(settings, "done") in docker.containers:
+            other.read_job_status("done")
+        return listed
+
+    monkeypatch.setattr(docker, "answer", finalize_after_listing)
+    listing = runner.read_campaign_jobs("campaign-1")
+    states = {status.job_id: status.state for status in listing.statuses}
+    assert states == {"done": JobState.SUCCEEDED, "running": JobState.RUNNING}
 
 
 def test_overlapping_start_with_other_code_never_touches_the_first_starts_code(

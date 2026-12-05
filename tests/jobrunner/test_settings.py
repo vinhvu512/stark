@@ -8,7 +8,7 @@ from arf.jobrunner.settings import JobRunnerSettings
 
 def to_settings(**changes: Any) -> JobRunnerSettings:
     return JobRunnerSettings.model_validate(
-        {"ssh_host": "aivnserver", "storage_root": "/srv/arf", "gpu_indices": (0,), **changes}
+        {"ssh_host": "gpu-host", "storage_root": "/srv/arf", "gpu_indices": (0,), **changes}
     )
 
 

@@ -56,7 +56,7 @@ def test_hash_tree_hashes_regular_files_and_skips_the_rest(tmp_path: Path) -> No
     unreadable.write_bytes(b"x")
     unreadable.chmod(0)
     try:
-        tree = json.loads(post("hash-tree", str(folder), "100", "1000000"))
+        tree = json.loads(post("hash-tree", str(folder), "100", "1000000", "60"))
     finally:
         unreadable.chmod(0o600)
     assert tree["files"] == [
@@ -73,9 +73,9 @@ def test_hash_tree_hashes_regular_files_and_skips_the_rest(tmp_path: Path) -> No
 def test_hash_tree_stops_hashing_past_the_caps(tmp_path: Path) -> None:
     for index in range(5):
         (tmp_path / f"file-{index}").write_bytes(b"12345")
-    by_count = json.loads(post("hash-tree", str(tmp_path), "2", "1000"))
+    by_count = json.loads(post("hash-tree", str(tmp_path), "2", "1000", "60"))
     assert (len(by_count["files"]), len(by_count["skipped"])) == (2, 3)
-    by_bytes = json.loads(post("hash-tree", str(tmp_path), "100", "12"))
+    by_bytes = json.loads(post("hash-tree", str(tmp_path), "100", "12", "60"))
     assert (len(by_bytes["files"]), len(by_bytes["skipped"])) == (2, 3)
 
 
@@ -129,9 +129,21 @@ def test_list_jobs_returns_only_the_campaigns_jobs(tmp_path: Path) -> None:
 def test_hash_tree_lists_skipped_paths_up_to_a_cap(tmp_path: Path) -> None:
     for index in range(server_files.MAX_LISTED_SKIPPED + 3):
         (tmp_path / f"file-{index}").write_bytes(b"1")
-    tree = json.loads(post("hash-tree", str(tmp_path), "1", "1000000"))
+    tree = json.loads(post("hash-tree", str(tmp_path), "1", "1000000", "60"))
     assert len(tree["skipped"]) == server_files.MAX_LISTED_SKIPPED
     assert tree["unlisted"] == 2
+
+
+def test_hash_tree_counts_every_entry_past_its_read_caps(tmp_path: Path) -> None:
+    folders = [tmp_path / name for name in ("a", "b", "c")]
+    for folder in folders:
+        folder.mkdir()
+        for index in range(800):
+            (folder / f"link-{index}").symlink_to(tmp_path)
+    (folders[0] / "late.bin").write_bytes(b"1")
+    tree = json.loads(post("hash-tree", str(tmp_path), "5", "1000000", "60"))
+    assert tree["files"] == []
+    assert len(tree["skipped"]) + tree["unlisted"] == 3 * 800 + 1
 
 
 def test_list_jobs_names_an_unreadable_job_folder(tmp_path: Path) -> None:

@@ -35,7 +35,6 @@ def to_command(
         settings=settings,
         gpu_indices=gpus,
         account_ids=(1000, 1000),
-        deadline=1_800_000_000,
         code_sha256=CODE_SHA256,
     )
 
@@ -53,7 +52,7 @@ def test_container_name_carries_the_storage_root_tag() -> None:
         "1000:1000",
         "/tmp:size=1073741824,nosuid,nodev",
         "--init=false",
-        "--label=arf.deadline=1800000000",
+        "--label=arf.gpus=0",
         "--label=arf.campaign_id=campaign-1",
         "max-file=1",
         "compress=false",
@@ -115,6 +114,5 @@ def test_root_uid_is_refused() -> None:
             settings=SETTINGS,
             gpu_indices=(0,),
             account_ids=(0, 0),
-            deadline=1,
             code_sha256=CODE_SHA256,
         )

@@ -47,11 +47,6 @@ class ContainerFacts(NamedTuple):
         return tuple(int(index) for index in gpus.split(",") if index)
 
     @property
-    def deadline(self) -> datetime.datetime:
-        seconds = int(self.labels[f"{LABEL_PREFIX}deadline"])
-        return datetime.datetime.fromtimestamp(seconds, datetime.UTC)
-
-    @property
     def is_running(self) -> bool:
         return self.docker_state in RUNNING_DOCKER_STATES
 

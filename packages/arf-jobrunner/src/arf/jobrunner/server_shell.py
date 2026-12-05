@@ -21,7 +21,8 @@ PASSED_VARIABLES = (
     "DOCKER_CERT_PATH",
     "DOCKER_TLS_VERIFY",
 )
-# The account on the far side is shared, so nothing of this host is forwarded to it.
+# The account on the far side is shared, so nothing of this host is forwarded to it. ssh's own
+# warnings are silenced because stderr ends up in job logs.
 SSH_OPTIONS = (
     "-a",
     "-x",
@@ -38,6 +39,8 @@ SSH_OPTIONS = (
     "PermitLocalCommand=no",
     "-o",
     "RequestTTY=no",
+    "-o",
+    "LogLevel=ERROR",
 )
 SSH_FAILURE_EXIT_CODE = 255
 # Docker before 29 and from 29 on word these differently; both are kept.

@@ -9,11 +9,12 @@ import io
 import json
 import os
 import shutil
+import signal
 import stat
 import sys
 import tarfile
 import uuid
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from typing import cast
 
 MISSING_FILE_EXIT_CODE = 3
@@ -52,55 +53,76 @@ def build_hash_tree(folder: str, *, max_files: int, max_bytes: int) -> dict[str,
     """Hash readable regular files under `folder`, never following a link.
 
     Links, other file types, unreadable entries and files past either cap are skipped; past
-    `MAX_LISTED_SKIPPED` they are only counted, as `unlisted`.
+    `MAX_LISTED_SKIPPED` they are only counted, as `unlisted`. Once `max_files` are hashed, or
+    `max_files + MAX_LISTED_SKIPPED` entries skipped, the rest are counted without being read.
     """
-    files: list[object] = []
+    files: list[dict[str, object]] = []
     skipped: list[str] = []
+    skipped_count = 0
     total_bytes = 0
-    for relative_path, entry_stat in _read_tree(folder, skipped):
-        size = entry_stat.st_size
-        is_hashable = stat.S_ISREG(entry_stat.st_mode)
-        if not is_hashable or len(files) >= max_files or total_bytes + size > max_bytes:
-            skipped.append(relative_path)
+    for relative_path, entry in _walk_tree(folder):
+        stored = None
+        if len(files) < max_files and skipped_count < max_files + MAX_LISTED_SKIPPED:
+            stored = _find_stored_file(folder, relative_path, entry, max_bytes - total_bytes)
+        if stored is not None:
+            total_bytes += cast(int, stored["size_bytes"])
+            files.append(stored)
             continue
-        digest = _find_file_digest(os.path.join(folder, relative_path))
-        if digest is None:
+        skipped_count += 1
+        if len(skipped) < MAX_LISTED_SKIPPED:
             skipped.append(relative_path)
-            continue
-        total_bytes += size
-        files.append({"path": relative_path, "sha256": digest, "size_bytes": size})
-    listed = skipped[:MAX_LISTED_SKIPPED]
-    return {"files": files, "skipped": listed, "unlisted": len(skipped) - len(listed)}
+    return {"files": files, "skipped": skipped, "unlisted": skipped_count - len(skipped)}
 
 
-def _read_tree(folder: str, skipped: list[str]) -> list[tuple[str, os.stat_result]]:
-    """Every non-folder entry below `folder` with its own stat; links are not followed."""
-    entries: list[tuple[str, os.stat_result]] = []
+def _walk_tree(folder: str) -> Iterator[tuple[str, os.DirEntry[str] | None]]:
+    """Every non-folder entry below `folder`, links not followed; None marks unreadable folders."""
     pending = [""]
     while pending:
-        listed = _read_folder(folder, pending.pop(), skipped)
-        pending.extend(path for path, found in listed if stat.S_ISDIR(found.st_mode))
-        entries.extend((path, found) for path, found in listed if not stat.S_ISDIR(found.st_mode))
-    return entries
+        relative_folder = pending.pop()
+        sub_folders, entries = _read_folder(folder, relative_folder)
+        pending.extend(sub_folders)
+        yield from entries
 
 
 def _read_folder(
-    folder: str, relative_folder: str, skipped: list[str]
-) -> list[tuple[str, os.stat_result]]:
-    """The entries of one folder with their own stat; what cannot be read goes to `skipped`."""
+    folder: str, relative_folder: str
+) -> tuple[list[str], list[tuple[str, os.DirEntry[str] | None]]]:
+    """The sub-folders and other entries of one folder, sorted, with no stat of their own."""
     try:
         listed = sorted(os.scandir(os.path.join(folder, relative_folder)), key=lambda e: e.name)
     except OSError:
-        skipped.append(relative_folder or ".")
-        return []
-    entries: list[tuple[str, os.stat_result]] = []
-    for entry in listed:
-        relative_path = os.path.join(relative_folder, entry.name)
-        try:
-            entries.append((relative_path, entry.stat(follow_symlinks=False)))
-        except OSError:
-            skipped.append(relative_path)
-    return entries
+        return [], [(relative_folder or ".", None)]
+    paths = [(os.path.join(relative_folder, entry.name), entry) for entry in listed]
+    sub_folders = [path for path, entry in paths if _is_folder(entry)]
+    others: list[tuple[str, os.DirEntry[str] | None]] = [
+        (path, entry) for path, entry in paths if not _is_folder(entry)
+    ]
+    return sub_folders, others
+
+
+def _is_folder(entry: os.DirEntry[str]) -> bool:
+    try:
+        return entry.is_dir(follow_symlinks=False)
+    except OSError:
+        return False
+
+
+def _find_stored_file(
+    folder: str, relative_path: str, entry: os.DirEntry[str] | None, bytes_left: int
+) -> dict[str, object] | None:
+    """The file's hash entry, or None when it is not a readable regular file within `bytes_left`."""
+    if entry is None:
+        return None
+    try:
+        entry_stat = entry.stat(follow_symlinks=False)
+    except OSError:
+        return None
+    if not stat.S_ISREG(entry_stat.st_mode) or entry_stat.st_size > bytes_left:
+        return None
+    digest = _find_file_digest(os.path.join(folder, relative_path))
+    if digest is None:
+        return None
+    return {"path": relative_path, "sha256": digest, "size_bytes": entry_stat.st_size}
 
 
 def _find_file_digest(path: str) -> str | None:
@@ -231,7 +253,9 @@ def _post_read_file(operands: Sequence[str]) -> int:
 
 
 def _post_hash_tree(operands: Sequence[str]) -> int:
-    folder, max_files, max_bytes = operands
+    folder, max_files, max_bytes, time_limit = operands
+    # The caller's timeout only ends its ssh; this ends the hashing on the server too.
+    signal.alarm(int(time_limit))
     tree = build_hash_tree(folder, max_files=int(max_files), max_bytes=int(max_bytes))
     return _print_json(tree)
 

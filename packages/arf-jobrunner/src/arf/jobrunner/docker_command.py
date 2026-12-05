@@ -18,16 +18,14 @@ def build_container_name(settings: JobRunnerSettings, job_id: str) -> str:
 
 
 def build_labels(
-    spec: JobSpec, *, settings: JobRunnerSettings, gpu_indices: Sequence[int], deadline: int
+    spec: JobSpec, *, settings: JobRunnerSettings, gpu_indices: Sequence[int]
 ) -> dict[str, str]:
-    """`deadline` is the Unix time past which any read stops the job."""
     return {
         "kind": JOB_KIND,
         "root": settings.root_tag,
         "job_id": spec.job_id,
         "campaign_id": spec.campaign_id,
         "gpus": ",".join(str(index) for index in gpu_indices),
-        "deadline": str(deadline),
     }
 
 
@@ -37,14 +35,13 @@ def build_run_command(
     settings: JobRunnerSettings,
     gpu_indices: Sequence[int],
     account_ids: tuple[int, int],
-    deadline: int,
     code_sha256: str,
 ) -> list[str]:
     """Return the `docker run` argv; raise ValueError for a uid of 0 or an unsafe mount path."""
     uid, gid = account_ids
     if uid == 0:
         raise ValueError("jobs never run as root")
-    labels = build_labels(spec, settings=settings, gpu_indices=gpu_indices, deadline=deadline)
+    labels = build_labels(spec, settings=settings, gpu_indices=gpu_indices)
     command = [settings.docker_path, "run", "--detach", "--pull", "never", "--init=false"]
     command += ["--name", build_container_name(settings, spec.job_id)]
     command += [f"--label={LABEL_PREFIX}{name}={label}" for name, label in labels.items()]

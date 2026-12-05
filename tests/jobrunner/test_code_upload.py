@@ -64,6 +64,19 @@ def test_code_over_the_size_cap_is_refused(tmp_path: Path) -> None:
         build_code_archive(root, max_bytes=10)
 
 
+@pytest.mark.parametrize("unreadable", ["pkg/nested", "pkg/nested/model.py"])
+def test_unreadable_code_is_refused_not_skipped(tmp_path: Path, unreadable: str) -> None:
+    root = build_tree(tmp_path / "code")
+    target = root / unreadable
+    original_mode = target.stat().st_mode
+    target.chmod(0)
+    try:
+        with pytest.raises(JobStartError, match="cannot be read"):
+            build_code_archive(root)
+    finally:
+        target.chmod(original_mode)
+
+
 def test_missing_folder_is_refused(tmp_path: Path) -> None:
     with pytest.raises(JobStartError, match="not a folder"):
         build_code_archive(tmp_path / "missing")

@@ -158,14 +158,11 @@ class DockerJobRunner:
         self, spec_file: SpecFile, folder: JobFolder, gpu_indices: tuple[int, ...]
     ) -> JobStatus:
         spec = spec_file.spec
-        now = self.server.read_server_time()
-        deadline = int(now.timestamp()) + spec.max_wall_seconds + self.settings.stop_grace_seconds
         command = build_run_command(
             spec,
             settings=self.settings,
             gpu_indices=gpu_indices,
             account_ids=self._read_account_ids(),
-            deadline=deadline,
             code_sha256=spec_file.code_sha256,
         )
         try:
@@ -267,7 +264,8 @@ class DockerJobRunner:
     ) -> JobStatus:
         if not facts.is_running:
             return to_report_status(self._save_report(spec, folder, started, facts))
-        if self.server.read_server_time() < facts.deadline:
+        latest_end = to_latest_end(spec, started, self.settings.stop_grace_seconds)
+        if self.server.read_server_time() < latest_end:
             return to_running_status(spec, started)
         self.server.save_new_file(folder.wall_limit_killed, b"")
         name = self._to_name(spec.job_id)

@@ -14,7 +14,6 @@ from arf.jobrunner.server_shell import ServerCommandError, ServerShell, is_missi
 from arf.jobrunner.settings import JobRunnerSettings
 
 HELPER_SOURCE = Path(server_files.__file__).read_text(encoding="utf-8")
-LOG_TAIL_LINES = 10_000
 MISSING_IMAGE_TEXT = "no such image"
 NOT_RUNNING_TEXT = "is not running"
 REMOVAL_IN_PROGRESS_TEXT = "is already in progress"
@@ -81,6 +80,7 @@ class JobServer:
             folder_path,
             str(self.settings.hash_max_files),
             str(self.settings.hash_max_bytes),
+            str(self.settings.finalize_timeout_seconds),
             timeout=self.settings.finalize_timeout_seconds,
         )
         tree = cast(dict[str, object], json.loads(hashed))
@@ -101,6 +101,7 @@ class JobServer:
         return to_container_facts(cast(list[dict[str, object]], json.loads(inspected))[0])
 
     def read_campaign_containers(self, root_tag: str, campaign_id: str) -> list[ContainerFacts]:
+        """One inspect per container: another process may remove one after it is listed."""
         ids = self.post_docker(
             "ps",
             "--all",
@@ -111,10 +112,8 @@ class JobServer:
             "--filter",
             f"label={LABEL_PREFIX}campaign_id={campaign_id}",
         ).split()
-        if not ids:
-            return []
-        inspected = self.post_docker("container", "inspect", *(item.decode() for item in ids))
-        return [to_container_facts(entry) for entry in json.loads(inspected)]
+        containers = [self.find_container(item.decode()) for item in ids]
+        return [facts for facts in containers if facts is not None]
 
     def read_busy_gpus(self) -> set[int]:
         """GPUs bound to any job on this daemon, whatever its storage root: the GPU is shared."""
@@ -137,8 +136,10 @@ class JobServer:
         return True
 
     def read_logs(self, name: str) -> bytes:
-        """Empty when another process removed the container after it ended."""
-        argv = [self.settings.docker_path, "logs", "--tail", str(LOG_TAIL_LINES), name]
+        """Its stdout, then its stderr, as kept by the log driver; empty when another process
+        removed the container after it ended.
+        """
+        argv = [self.settings.docker_path, "logs", name]
         try:
             output = self.shell.post_command(argv, timeout=self.settings.finalize_timeout_seconds)
         except ServerCommandError as error:
