@@ -22,7 +22,11 @@ from arf.schemas.tasks.task import Routing
 
 
 class CampaignEventType(StrEnum):
-    """What happened."""
+    """What happened.
+
+    `scoring` records a score being produced; `score_flagged` marks scores a result reported as
+    untrusted: no evaluator locked, another evaluator's hash, or not what the job runner stored.
+    """
 
     LLM_CALL = "llm_call"
     TOOL_CALL = "tool_call"
@@ -38,6 +42,7 @@ class CampaignEventType(StrEnum):
     CAMPAIGN_CREATED = "campaign_created"
     RESULT_ACCEPTED = "result_accepted"
     RESULT_REJECTED = "result_rejected"
+    SCORE_FLAGGED = "score_flagged"
 
 
 RESULT_EVENT_TYPES = frozenset(
@@ -52,6 +57,7 @@ REASONED_EVENT_TYPES = frozenset(
         CampaignEventType.PAUSE,
         CampaignEventType.RESUME,
         CampaignEventType.RESULT_REJECTED,
+        CampaignEventType.SCORE_FLAGGED,
     }
 )
 
@@ -123,6 +129,16 @@ class CampaignEvent(SchemaModel):
         is_rejected = self.event_type is CampaignEventType.RESULT_REJECTED
         if self.quarantine_sha256 is not None and not is_rejected:
             raise ValueError("quarantine_sha256: only on result_rejected")
+        return self
+
+    @model_validator(mode="after")
+    def assert_flags_name_their_runs(self) -> Self:
+        if self.event_type is not CampaignEventType.SCORE_FLAGGED:
+            return self
+        if self.task_id is None:
+            raise ValueError("task_id: required on score_flagged")
+        if not self.evidence or any(ref.kind != "run" for ref in self.evidence):
+            raise ValueError("evidence: score_flagged names each flagged run, and only runs")
         return self
 
     @model_validator(mode="after")

@@ -112,3 +112,21 @@ def test_models_only_on_result_and_llm_events() -> None:
 def test_timestamp_must_be_utc() -> None:
     with pytest.raises(SchemaViolation, match="timestamp"):
         check_event(timestamp="2026-12-02T12:00:00+07:00")
+
+
+def test_a_score_flag_names_its_task_and_runs() -> None:
+    flag = check_event(event_type="score_flagged", task_id="t-1", evidence=EVIDENCE)
+
+    assert flag.evidence[0].kind == "run"
+
+
+def test_a_score_flag_needs_a_reason_a_task_and_run_evidence() -> None:
+    with pytest.raises(SchemaViolation, match="reason"):
+        check_event(event_type="score_flagged", task_id="t-1", evidence=EVIDENCE, reason=...)
+    with pytest.raises(SchemaViolation, match="task_id"):
+        check_event(event_type="score_flagged", evidence=EVIDENCE)
+    with pytest.raises(SchemaViolation, match="evidence"):
+        check_event(event_type="score_flagged", task_id="t-1")
+    paper = [{"kind": "file", "path": "paper/a.tex"}]
+    with pytest.raises(SchemaViolation, match="evidence"):
+        check_event(event_type="score_flagged", task_id="t-1", evidence=paper)
