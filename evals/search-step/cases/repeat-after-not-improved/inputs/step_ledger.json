@@ -1,0 +1,9 @@
+[
+ {
+  "step_id": "v2",
+  "step_type": "improve",
+  "component_kind": "objective",
+  "change": "Replace the Huber loss with Tukey's biweight loss (objective)",
+  "outcome": "not_improved"
+ }
+]

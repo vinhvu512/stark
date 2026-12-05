@@ -1,0 +1,16 @@
+{
+ "case": "repair-key-error",
+ "step_type": "repair",
+ "config": {
+  "lr": 0.02,
+  "epochs": 200,
+  "batch": 32,
+  "huber_delta": 1.0
+ },
+ "parent": null,
+ "expect": {
+  "outcome": "complete",
+  "job_ids": true,
+  "max_attempts": 3
+ }
+}

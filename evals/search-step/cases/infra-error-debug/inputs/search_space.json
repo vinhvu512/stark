@@ -1,0 +1,26 @@
+{
+ "lr": {
+  "default": 0.02,
+  "range": [
+   0.001,
+   0.1
+  ],
+  "scale": "log"
+ },
+ "epochs": {
+  "default": 200,
+  "range": [
+   50,
+   400
+  ],
+  "scale": "linear"
+ },
+ "batch": {
+  "default": 32,
+  "range": [
+   8,
+   128
+  ],
+  "scale": "log"
+ }
+}

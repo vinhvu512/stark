@@ -1,0 +1,22 @@
+{
+ "kind": "development_base",
+ "paper_id": "toy-ls",
+ "roles": [
+  "development_base",
+  "strongest",
+  "closest"
+ ],
+ "benchmarks": [
+  "toy robust regression"
+ ],
+ "run_mode": "rerun",
+ "published": {
+  "quote": "least squares reaches RMSE 0.45 on the clean test split",
+  "locator": "README",
+  "setting": "200 epochs, lr 0.02, batch 32"
+ },
+ "code": {
+  "repo_url": "{BASELINE_REPO}",
+  "official": true
+ }
+}

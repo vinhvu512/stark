@@ -137,7 +137,7 @@ def build_views(contract_result: Json) -> dict[str, Json]:
             ],
         },
     }
-    for block in ("resources", "taste"):
+    for block in ("resources", "taste", "evaluation"):
         if contract.get(block):
             views[f"contract.{block}"] = contract[block]
     return views

@@ -1,0 +1,205 @@
+{
+ "idea_id": "I1",
+ "operator": "contradiction_lens",
+ "operator_fields": {
+  "contradiction_ids": [
+   "C6",
+   "C11",
+   "C2",
+   "C13"
+  ],
+  "conflict": "One line of work finds an internal counter that updates with every item (C6) and count evidence that is strong at the projection stage (C13). Another finds that separation between counts collapses as numerosity rises because attention compresses during aggregation (C11). Both cannot describe one unbounded counting mechanism. Setting differences: C6 uses controlled repeated items at small counts; C11 sweeps numerosity upward; C2 locates the collapse at the number-token mapping on non-overlapping one-patch stimuli (C3, C4).",
+  "resolving_mechanism": "Heads that read the visual tokens of the counted category normalise their attention with softmax over all keys. If N instance tokens share a logit s against a background or sink mass B, the instance share is N e^s / (N e^s + B). While N e^s << B, this share grows linearly in N, so a per-item counter works (C6). Once N e^s >> B, the share saturates near 1 and the head outputs the mean of instance values, which does not depend on N. The count then survives only in the vanishing background share, so separation between N and N+1 shrinks like 1/N^2 (C11). Both findings hold, on either side of a saturation count N* ~ B/e^s. Raising B by a constant null-key logit offset (zero value) moves N* up by a factor of e^offset without any count signal."
+ },
+ "title": "Softmax saturation in visual aggregation heads explains count collapse",
+ "delta_statement": "Reformulate counting as density regression instead of next-token prediction: a new head of learnable slot queries cross-attends over the frozen vision encoder's patch tokens and is trained with a density-map loss; the language decoder is no longer used to produce the count.",
+ "hypothesis": {
+  "claim": "Counting fails past a model-specific count because softmax normalisation in the aggregation heads saturates the share of attention mass on instance tokens, so their output stops depending on N. A zero-value null key with a logit offset keeps the share in its linear range and restores separation of counts at high N.",
+  "prediction": "On Qwen2-VL-7B and LLaVA-1.5-7B as released, the null-key offset at the top aggregation heads lowers MAE on the densest bin (UNICBench Hard >100; CountQA top count quartile) by at least 15% relative to the unmodified model, and by at least 10% relative to the same offset on random heads at equal tuning, with no more than 0.5 absolute MAE change on the Easy bin (1-10). Probe rung, 1 seed, then 3 seeds at subset.",
+  "falsifier": "One of two results refutes the claim. (a) In the identified heads the instance share does not saturate (median below 0.8) at the count where the probe separation between adjacent counts collapses. (b) The calibrated offset does not beat the random-head control on hardest-bin MAE by 10% relative, or it shifts N* by less than half the predicted factor e^offset.",
+  "mechanism_prediction": "Measure the instance-token share of attention mass in the aggregation heads as a function of the ground-truth count. It should rise and saturate near N*, and the probe separation between adjacent counts should fall at the same N*. After the offset, the share should fall below 0.6 at the old N*, and the separation curve should shift right by about e^offset.",
+  "rival_explanations": [
+   {
+    "class": "competing_mechanism",
+    "how_to_rule_out": "The offset also lowers the total visual attention, which could help by reducing text-prior interference rather than by un-saturating. Control: apply the same total-mass reduction by temperature scaling of all visual keys (not a null key). This keeps the instance share saturated, and the claim predicts no gain from it."
+   },
+   {
+    "class": "tuning_budget",
+    "how_to_rule_out": "Choose the offset only from unlabeled images (target: instance share at most 0.5 at the 90th percentile of attention concentration), with no count labels. Give the random-head and temperature controls the same offset grid."
+   },
+   {
+    "class": "benchmark_specificity",
+    "how_to_rule_out": "Report UNICBench Hard and the top CountQA count quartile separately, with HoloCount high-density as a held-out check. Require the gain on at least 2 of the 3."
+   },
+   {
+    "class": "seed_variance",
+    "how_to_rule_out": "Inference is deterministic under greedy decoding. Seeds vary the image subsample and head-selection split; report 3 subsamples with a bootstrap CI."
+   }
+  ]
+ },
+ "contribution": {
+  "target_level": "L3",
+  "level_argument": "Not L2: the explanation names a quantity (the instance share of softmax mass in aggregation heads) that predicts where separation collapses, and the intervention acts on that quantity alone with no count signal. C11 describes the collapse but its fix is count-trained (C12). The paper needs the head-level ablation (null key on identified vs random heads, versus temperature control) on 2 models and 2 benchmarks, a few dozen GPU-hours that fit one RTX 4090. The closest work, a training-free correction of softmax attention-mass dilution for speculative decoding (W7220683725), sharpens top-k mass. It has neither the cardinality readout nor a mass-capping objective set from attention statistics. If the gain holds on only one model family, the level drops to L2.",
+  "new_component": {
+   "description": "A per-head zero-value null key whose logit offset is set from unlabeled attention statistics to keep the instance share of mass below saturation, so that the head output grows with set size. Covering papers either sharpen mass onto top keys or describe sinks as training-time rescalers; none caps instance mass to keep cardinality readable.",
+   "absent_from": [
+    "W7220683725",
+    "W7127138976"
+   ]
+  },
+  "mechanism_type": "inference_or_decoding",
+  "change_layer": "inference"
+ },
+ "nearest_neighbours": [
+  {
+   "id": "P45",
+   "overlap": "Names the collapse of count separation with numerosity, attributed to attention compression during aggregation (C11).",
+   "difference": "Fixes it with a trained module on counting data (C12). It does not model the softmax share or give a count-free intervention.",
+   "mechanism_match": "different"
+  },
+  {
+   "id": "P2",
+   "overlap": "Finds a per-item internal counter stored in the final token (C6).",
+   "difference": "Does not explain why the counter stops working at high counts. No intervention on attention normalisation.",
+   "mechanism_match": "different"
+  },
+  {
+   "id": "P42",
+   "overlap": "Reweights decoder attention toward visual tokens as a counting intervention (C49).",
+   "difference": "Scales attention toward visual tokens, which makes instance mass saturate sooner. The idea instead caps the instance share with a null key in selected heads.",
+   "mechanism_match": "different"
+  },
+  {
+   "id": "P10",
+   "overlap": "Modulates information flow at inference to improve perception (C53, C73).",
+   "difference": "Targets attention to irrelevant tokens, not the dependence of mass on set size. Not about counting cardinality.",
+   "mechanism_match": "different"
+  },
+  {
+   "id": "W7220683725",
+   "overlap": "A training-free correction of softmax attention-mass dilution as the number of keys grows.",
+   "difference": "Speculative decoding in text LMs. It scales queries to concentrate mass on top-k keys, the opposite direction, and reads no cardinality.",
+   "mechanism_match": "other_setting"
+  }
+ ],
+ "why_not_done": "Stage-wise counting analyses so far use stimuli at counts below 10 and sized to one patch (C3, C4, C8), where saturation is not reached. The paper that names attention compression (P45, C11) went to a count-trained fix (C12). Work on sinks and mass dilution lives in LLM efficiency and training-stability papers (W7220683725, W7127138976), which do not cite VLM counting.",
+ "cheapest_refuting_experiment": {
+  "design": "Qwen2-VL-7B as released. Find aggregation heads as the top 16 heads by attention from the answer position onto category-region visual tokens, on 200 unlabeled natural images. On 300 UNICBench images across bins, record the instance share per head (ground-truth points used only for measurement) and fit a ridge probe for adjacent-count separation at the answer position. Add the null key with the offset calibrated on the unlabeled set. Compare hardest-bin MAE with: no change, the same offset on 16 random heads, and temperature scaling of visual keys.",
+  "rung": "probe",
+  "baseline": "Unmodified Qwen2-VL-7B, greedy decoding, UNICBench prompt protocol; random-head and temperature controls at the same offset grid",
+  "est_gpu_hours": 6,
+  "decision_rule": "Kill if the median instance share at the collapse count is below 0.8. Also kill if, after equal tuning of the offset grid for all arms, the calibrated null key does not lower UNICBench Hard MAE by at least 10% relative to the better of the random-head and temperature controls."
+ },
+ "ablation_that_isolates_mechanism": "Same null-key offset on identified aggregation heads vs random heads vs a temperature change that removes the same total visual mass but keeps the instance share saturated. Only the first should move N* and hardest-bin MAE.",
+ "resource_estimate": {
+  "probe": 6,
+  "subset": 25,
+  "full": 70,
+  "seeds": 40,
+  "min_gpu": "1x 24 GB (RTX 4090), bf16, batch 1, eager attention to expose weights"
+ },
+ "risks": [
+  {
+   "risk": "Own assumption: counting is read from a few heads whose instance tokens share similar logits. If the count is distributed over many heads or comes from the MLP, capping mass in 16 heads will not move it.",
+   "answer": "C6 places the counter in the final token, which is consistent with attention readout. The probe measures the share of answer-position variance explained by the identified heads before any intervention, and stops if it is below 30%.",
+   "flag": null
+  },
+  {
+   "risk": "Strongest rejection: 'Attention dilution and sinks are known; this is a known LLM phenomenon relabelled for counting, and the gain on >100 objects will be small against an MAE of 222.'",
+   "answer": "The novelty claim is the cardinality readout and the mass cap set from attention statistics, which the dilution work lacks (it sharpens mass). The quick check found mechanism-adjacent work in other settings, so refutation-scan should test it. The gain is measured relatively and on N*, not only on absolute MAE.",
+   "flag": "similar_work",
+   "evidence_ids": [
+    "W7220683725",
+    "W7127138976"
+   ]
+  },
+  {
+   "risk": "Outside-family alternative: tiling the image (divide-and-conquer, C43) keeps each tile below N* and could lower MAE more simply.",
+   "answer": "Tiling is a valid comparator and is added as a baseline. It needs per-tile counting and summation, and fails on instances cut by tile borders. The idea explains why tiling works (it keeps each tile below N*), and that is testable: tiling gains should vanish when N per tile exceeds N*.",
+   "flag": null
+  },
+  {
+   "risk": "Trivial derivation: could one derive it in an afternoon from P45's attention compression claim (C11)?",
+   "answer": "C11 names compression but not the softmax-share quantity, the saturation count, or a count-free cap. The step from C11 to a null-key offset is short once the share model is written, so the level argument rests on the measured N* shift, not on the idea alone.",
+   "flag": "looks_obvious",
+   "evidence_ids": [
+    "P45",
+    "C11"
+   ]
+  },
+  {
+   "risk": "Lock-in: depends on softmax attention in the LM. Models with gated or linear attention would not saturate this way.",
+   "answer": "Both in-scope families (Qwen2-VL, LLaVA-1.5) use softmax attention, and the claim is limited to them.",
+   "flag": null
+  }
+ ],
+ "grounded_in": [
+  "C6",
+  "C11",
+  "C2",
+  "C13",
+  "C3",
+  "C4",
+  "C12",
+  "O2",
+  "A2",
+  "P45",
+  "P2"
+ ],
+ "prior_art_check": {
+  "status": "suspected_duplicate",
+  "queries": [
+   {
+    "qid": "I1a2",
+    "kind": "mechanism",
+    "text": "attention normalization counting vision-language"
+   },
+   {
+    "qid": "I1b2",
+    "kind": "cross_field",
+    "text": "softmax attention cardinality"
+   },
+   {
+    "qid": "I1c2",
+    "kind": "terminology",
+    "text": "attention sink counting"
+   },
+   {
+    "qid": "I1d2",
+    "kind": "effect",
+    "text": "attention dilution object counting"
+   }
+  ],
+  "screened": 38,
+  "suspects": [
+   {
+    "id": "W7220683725",
+    "matches": [
+     "mechanism"
+    ],
+    "quote": "as softmax normalizes over more visible Keys, the mass concentrated on the highest-scoring Keys can decrease. We introduce SharpDraft, a training-free method that counteracts this effect",
+    "why_unsure": "Same structural cause (softmax mass depends on key count) and training-free correction, but for speculative decoding. It sharpens top-k mass rather than capping instance mass, and does not touch counting."
+   },
+   {
+    "id": "W7127138976",
+    "matches": [
+     "mechanism"
+    ],
+    "quote": "these outliers, in conjunction with the corresponding normalizations (e.g., softmax attention and RMSNorm), effectively rescale other non-outlier components",
+    "why_unsure": "Sinks as rescalers of softmax mass; training-time analysis in LLMs, no counting or cardinality readout."
+   },
+   {
+    "id": "W7226019138",
+    "matches": [
+     "problem",
+     "effect"
+    ],
+    "quote": "four dimensions of a causally validated cross-attention head explain 89.82% of cardinality sensitivity ... improving exact-count accuracy",
+    "why_unsure": "Counting control in a frozen VLM through one cross-attention head, but by subspace actuation toward numeral targets, not by changing softmax normalisation. An 11B model, outside the 7B scope."
+   }
+  ],
+  "gaps": [
+   "First attempt (I1a-I1d) used long queries that returned 0 hits (OpenAlex AND match), so 8 requests were spent on this idea instead of 4."
+  ]
+ }
+}

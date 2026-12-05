@@ -1,0 +1,13 @@
+{
+ "idea_id": "toy-residual-history-reweighting",
+ "delta_statement": "Down-weight each training sample by its residual history: the batch iterator yields sample ids, a new weights module keeps an exponential moving average of every sample's absolute residual and turns it into a weight, and the training loop multiplies each sample's gradient by that weight and updates the history",
+ "hypothesis": {
+  "claim": "Outliers keep large residuals across epochs, so history separates them from noisy inliers better than one batch's residual does",
+  "mechanism_prediction": "the weight mass on the 10% of samples with the largest residual history falls well below 10% after warm-up"
+ },
+ "cheapest_refuting_experiment": {
+  "design": "Same data, loss, epochs and seeds as least squares; add the reweighting",
+  "decision_rule": "refuted if RMSE or the weight mass does not fall on 2 of 3 seeds"
+ },
+ "ablation_that_isolates_mechanism": "Weights from the current residual only, no history"
+}

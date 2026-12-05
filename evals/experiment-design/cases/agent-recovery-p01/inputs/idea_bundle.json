@@ -1,0 +1,216 @@
+{
+ "idea_id": "I1",
+ "operator": "oracle_gap",
+ "operator_fields": {
+  "oracle_definition": "An undo that returns the agent, inside the episode, to the state just before the first consequential error as a human auditor marks it with the whole trajectory and the outcome in view (C41): a localizer with full hindsight of the episode.",
+  "gap_evidence_ids": [
+   "C41",
+   "C20",
+   "C34",
+   "C35",
+   "C19",
+   "C53",
+   "C37"
+  ],
+  "gap_estimate": "Current localizers reach a small share of the oracle's accuracy: frontier judges find the first mistake in fewer than a third of runs (C20), step attribution is about 14% on Who&When (C34) and below 10% for reasoning LLMs (C35), and agents rarely catch their own first mistake (C19). That leaves at least 67 points of localization accuracy below the oracle (100% by definition). No map row gives the success value of undoing to the oracle step on WebArena (G2); the probe measures it.",
+  "approximation": "The oracle relies on hindsight, meaning evidence that arrives after the wrong step (C37, C36). Cheap proxy: at each step the acting model writes one checkable predicate about the page that its action relies on (for example 'the order list is filtered to 2023'). When an undo is triggered, one call re-checks every logged premise against the pages observed since then, and the agent undoes to just before the earliest contradicted premise.",
+  "what_is_lost": "Errors whose premise was never written down, or never contradicted by a later page: silent faults (C43) and errors of omission. The probe measures this as the share of audited first errors (C41) with no falsified premise at or before them. Premise quality depends on the backbone."
+ },
+ "title": "Undo to the earliest page premise that later evidence contradicts",
+ "delta_statement": "Chooses how far to undo by re-checking, against pages seen later in the episode, a predicate every step relied on and returning before the earliest falsified one, where neighbours judge only the latest state or test only the active commitment.",
+ "hypothesis": {
+  "claim": "Errors on web tasks often become visible only several steps later (C37, C36, C50). The step that decided a failure is the one whose page premise later evidence contradicts. So undoing to the earliest contradicted premise lands closer to the true first error than one-step undo or a critic's pick, and recovers more failed tasks.",
+  "prediction": "On WebArena-Lite (165 tasks) with one API backbone and a fixed undo trigger, earliest-falsified undo raises success by 3 to 6 points over one-step undo under the same trigger. Offline on the audited trajectories (C41), it localizes within one step of the first consequential error in at least 45% of failed runs, against under 33% for a prompted judge (C20). Probe rung.",
+  "falsifier": "The kill condition is either of two results. Offline localization within one step is no better than the prompted-judge baseline by at least 10 points. Or, at equal token budget, end-to-end success is not above one-step undo under the same trigger.",
+  "mechanism_prediction": "The method should shrink the distance in steps between the undo target and the audited first consequential error. It should also raise the share of undos that land at or before that error. Measure both on the C41 annotations; success should rise only where that share rises.",
+  "rival_explanations": [
+   {
+    "class": "extra_compute",
+    "how_to_rule_out": "Give the one-step and critic-chosen baselines the same extra tokens: self-consistency samples for the critic, matched to the re-check call's token count."
+   },
+   {
+    "class": "competing_mechanism",
+    "how_to_rule_out": "Writing a premise each step may act like extra reasoning and improve the actions themselves. Ablation: keep premise logging but undo one step, which isolates the choice of depth."
+   },
+   {
+    "class": "evaluation_artifact",
+    "how_to_rule_out": "Rule-based WebArena scoring under-reports success (C16). Score Lite runs with both the original evaluator and the audit-corrected labels of P78, and report both."
+   },
+   {
+    "class": "seed_variance",
+    "how_to_rule_out": "Run the same tasks paired across conditions with 3 seeds, and use a paired bootstrap on per-task success."
+   }
+  ]
+ },
+ "contribution": {
+  "target_level": "L3",
+  "level_argument": "It is not L2, because the new part is a backward re-check that chooses the undo depth. P45 tests only the active commitment forward and repairs plan scope, and dependency-directed backtracking (W2913258176) needs symbolic justifications that the agent does not have. The paper needs the depth ablation against the human-audited first errors (C41) plus WebArena and a second benchmark such as WebVoyager. That is affordable through the API at subset scale. P45 comes closest; if its full text shows backward depth selection, the idea falls to L2.",
+  "new_component": {
+   "description": "A backward pass at undo time that re-checks every earlier step's logged page premise against evidence observed after it, and sets the undo target to the earliest contradicted premise.",
+   "absent_from": [
+    "P45",
+    "W2913258176"
+   ]
+  },
+  "mechanism_type": "inference_or_decoding",
+  "change_layer": "inference"
+ },
+ "nearest_neighbours": [
+  {
+   "id": "P45",
+   "overlap": "Plan steps carry confirming and falsifying evidence; observations after execution are checked and a falsified commitment triggers a repair, on WebArena.",
+   "difference": "It tests the active commitment and repairs the execution, skill or plan level that holds the contradiction. It does not re-check all past premises to pick how far back in time to undo the environment.",
+   "mechanism_match": "same"
+  },
+  {
+   "id": "W2913258176",
+   "overlap": "Dependency-directed (dynamic) backtracking returns to the assumption that caused a conflict instead of the most recent choice.",
+   "difference": "That work runs symbolic search with explicit justifications and nogoods. Here premises are natural-language page predicates, and only later web observations contradict them.",
+   "mechanism_match": "other_setting"
+  },
+  {
+   "id": "P1",
+   "overlap": "In-episode rollback for web agents, triggered by a prompted critique of the new state (C1, C2).",
+   "difference": "The critic judges the newest state from the model's own view. Undo depth is not tied to evidence that falsifies an earlier step.",
+   "mechanism_match": "different"
+  },
+  {
+   "id": "P54",
+   "overlap": "Prefix-level failure risk on WebArena-Lite from observable signals, aimed at the first uncorrected critical error (C21, C22).",
+   "difference": "It trains a monitor on step labels from an LLM judge (C23) and stops runs. It does not localize an undo target, and it uses no labels at inference.",
+   "mechanism_match": "different"
+  },
+  {
+   "id": "W7128397109",
+   "overlap": "Localizes trajectory errors in order to enable rollback-and-retry.",
+   "difference": "A verifier trained with fine-grained process supervision on synthetic perturbations, which A1 rules out. It does not use in-episode evidence.",
+   "mechanism_match": "different"
+  }
+ ],
+ "why_not_done": "Human first-error annotations on WebArena-Lite appeared only in October 2026 (P78, C41); before them, the accuracy of in-episode undo depth could not be measured. Failure-attribution work is post hoc, multi-agent or labelled (O2, G2). The closest web method, released in July 2026 (P45), checks commitments forward. Dependency-directed backtracking stayed in symbolic constraint search, a vocabulary gap from LLM-agent work.",
+ "cheapest_refuting_experiment": {
+  "design": "Stage 1 (offline): on the 165 audited WebArena-Lite trajectories (P78), extract one premise per step under a causal mask, where the model sees only the history up to that step. Then run the backward re-check at the end of each failed run and compare the chosen step to the audited first consequential error. Compare with a prompted judge that picks the first mistake (the C20 setting). Stage 2: only if stage 1 passes, run 165 Lite tasks, 1 backbone and 1 seed under the same trigger, with earliest-falsified undo against one-step undo.",
+  "rung": "probe",
+  "baseline": "Prompted LLM judge choosing the first wrong step (offline); one-step undo under the same trigger, with tokens matched (online)",
+  "est_gpu_hours": 0,
+  "decision_rule": "After tuning the baseline prompt with equal effort, kill the idea if offline localization within plus or minus 1 step does not beat the judge by at least 10 points. Also kill it if stage 2 success is not above one-step undo by more than the paired 95% interval."
+ },
+ "ablation_that_isolates_mechanism": "Keep premise logging, the trigger and the undo procedure fixed, and vary only the depth rule: earliest falsified premise, latest falsified premise, one step back, or a random step with a premise. The gain must appear only for the earliest-falsified rule.",
+ "resource_estimate": {
+  "probe": {
+   "gpu_hours": 0,
+   "api_usd": "about 60 offline plus 150 online (about 330 episodes)",
+   "note": "API backbone only"
+  },
+  "subset": {
+   "gpu_hours": 0,
+   "api_usd": "about 300 to 500 (200 WebArena tasks, 2 backbones, 3 conditions)"
+  },
+  "full": {
+   "gpu_hours": "0 with hosted open-weight inference; about 200 if a 70B model is self-served",
+   "api_usd": "about 1,500 to 3,000 (812 tasks)"
+  },
+  "seeds": {
+   "gpu_hours": 0,
+   "api_usd": "3x subset"
+  },
+  "min_gpu": "none for API backbones; 1x 24-80 GB GPU for a self-served 7-14B open-weight backbone"
+ },
+ "risks": [
+  {
+   "risk": "The idea's own assumption: the wrong step's premise is contradicted by something visible later in the same episode.",
+   "answer": "This is supported by C50 (trajectories stay plausible after an assumption no longer holds) and by C37 and C36 (errors surface later). It fails for silent faults (C43). The probe reports the share of audited first errors that have a falsified premise.",
+   "flag": null
+  },
+  {
+   "risk": "Strongest rejection: 'This is falsifiable commitments (P45) plus textbook dependency-directed backtracking; the backward pass is a small step.'",
+   "answer": "Partly true. The contribution rests on the depth ablation and on measuring localization against human-audited first errors, which neither paper reports. If P45's full text already selects depth backward, the level drops to L2.",
+   "flag": "looks_obvious",
+   "evidence_ids": [
+    "P45",
+    "W2913258176"
+   ]
+  },
+  {
+   "risk": "Outside-family alternative: parallel probing of candidate plans before committing (P10, 76.8% on WebArena, C67, C68) avoids errors without detecting them.",
+   "answer": "That approach probes forward and costs more test-time compute. The two are complementary, and the comparison should be made at matched tokens. It does not address the in-episode undo question of the contract.",
+   "flag": null
+  },
+  {
+   "risk": "Undoing to an earlier step may be infeasible when actions in between were irreversible (C27, C5, C46).",
+   "answer": "Undo is a fixed procedure outside the research object (contract scope). On WebArena, reset the sandbox and replay the prefix. Report the share of undos blocked by irreversible actions.",
+   "flag": null
+  },
+  {
+   "risk": "Lock-in: it needs text observations in which a page predicate can be stated and checked.",
+   "answer": "Accessibility trees in WebArena and screenshots with captions both allow it. The idea does not depend on a single family's architecture.",
+   "flag": null
+  }
+ ],
+ "grounded_in": [
+  "O2",
+  "G2",
+  "A3",
+  "C41",
+  "C20",
+  "C34",
+  "C35",
+  "C37",
+  "C36",
+  "C50",
+  "C53",
+  "P45",
+  "P78",
+  "W2913258176"
+ ],
+ "prior_art_check": {
+  "status": "not_found_in_quick_check",
+  "queries": [
+   {
+    "qid": "I1-mech2",
+    "kind": "mechanism",
+    "text": "agent backtrack violated assumption"
+   },
+   {
+    "qid": "I1-cross",
+    "kind": "cross_field",
+    "text": "dependency-directed backtracking"
+   },
+   {
+    "qid": "I1-term",
+    "kind": "terminology",
+    "text": "LLM agent error localization rollback"
+   },
+   {
+    "qid": "I1-effect",
+    "kind": "effect",
+    "text": "web agent backtracking WebArena success"
+   }
+  ],
+  "screened": [
+   "An accelerated primal dual algorithm with backtracking for decentralized constrained optimization",
+   "Anytime-Feasible Gradient Descent for Constrained Optimization Under Gradient Uncertainty",
+   "Forward reasoning and dependency-directed backtracking in a system for computer-aided circuit analysis",
+   "New Algorithms for Dependency-Directed Backtracking",
+   "A logical characterization for truth maintenance systems with dependency-directed backtracking",
+   "On trying to do dependency-directed backtracking by searching transformed state spaces",
+   "Dynamic Backtracking",
+   "Intelligent backtracking on constraint satisfaction problems",
+   "Backtracking and Qualified Number Restrictions",
+   "Implementing Backtrack in Production System: A TMS based Approach",
+   "Dependency-directed control of text generation using functional unification grammar",
+   "TrajAD: Trajectory Anomaly Detection for Trustworthy LLM Agents",
+   "ANNEAL: Adapting LLM Agents via Governed Symbolic Patch Learning",
+   "Autonomous Defensive AI: An Envelope-and-Evidence Framework",
+   "WebOperator: Action-Aware Tree Search for Autonomous Agents in Web Environment",
+   "Thinking vs. Doing: Agents that Reason by Scaling Test-Time Interaction",
+   "Speculative Rollback Correction for Quality-Diverse Web Agent Imitation",
+   "WebCoT: Enhancing Web Agent Reasoning by Reconstructing Chain-of-Thought in Reflection, Branching, and Rollback",
+   "Lost in Recovery: Demystifying Recovery Behavior of Computer-Use Agents via Goal-Oriented Action Replay"
+  ],
+  "suspects": [],
+  "gaps": [
+   "Queries PA1a, PA1a2 (OpenAlex) and PA1m (arXiv, twice) of 5 to 11 words returned 0 hits; the check used 3 to 5 word queries instead. Dynamic Backtracking and TrajAD are listed as neighbours, not suspects (prior-art.md: neighbours are not screened again)."
+  ]
+ }
+}

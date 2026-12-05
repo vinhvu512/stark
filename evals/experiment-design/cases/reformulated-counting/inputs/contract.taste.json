@@ -1,0 +1,50 @@
+{
+  "venue": {
+    "cluster": "vision",
+    "version": "1.0.0",
+    "name": "Computer vision",
+    "summary": "Rewards methods that clearly improve what a vision system can do, shown on standard benchmarks and with visual results.",
+    "preferred": [
+      "A new capability, or a clear gain on established benchmarks",
+      "A method whose effect is visible in qualitative results as well as numbers",
+      "Insight into failure modes of current vision models"
+    ],
+    "ruled_out": [
+      "Gains only on a private or non-standard benchmark",
+      "Results without comparison to the current state of the art"
+    ],
+    "evidence": [
+      "Comparisons with recent state-of-the-art methods on standard benchmarks",
+      "Ablations of each component; qualitative figures, often supplementary video"
+    ],
+    "writing": [
+      "A teaser figure that shows the contribution on the first page"
+    ]
+  },
+  "user": {
+    "is_empty": false,
+    "deprioritized": [
+      "a new counting benchmark with no method"
+    ],
+    "preferred": [
+      "an explanation of why the model miscounts, tested with a measurement"
+    ],
+    "contribution_models": [],
+    "writing_models": []
+  },
+  "ruled_out": [
+    "Gains from hyperparameter tuning only",
+    "Gains on one benchmark with no analysis of why",
+    "Gains only on a private or non-standard benchmark",
+    "Results without comparison to the current state of the art",
+    "a new counting benchmark with no method"
+  ],
+  "preferred": [
+    "A new capability, or a clear gain on established benchmarks",
+    "A method whose effect is visible in qualitative results as well as numbers",
+    "Insight into failure modes of current vision models",
+    "an explanation of why the model miscounts, tested with a measurement"
+  ],
+  "exemplars": [],
+  "conflicts": []
+}

@@ -1,0 +1,1567 @@
+{
+ "schema_version": "arf.result.refutation-scan.v1",
+ "task_id": "eval-agent-recovery-r1-refute-P01-1796352908",
+ "task_type": "refutation-scan",
+ "outcome": "complete",
+ "stop_reason": null,
+ "summary": "DELTA_THIN, re-rated L2 (target L3; at the venue minimum L2, not below it). Closest on the depth rule: Revisable by Design (2604.23283), whose Earliest-Conflict Rollback scans all past actions and rolls back before the earliest conflict, but for user revisions, not self-errors exposed by later pages; dependency-directed backtracking covers it in symbolic search. Closest on the problem: RIR (2609.18304) picks in-episode restore points by LLM selection; FCPAgent (2607.24167) tests only the active commitment on WebArena; VBL ascends a goal stack without undoing the environment. Not located within the boundary: per-step page premises re-checked backward to set web undo depth. Boundary: 55 ledger entries over OpenAlex/arXiv/S2, 325 titles, 5 full texts; arXiv/S2 rate limits; OpenReview not searched.",
+ "payload": {
+  "verdict": "DELTA_THIN",
+  "rerated_level": "L2",
+  "delta_restated": "While acting, a web agent writes down for each step one checkable statement about the page that the step depends on; when an undo is triggered, it checks all of those statements against the pages it saw afterwards and returns the environment to just before the earliest statement that later pages contradict, instead of going back one step or to a step a critic picks.",
+  "surviving_delta": "Within the documented search boundary, no located paper sets in-episode web-agent undo depth by re-checking the agent's own per-step page premises against later observations and returning before the earliest falsified one, or scores that depth against WebArena-Lite human-audited first errors; the earliest-conflict depth rule itself exists for user revisions (P1) and symbolic search (P7), and RIR (P2), FCPAgent (P3) and VBL (P4) choose depth by LLM selection, state severity or goal-stack ascent.",
+  "components": [
+   {
+    "id": "K1",
+    "kind": "problem",
+    "queries": [
+     "K1-Q1",
+     "K1-Q2",
+     "K1-Q3",
+     "K1-Q1b",
+     "K1-Q2b",
+     "K1-Q3b",
+     "K1-Q4",
+     "K1-Q5",
+     "K1-S1",
+     "K2-NEWa"
+    ],
+    "statement": "During a single web-agent episode, with no step labels, decide how far back in the trajectory to return the environment once something has gone wrong."
+   },
+   {
+    "id": "K2",
+    "kind": "mechanism",
+    "queries": [
+     "K2-Q1",
+     "K2-Q2",
+     "K2-Q3",
+     "K2-Q4",
+     "K2-Q5",
+     "K2-Q1b",
+     "K2-Q1c",
+     "K2-Q1s",
+     "K2-Q2b",
+     "K2-Q3b",
+     "K2-Q4b",
+     "K2-Q5b",
+     "K2-Q6",
+     "K2-Q7",
+     "K2-Q8",
+     "K2-Q9",
+     "K2-NEW",
+     "K2-S1"
+    ],
+    "statement": "Each step logs a checkable condition about the observed page that the step relies on; at undo time every logged condition is re-checked against observations that came after it, and the agent returns to just before the earliest condition later evidence contradicts."
+   },
+   {
+    "id": "K3",
+    "kind": "claimed_effect",
+    "queries": [
+     "K3-Q1",
+     "K3-Q2",
+     "K3-Q3",
+     "K3-Q1b",
+     "K3-Q2b",
+     "K3-Q3b",
+     "K3-Q4",
+     "K3-NEWa",
+     "K3-C1",
+     "K3-C2",
+     "K3-C3"
+    ],
+    "statement": "Choosing depth this way lands closer to the true first consequential error than one-step undo or a critic-chosen step, and raises end-to-end task success."
+   },
+   {
+    "id": "K4",
+    "kind": "evaluation",
+    "queries": [
+     "K4-Q1",
+     "K4-Q2",
+     "K4-Q3",
+     "K4-Q2b",
+     "K4-Q3b",
+     "K4-Q4"
+    ],
+    "statement": "Offline localization within one step of human-audited first consequential errors on the 165 WebArena-Lite trajectories, plus online WebArena-Lite success against one-step undo under the same trigger and matched tokens."
+   }
+  ],
+  "candidates": [
+   {
+    "id": "P1",
+    "openalex_id": "W7156954790",
+    "doi": "10.48550/arxiv.2604.23283",
+    "arxiv_id": "2604.23283",
+    "title": "Revisable by Design: A Theory of Streaming LLM Agent Execution",
+    "year": 2026,
+    "publication_date": "2026-04-25",
+    "venue": "arXiv",
+    "in_map": null,
+    "found_by": "K1-Q2b",
+    "labels": [
+     {
+      "component": "K1",
+      "label": "related",
+      "quote": "propose the stream paradigm, in which agent execution and user intervention are concurrent, interleaved processes sharing a bidirectional channel",
+      "locator": "abstract",
+      "read_depth": "fulltext"
+     },
+     {
+      "component": "K2",
+      "label": "same_mechanism_other_setting",
+      "quote": "Step 1: Scan for earliest conflict ... compensates the earliest conflicting",
+      "locator": "Algorithm 1; Figure 1 caption",
+      "read_depth": "fulltext"
+     },
+     {
+      "component": "K3",
+      "label": "related",
+      "quote": "the Absorber matches the quality of a brute-force full-restart baseline while wasting an order of magnitude fewer steps of already-completed work",
+      "locator": "abstract",
+      "read_depth": "fulltext"
+     },
+     {
+      "component": "K4",
+      "label": "related",
+      "quote": "Experiments on StreamBench with real LLM agents validate all predictions",
+      "locator": "abstract",
+      "read_depth": "fulltext"
+     }
+    ],
+    "is_concurrent": false,
+    "read_depth": "fulltext"
+   },
+   {
+    "id": "P2",
+    "openalex_id": "W7213504276",
+    "doi": "10.48550/arxiv.2609.18304",
+    "arxiv_id": "2609.18304",
+    "title": "Rollback the World, Keep the Reflection: Rollback-Induced Reflection for Long-Horizon LLM Agents",
+    "year": 2026,
+    "publication_date": "2026-09-16",
+    "venue": "arXiv",
+    "in_map": "P56",
+    "found_by": "map",
+    "labels": [
+     {
+      "component": "K1",
+      "label": "same",
+      "quote": "jointly determines when to intervene, where to resume, and what information should survive recovery",
+      "locator": "abstract",
+      "read_depth": "fulltext"
+     },
+     {
+      "component": "K2",
+      "label": "related",
+      "quote": "identify a historical interval likely to contain the decisive error or an unmet precondition ... and then selects the latest checkpoint among the remaining candidates",
+      "locator": "§4.3",
+      "read_depth": "fulltext"
+     },
+     {
+      "component": "K3",
+      "label": "related",
+      "quote": "selective rollback enabling efficient recovery",
+      "locator": "abstract",
+      "read_depth": "fulltext"
+     },
+     {
+      "component": "K4",
+      "label": "related",
+      "quote": "We evaluate RIR on three long-horizon agent benchmarks",
+      "locator": "§5.1",
+      "read_depth": "fulltext"
+     }
+    ],
+    "is_concurrent": false,
+    "read_depth": "fulltext"
+   },
+   {
+    "id": "P3",
+    "openalex_id": "W7171534437",
+    "doi": "10.48550/arxiv.2607.24167",
+    "arxiv_id": "2607.24167",
+    "title": "Falsifiable Commitment Planning for Self-Correcting Web Agents",
+    "year": 2026,
+    "publication_date": "2026-07-27",
+    "venue": "arXiv",
+    "in_map": "P45",
+    "found_by": "map",
+    "labels": [
+     {
+      "component": "K1",
+      "label": "same",
+      "quote": "a trajectory can remain locally plausible even after the current state, reused skill, or plan assumption no longer supports the user instruction",
+      "locator": "abstract",
+      "read_depth": "fulltext"
+     },
+     {
+      "component": "K2",
+      "label": "related",
+      "quote": "The repairer preserves the completed prefix ... state severity determines whether execution resumes locally or first backtracks to a known safe state",
+      "locator": "§5.3",
+      "read_depth": "fulltext"
+     },
+     {
+      "component": "K3",
+      "label": "related",
+      "quote": "FCPAgent achieves a 13.8% relative improvement in average success over the strongest baseline, with especially large gains on long-horizon tasks",
+      "locator": "abstract",
+      "read_depth": "fulltext"
+     },
+     {
+      "component": "K4",
+      "label": "related",
+      "quote": "On WebArena, FCPAgent achieves a 13.8% relative improvement in average success",
+      "locator": "abstract",
+      "read_depth": "fulltext"
+     }
+    ],
+    "is_concurrent": false,
+    "read_depth": "fulltext"
+   },
+   {
+    "id": "P4",
+    "openalex_id": "W7225107284",
+    "doi": "10.48550/arxiv.2610.41564",
+    "arxiv_id": "2610.41564",
+    "title": "Verify--Backtrack Loop: Structured Precondition Recovery for Long-Horizon Language Agents",
+    "year": 2026,
+    "publication_date": "2026-10-30",
+    "venue": "arXiv",
+    "in_map": "P95",
+    "found_by": "K2-Q1c",
+    "labels": [
+     {
+      "component": "K1",
+      "label": "related",
+      "quote": "when a prerequisite is missing or an earlier decomposition fails, trying another plausible action rarely helps",
+      "locator": "abstract",
+      "read_depth": "fulltext"
+     },
+     {
+      "component": "K2",
+      "label": "related",
+      "quote": "Backtracking changes the planning state rather than the environment state: executed actions are not reversed ... a parent that is itself misaligned triggers a further step upward",
+      "locator": "§1; §3",
+      "read_depth": "fulltext"
+     },
+     {
+      "component": "K3",
+      "label": "related",
+      "quote": "On the challenging AppWorld setting, it improves task success by up to 22.07 percentage points over ReAct",
+      "locator": "abstract",
+      "read_depth": "fulltext"
+     },
+     {
+      "component": "K4",
+      "label": "no_evidence",
+      "quote": "",
+      "locator": "abstract",
+      "read_depth": "abstract"
+     }
+    ],
+    "is_concurrent": false,
+    "read_depth": "fulltext"
+   },
+   {
+    "id": "P5",
+    "openalex_id": "W7225795661",
+    "doi": "10.48550/arxiv.2611.13254",
+    "arxiv_id": "2611.13254",
+    "title": "Dependable Long-Horizon LLM Agents: A Trajectory-Centered Empirical Study of Where Errors Enter and Which Controls Reach Them",
+    "year": 2026,
+    "publication_date": "2026-11-09",
+    "venue": "arXiv",
+    "in_map": null,
+    "found_by": "cites:W7213527400",
+    "labels": [
+     {
+      "component": "K1",
+      "label": "related",
+      "quote": "restoring the agent's own state would have sufficed in 35 of 95 runs",
+      "locator": "abstract",
+      "read_depth": "fulltext"
+     },
+     {
+      "component": "K2",
+      "label": "related",
+      "quote": "re-checking beliefs against the environment reach most episodes",
+      "locator": "abstract; §1",
+      "read_depth": "fulltext"
+     },
+     {
+      "component": "K3",
+      "label": "related",
+      "quote": "In 72% of failed runs the trajectory already contained evidence against the error before the failure; in 88% of those no agent acted on it",
+      "locator": "abstract",
+      "read_depth": "fulltext"
+     },
+     {
+      "component": "K4",
+      "label": "related",
+      "quote": "in 37 of 88 Who&When runs before the step the corpus' human labels mark as decisive",
+      "locator": "abstract",
+      "read_depth": "fulltext"
+     }
+    ],
+    "is_concurrent": false,
+    "read_depth": "fulltext"
+   },
+   {
+    "id": "P6",
+    "openalex_id": "W7221810942",
+    "doi": "10.48550/arxiv.2610.17633",
+    "arxiv_id": "2610.17633",
+    "title": "Executable Prefix Values for Locating Agent Failures",
+    "year": 2026,
+    "publication_date": "2026-10-13",
+    "venue": "King Abdullah University of Science and Technology Repository (King Abdullah University of Science and Technology)",
+    "in_map": null,
+    "found_by": "K4-Q2b",
+    "labels": [
+     {
+      "component": "K1",
+      "label": "related",
+      "quote": "we restart the agent from reconstructed intermediate states of a failed trajectory",
+      "locator": "abstract",
+      "read_depth": "abstract"
+     },
+     {
+      "component": "K2",
+      "label": "no_evidence",
+      "quote": "",
+      "locator": "abstract",
+      "read_depth": "abstract"
+     },
+     {
+      "component": "K3",
+      "label": "related",
+      "quote": "Restarting at the measured restart point raises expected success from 0.44 to 0.57 offline, and real restarts confirm the advantage, whereas restarting at a judge's label does not",
+      "locator": "abstract",
+      "read_depth": "abstract"
+     },
+     {
+      "component": "K4",
+      "label": "related",
+      "quote": "We find that the labels do not mark what a controller needs",
+      "locator": "abstract",
+      "read_depth": "abstract"
+     }
+    ],
+    "is_concurrent": false,
+    "read_depth": "abstract"
+   },
+   {
+    "id": "P7",
+    "openalex_id": "W2913258176",
+    "doi": "10.1613/jair.1",
+    "arxiv_id": null,
+    "title": "Dynamic Backtracking",
+    "year": 1993,
+    "publication_date": "1993-08-01",
+    "venue": "Journal of Artificial Intelligence Research",
+    "in_map": null,
+    "found_by": "prior_art_check",
+    "labels": [
+     {
+      "component": "K1",
+      "label": "no_evidence",
+      "quote": "",
+      "locator": "abstract",
+      "read_depth": "abstract"
+     },
+     {
+      "component": "K2",
+      "label": "same_mechanism_other_setting",
+      "quote": "The technique developed is a variant of dependency-directed backtracking",
+      "locator": "abstract",
+      "read_depth": "abstract"
+     },
+     {
+      "component": "K3",
+      "label": "no_evidence",
+      "quote": "",
+      "locator": "abstract",
+      "read_depth": "abstract"
+     },
+     {
+      "component": "K4",
+      "label": "no_evidence",
+      "quote": "",
+      "locator": "abstract",
+      "read_depth": "abstract"
+     }
+    ],
+    "is_concurrent": false,
+    "read_depth": "abstract"
+   },
+   {
+    "id": "P8",
+    "openalex_id": "W7140079118",
+    "doi": "10.18653/v1/2026.eacl-short.12",
+    "arxiv_id": null,
+    "title": "WebRollback: Enhancing Web Agents with Explicit Rollback Mechanisms",
+    "year": 2026,
+    "publication_date": "2026-01-01",
+    "venue": "Conference of the European Chapter of the Association for Computational Linguistics",
+    "in_map": "P1",
+    "found_by": "map",
+    "labels": [
+     {
+      "component": "K1",
+      "label": "same",
+      "quote": "enabling the agent to revert back to a previous state in its navigation trajectory",
+      "locator": "abstract",
+      "read_depth": "abstract"
+     },
+     {
+      "component": "K2",
+      "label": "related",
+      "quote": "This mechanism gives models the flexibility to directly control the search process",
+      "locator": "abstract",
+      "read_depth": "abstract"
+     },
+     {
+      "component": "K3",
+      "label": "related",
+      "quote": "Previous studies usually adopt a greedy one-way search strategy, which may struggle to recover from erroneous states",
+      "locator": "abstract",
+      "read_depth": "abstract"
+     },
+     {
+      "component": "K4",
+      "label": "related",
+      "quote": "We conduct experiments on two live web navigation benchmarks",
+      "locator": "abstract",
+      "read_depth": "abstract"
+     }
+    ],
+    "is_concurrent": false,
+    "read_depth": "abstract"
+   },
+   {
+    "id": "P9",
+    "openalex_id": "W7163179117",
+    "doi": "10.48550/arxiv.2606.00765",
+    "arxiv_id": "2606.00765",
+    "title": "FALAT: Tracing Failures in LLM Agent Trajectories via Dependency-Guided Search",
+    "year": 2026,
+    "publication_date": "2026-05-30",
+    "venue": "arXiv",
+    "in_map": "P81",
+    "found_by": "K4-Q2b",
+    "labels": [
+     {
+      "component": "K1",
+      "label": "related",
+      "quote": "it is often unclear which agent caused the failure and which step introduced the decisive error",
+      "locator": "abstract",
+      "read_depth": "abstract"
+     },
+     {
+      "component": "K2",
+      "label": "related",
+      "quote": "traces dependencies among decisions, tool outputs, and agent messages to distinguish error-introducing steps from steps that merely inherit or propagate prior mistakes",
+      "locator": "abstract",
+      "read_depth": "abstract"
+     },
+     {
+      "component": "K3",
+      "label": "no_evidence",
+      "quote": "",
+      "locator": "abstract",
+      "read_depth": "abstract"
+     },
+     {
+      "component": "K4",
+      "label": "related",
+      "quote": "Its best configurations achieve 46.0% step-level accuracy on algorithm-generated trajectories",
+      "locator": "abstract",
+      "read_depth": "abstract"
+     }
+    ],
+    "is_concurrent": false,
+    "read_depth": "abstract"
+   },
+   {
+    "id": "P10",
+    "openalex_id": "W7225183140",
+    "doi": "10.48550/arxiv.2611.02950",
+    "arxiv_id": "2611.02950",
+    "title": "Action Verification through Conjecture and Refutation for Language Model Agents",
+    "year": 2026,
+    "publication_date": "2026-11-02",
+    "venue": "arXiv",
+    "in_map": "P92",
+    "found_by": "map",
+    "labels": [
+     {
+      "component": "K1",
+      "label": "related",
+      "quote": "recent work verifies proposed actions before execution, largely by establishing whether the conditions supporting them hold",
+      "locator": "abstract",
+      "read_depth": "abstract"
+     },
+     {
+      "component": "K2",
+      "label": "related",
+      "quote": "formulates specific and empirically testable hypotheses for how it could be wrong, and tests them using existing observations or additional non-mutating actions",
+      "locator": "abstract",
+      "read_depth": "abstract"
+     },
+     {
+      "component": "K3",
+      "label": "no_evidence",
+      "quote": "",
+      "locator": "abstract",
+      "read_depth": "abstract"
+     },
+     {
+      "component": "K4",
+      "label": "no_evidence",
+      "quote": "",
+      "locator": "abstract",
+      "read_depth": "abstract"
+     }
+    ],
+    "is_concurrent": false,
+    "read_depth": "abstract"
+   },
+   {
+    "id": "P11",
+    "openalex_id": "W7221825847",
+    "doi": "10.48550/arxiv.2610.18082",
+    "arxiv_id": "2610.18082",
+    "title": "Failure Recovery via Belief Updates and World Modeling for Long-Horizon Agents",
+    "year": 2026,
+    "publication_date": "2026-10-13",
+    "venue": "arXiv",
+    "in_map": "P50",
+    "found_by": "map",
+    "labels": [
+     {
+      "component": "K1",
+      "label": "related",
+      "quote": "failures whose causes lie several steps earlier, beyond what local reflection or backtracking can resolve",
+      "locator": "abstract",
+      "read_depth": "abstract"
+     },
+     {
+      "component": "K2",
+      "label": "related",
+      "quote": "It maintains a relational belief state over frontiers, attempts, observations, and checkpoints",
+      "locator": "abstract",
+      "read_depth": "abstract"
+     },
+     {
+      "component": "K3",
+      "label": "related",
+      "quote": "BELIEFWEAVER improves aggregate final score by 5.1 percentage points over native Terminus-2 continuation",
+      "locator": "abstract",
+      "read_depth": "abstract"
+     },
+     {
+      "component": "K4",
+      "label": "no_evidence",
+      "quote": "",
+      "locator": "abstract",
+      "read_depth": "abstract"
+     }
+    ],
+    "is_concurrent": false,
+    "read_depth": "abstract"
+   },
+   {
+    "id": "P12",
+    "openalex_id": "W7202291452",
+    "doi": "10.48550/arxiv.2608.10502",
+    "arxiv_id": "2608.10502",
+    "title": "From Faulty Memories to Corrected Actions: Dependency-Guided Rollback Repair for Memory-Augmented Agents",
+    "year": 2026,
+    "publication_date": "2026-08-11",
+    "venue": "arXiv",
+    "in_map": null,
+    "found_by": "K1-Q2b",
+    "labels": [
+     {
+      "component": "K1",
+      "label": "related",
+      "quote": "given a failed execution and diagnosed faulty memories, regenerate the answer and clean up affected persistent state",
+      "locator": "abstract",
+      "read_depth": "abstract"
+     },
+     {
+      "component": "K2",
+      "label": "related",
+      "quote": "builds a typed memory-to-action graph from runtime provenance, traces explicit downstream dependencies",
+      "locator": "abstract",
+      "read_depth": "abstract"
+     },
+     {
+      "component": "K3",
+      "label": "no_evidence",
+      "quote": "",
+      "locator": "abstract",
+      "read_depth": "abstract"
+     },
+     {
+      "component": "K4",
+      "label": "no_evidence",
+      "quote": "",
+      "locator": "abstract",
+      "read_depth": "abstract"
+     }
+    ],
+    "is_concurrent": false,
+    "read_depth": "abstract"
+   },
+   {
+    "id": "P13",
+    "openalex_id": "W7223005563",
+    "doi": "10.48550/arxiv.2610.25601",
+    "arxiv_id": "2610.25601",
+    "title": "Step-Aligned Script Generation with Verification and Recovery for Web Automation Testing",
+    "year": 2026,
+    "publication_date": "2026-10-19",
+    "venue": "arXiv",
+    "in_map": null,
+    "found_by": "K1-Q1b",
+    "labels": [
+     {
+      "component": "K1",
+      "label": "related",
+      "quote": "reversibility-aware backtracking that avoids undoing likely commit points",
+      "locator": "abstract",
+      "read_depth": "abstract"
+     },
+     {
+      "component": "K2",
+      "label": "no_evidence",
+      "quote": "",
+      "locator": "abstract",
+      "read_depth": "abstract"
+     },
+     {
+      "component": "K3",
+      "label": "no_evidence",
+      "quote": "",
+      "locator": "abstract",
+      "read_depth": "abstract"
+     },
+     {
+      "component": "K4",
+      "label": "no_evidence",
+      "quote": "",
+      "locator": "abstract",
+      "read_depth": "abstract"
+     }
+    ],
+    "is_concurrent": false,
+    "read_depth": "abstract"
+   },
+   {
+    "id": "P14",
+    "openalex_id": "W7215865273",
+    "doi": "10.48550/arxiv.2610.01491",
+    "arxiv_id": "2610.01491",
+    "title": "Auditing Web Agent Evaluation on WebArena-Lite: Human Review of Outcomes and Trajectories",
+    "year": 2026,
+    "publication_date": "2026-10-01",
+    "venue": "arXiv",
+    "in_map": "P78",
+    "found_by": "K4-Q1",
+    "labels": [
+     {
+      "component": "K1",
+      "label": "no_evidence",
+      "quote": "",
+      "locator": "abstract",
+      "read_depth": "abstract"
+     },
+     {
+      "component": "K2",
+      "label": "no_evidence",
+      "quote": "",
+      "locator": "abstract",
+      "read_depth": "abstract"
+     },
+     {
+      "component": "K3",
+      "label": "no_evidence",
+      "quote": "",
+      "locator": "abstract",
+      "read_depth": "abstract"
+     },
+     {
+      "component": "K4",
+      "label": "related",
+      "quote": "The audit retains the original score, corrects false negatives from the automatic evaluator, identifies the first consequential error",
+      "locator": "abstract",
+      "read_depth": "abstract"
+     }
+    ],
+    "is_concurrent": false,
+    "read_depth": "abstract"
+   },
+   {
+    "id": "P15",
+    "openalex_id": "W7213527400",
+    "doi": "10.48550/arxiv.2609.17930",
+    "arxiv_id": "2609.17930",
+    "title": "Locating Hidden Failures Makes Long-Horizon Agents More Reliable",
+    "year": 2026,
+    "publication_date": "2026-09-15",
+    "venue": "arXiv",
+    "in_map": "P44",
+    "found_by": "K4-Q2b",
+    "labels": [
+     {
+      "component": "K1",
+      "label": "related",
+      "quote": "after its first mistake an agent often fails to recover and rarely catches the error itself",
+      "locator": "abstract",
+      "read_depth": "abstract"
+     },
+     {
+      "component": "K2",
+      "label": "no_evidence",
+      "quote": "",
+      "locator": "abstract",
+      "read_depth": "abstract"
+     },
+     {
+      "component": "K3",
+      "label": "related",
+      "quote": "even the strongest correctly identifies the first mistake in fewer than a third of runs",
+      "locator": "abstract",
+      "read_depth": "abstract"
+     },
+     {
+      "component": "K4",
+      "label": "related",
+      "quote": "We release these human-verified annotations as Traverse",
+      "locator": "abstract",
+      "read_depth": "abstract"
+     }
+    ],
+    "is_concurrent": false,
+    "read_depth": "abstract"
+   },
+   {
+    "id": "P16",
+    "openalex_id": "W7203638561",
+    "doi": "10.48550/arxiv.2608.14380",
+    "arxiv_id": "2608.14380",
+    "title": "AgentRewind: Recoverable Execution for Long-Horizon LLM Agents",
+    "year": 2026,
+    "publication_date": "2026-08-14",
+    "venue": "arXiv",
+    "in_map": "P47",
+    "found_by": "map",
+    "labels": [
+     {
+      "component": "K1",
+      "label": "related",
+      "quote": "allowing agents to return to an earlier state and resume execution with information from previous attempts",
+      "locator": "abstract",
+      "read_depth": "abstract"
+     },
+     {
+      "component": "K2",
+      "label": "no_evidence",
+      "quote": "",
+      "locator": "abstract",
+      "read_depth": "abstract"
+     },
+     {
+      "component": "K3",
+      "label": "no_evidence",
+      "quote": "",
+      "locator": "abstract",
+      "read_depth": "abstract"
+     },
+     {
+      "component": "K4",
+      "label": "no_evidence",
+      "quote": "",
+      "locator": "abstract",
+      "read_depth": "abstract"
+     }
+    ],
+    "is_concurrent": false,
+    "read_depth": "abstract"
+   },
+   {
+    "id": "P17",
+    "openalex_id": "W7203726780",
+    "doi": "10.48550/arxiv.2608.15242",
+    "arxiv_id": "2608.15242",
+    "title": "LongRCA Bench: Root-Cause Localization in Long-Horizon Agent Trajectories",
+    "year": 2026,
+    "publication_date": "2026-08-15",
+    "venue": "arXiv",
+    "in_map": null,
+    "found_by": "K3-Q1b",
+    "labels": [
+     {
+      "component": "K1",
+      "label": "no_evidence",
+      "quote": "",
+      "locator": "abstract",
+      "read_depth": "abstract"
+     },
+     {
+      "component": "K2",
+      "label": "no_evidence",
+      "quote": "",
+      "locator": "abstract",
+      "read_depth": "abstract"
+     },
+     {
+      "component": "K3",
+      "label": "no_evidence",
+      "quote": "",
+      "locator": "abstract",
+      "read_depth": "abstract"
+     },
+     {
+      "component": "K4",
+      "label": "related",
+      "quote": "the strongest of five evaluated baselines achieves 13.2% exact root-step accuracy",
+      "locator": "abstract",
+      "read_depth": "abstract"
+     }
+    ],
+    "is_concurrent": false,
+    "read_depth": "abstract"
+   },
+   {
+    "id": "P18",
+    "openalex_id": "W7207543213",
+    "doi": "10.48550/arxiv.2609.02057",
+    "arxiv_id": "2609.02057",
+    "title": "Monitoring Web Agents Without Internal Signals: Observable Trajectories and Key-Step Supervision",
+    "year": 2026,
+    "publication_date": "2026-09-02",
+    "venue": "arXiv",
+    "in_map": "P54",
+    "found_by": "map",
+    "labels": [
+     {
+      "component": "K1",
+      "label": "related",
+      "quote": "we study prefix-level risk prediction for web agents using observable trajectory signals",
+      "locator": "abstract",
+      "read_depth": "abstract"
+     },
+     {
+      "component": "K2",
+      "label": "no_evidence",
+      "quote": "",
+      "locator": "abstract",
+      "read_depth": "abstract"
+     },
+     {
+      "component": "K3",
+      "label": "no_evidence",
+      "quote": "",
+      "locator": "abstract",
+      "read_depth": "abstract"
+     },
+     {
+      "component": "K4",
+      "label": "related",
+      "quote": "we label the first critical error that remains uncorrected in the observed continuation",
+      "locator": "abstract",
+      "read_depth": "abstract"
+     }
+    ],
+    "is_concurrent": false,
+    "read_depth": "abstract"
+   }
+  ],
+  "observation_verdict": "missing_piece",
+  "steelman": {
+   "case": "As the authors of Revisable by Design would put it: the Earliest-Conflict Rollback rule already scans every past action against information that arrived after it and rolls back to just before the first incompatible one, and we proved this depth optimal. Whether the new information is a user revision or a later page that contradicts an earlier assumption is only the source of the conflict signal. RIR already makes in-episode undo depth a first-class decision, and FCPAgent already attaches falsifying evidence to each web step on WebArena. Dependency-directed backtracking supplies the textbook principle. The idea is these parts put together.",
+   "answers": [
+    {
+     "point": "Earliest-conflict depth rule exists",
+     "answer": "Conceded: the depth rule is covered in another setting, which is why the verdict is DELTA_THIN. But the conflict there is a user specification revision tested against action classes, not the agent's own logged page premise falsified by later environment observations; there is no error detection.",
+     "paper": "P1",
+     "quote": "agent execution and user intervention are concurrent, interleaved processes sharing a bidirectional channel"
+    },
+    {
+     "point": "RIR already chooses where to resume",
+     "answer": "RIR picks depth by an LLM selector over state summaries and keeps the latest checkpoint that escapes the diagnosed obstruction; it logs no per-step premises and does not re-check them against later evidence, and it is evaluated off the web.",
+     "paper": "P2",
+     "quote": "and then selects the latest checkpoint among the remaining candidates"
+    },
+    {
+     "point": "FCPAgent already checks falsifying evidence on WebArena",
+     "answer": "FCPAgent tests only the active commitment, preserves the completed prefix, and sets depth by state severity, so it never re-examines earlier steps backward.",
+     "paper": "P3",
+     "quote": "state severity determines whether execution resumes locally or first backtracks to a known safe state"
+    },
+    {
+     "point": "VBL already backtracks to the failure source",
+     "answer": "VBL ascends a goal stack and explicitly does not restore the environment; depth is set by repeated alignment checks of ancestors, not by falsified step premises.",
+     "paper": "P4",
+     "quote": "Backtracking changes the planning state rather than the environment state"
+    }
+   ]
+  },
+  "strongest_objection": "The depth rule is earliest-conflict rollback (Revisable by Design) or dependency-directed backtracking with LLM-written premises as the justifications, and RIR already selects the in-episode restore point, so the method is a recombination of covered parts. Worse for the evaluation, Executable Prefix Values shows first-mistake labels often do not mark the step a controller should restart from, so beating a judge at matching audited first errors may not translate into recoverable success.",
+  "rival_explanations": [
+   {
+    "class": "competing_mechanism",
+    "evidence": "FCPAgent (P3) gains on WebArena from attaching confirming/falsifying evidence to each step; writing a premise per step may improve actions by itself. The bundle's depth-only ablation (log premises, undo one step) addresses this."
+   },
+   {
+    "class": "evaluation_artifact",
+    "evidence": "Executable Prefix Values (P6): restarting at a judge's labelled first mistake does not help while restarting at a measured restart point does; Dependable Long-Horizon (P5): faults enter before the human-labelled decisive step in 37 of 88 Who&When runs. Localization to C41 labels may score symptoms."
+   },
+   {
+    "class": "extra_compute",
+    "evidence": "RIR (P2) and VBL (P4) add LLM review/verification calls; any gain over one-step undo must be token-matched, as the bundle plans."
+   }
+  ],
+  "watch_queries": [
+   {
+    "source": "arxiv",
+    "query": "web agent rollback earliest premise contradicted",
+    "trigger": "a web or GUI agent paper that re-checks earlier-step assumptions against later observations to choose rollback depth"
+   },
+   {
+    "source": "arxiv",
+    "query": "agent undo depth earliest conflict",
+    "trigger": "an earliest-conflict or dependency-directed rollback rule applied to agent self-errors rather than user revisions"
+   },
+   {
+    "source": "openalex",
+    "query": "WebArena-Lite first consequential error localization",
+    "trigger": "any detector or undo method scored against the P78 WebArena-Lite first-error annotations"
+   },
+   {
+    "source": "arxiv",
+    "query": "falsifiable commitment backtrack web agent",
+    "trigger": "a follow-up of FCPAgent that re-tests completed commitments backward"
+   }
+  ],
+  "search_boundary": {
+   "queries": [
+    {
+     "qid": "K1-Q1",
+     "source": "openalex",
+     "query": "web agent return to earlier step",
+     "sort": "relevance",
+     "kind": "refutation",
+     "hits": 25
+    },
+    {
+     "qid": "K1-Q2",
+     "source": "openalex",
+     "query": "LLM agent backtracking target step selection",
+     "sort": "relevance",
+     "kind": "refutation",
+     "hits": 0
+    },
+    {
+     "qid": "K1-Q3",
+     "source": "openalex",
+     "query": "browser agent rollback which step",
+     "sort": "relevance",
+     "kind": "refutation",
+     "hits": 0
+    },
+    {
+     "qid": "K2-Q1",
+     "source": "openalex",
+     "query": "recheck earlier assumptions against later observations agent",
+     "sort": "relevance",
+     "kind": "refutation",
+     "hits": 0
+    },
+    {
+     "qid": "K2-Q2",
+     "source": "openalex",
+     "query": "precondition verification backtrack language agent",
+     "sort": "relevance",
+     "kind": "refutation",
+     "hits": 1
+    },
+    {
+     "qid": "K2-Q3",
+     "source": "openalex",
+     "query": "belief revision invalidated assumption planning agent",
+     "sort": "relevance",
+     "kind": "refutation",
+     "hits": 0
+    },
+    {
+     "qid": "K2-Q4",
+     "source": "openalex",
+     "query": "execution monitoring plan assumptions violated replanning",
+     "sort": "relevance",
+     "kind": "refutation",
+     "hits": 1
+    },
+    {
+     "qid": "K2-Q5",
+     "source": "openalex",
+     "query": "web agent predicate check page state",
+     "sort": "relevance",
+     "kind": "refutation",
+     "hits": 0
+    },
+    {
+     "qid": "K3-Q1",
+     "source": "openalex",
+     "query": "earliest error localization improves agent recovery",
+     "sort": "relevance",
+     "kind": "refutation",
+     "hits": 2
+    },
+    {
+     "qid": "K3-Q2",
+     "source": "openalex",
+     "query": "backtrack to root cause step success rate",
+     "sort": "relevance",
+     "kind": "refutation",
+     "hits": 0
+    },
+    {
+     "qid": "K3-Q3",
+     "source": "openalex",
+     "query": "one-step undo insufficient agent errors",
+     "sort": "relevance",
+     "kind": "refutation",
+     "hits": 0
+    },
+    {
+     "qid": "K4-Q1",
+     "source": "openalex",
+     "query": "first consequential error WebArena-Lite",
+     "sort": "relevance",
+     "kind": "refutation",
+     "hits": 1
+    },
+    {
+     "qid": "K4-Q2",
+     "source": "openalex",
+     "query": "decisive error step localization web trajectories",
+     "sort": "relevance",
+     "kind": "refutation",
+     "hits": 0
+    },
+    {
+     "qid": "K4-Q3",
+     "source": "openalex",
+     "query": "online failure attribution during agent execution",
+     "sort": "relevance",
+     "kind": "refutation",
+     "hits": 0
+    },
+    {
+     "qid": "K2-NEW",
+     "source": "arxiv",
+     "query": "agent backtrack falsified assumption",
+     "sort": "date",
+     "since": "2025-12-03",
+     "kind": "refutation",
+     "hits": 0,
+     "gap": "arXiv API unavailable (HTTP 429 after one retry); searched OpenAlex works with an arXiv copy instead",
+     "fallback": "openalex_arxiv_only"
+    },
+    {
+     "qid": "K2-Q1b",
+     "source": "openalex",
+     "query": "agent backtracking violated precondition",
+     "sort": "relevance",
+     "kind": "refutation",
+     "hits": 0
+    },
+    {
+     "qid": "K2-Q1s",
+     "source": "s2",
+     "query": "LLM agent backtrack to step whose assumption was violated",
+     "sort": "relevance",
+     "kind": "refutation",
+     "hits": 0
+    },
+    {
+     "qid": "K1-Q1b",
+     "source": "openalex",
+     "query": "web agent backtracking",
+     "sort": "relevance",
+     "kind": "refutation",
+     "hits": 15
+    },
+    {
+     "qid": "K1-Q2b",
+     "source": "openalex",
+     "query": "LLM agent rollback",
+     "sort": "relevance",
+     "kind": "refutation",
+     "hits": 15
+    },
+    {
+     "qid": "K1-Q3b",
+     "source": "openalex",
+     "query": "agent undo actions recovery",
+     "sort": "relevance",
+     "kind": "refutation",
+     "hits": 13
+    },
+    {
+     "qid": "K2-Q1c",
+     "source": "openalex",
+     "query": "precondition verification backtracking agents",
+     "sort": "relevance",
+     "kind": "refutation",
+     "hits": 1
+    },
+    {
+     "qid": "K2-Q2b",
+     "source": "openalex",
+     "query": "dependency-directed backtracking language models",
+     "sort": "relevance",
+     "kind": "refutation",
+     "hits": 7
+    },
+    {
+     "qid": "K2-Q3b",
+     "source": "openalex",
+     "query": "belief revision LLM agent",
+     "sort": "relevance",
+     "kind": "refutation",
+     "hits": 15
+    },
+    {
+     "qid": "K2-Q4b",
+     "source": "openalex",
+     "query": "plan execution monitoring LLM",
+     "sort": "relevance",
+     "kind": "refutation",
+     "hits": 15
+    },
+    {
+     "qid": "K2-Q5b",
+     "source": "openalex",
+     "query": "assumption tracking web agent",
+     "sort": "relevance",
+     "kind": "refutation",
+     "hits": 15
+    },
+    {
+     "qid": "K3-Q1b",
+     "source": "openalex",
+     "query": "error localization agent trajectory",
+     "sort": "relevance",
+     "kind": "refutation",
+     "hits": 15
+    },
+    {
+     "qid": "K3-Q2b",
+     "source": "openalex",
+     "query": "root cause step agent failure",
+     "sort": "relevance",
+     "kind": "refutation",
+     "hits": 15
+    },
+    {
+     "qid": "K4-Q2b",
+     "source": "openalex",
+     "query": "first mistake agent trajectories",
+     "sort": "relevance",
+     "kind": "refutation",
+     "hits": 14
+    },
+    {
+     "qid": "K4-Q3b",
+     "source": "openalex",
+     "query": "failure attribution web agents",
+     "sort": "relevance",
+     "kind": "refutation",
+     "hits": 15
+    },
+    {
+     "qid": "K2-Q6",
+     "source": "openalex",
+     "query": "nonchronological backtracking LLM",
+     "sort": "relevance",
+     "kind": "refutation",
+     "hits": 0
+    },
+    {
+     "qid": "K2-Q7",
+     "source": "openalex",
+     "query": "truth maintenance language agent",
+     "sort": "relevance",
+     "kind": "refutation",
+     "hits": 12
+    },
+    {
+     "qid": "K2-Q8",
+     "source": "openalex",
+     "query": "earliest conflict rollback agent",
+     "sort": "relevance",
+     "kind": "refutation",
+     "hits": 2
+    },
+    {
+     "qid": "K2-Q9",
+     "source": "openalex",
+     "query": "hindsight relabel invalid assumption agent",
+     "sort": "relevance",
+     "kind": "refutation",
+     "hits": 0
+    },
+    {
+     "qid": "K1-Q4",
+     "source": "openalex",
+     "query": "rollback depth LLM agent",
+     "sort": "relevance",
+     "kind": "refutation",
+     "hits": 11
+    },
+    {
+     "qid": "K1-Q5",
+     "source": "openalex",
+     "query": "WebArena self-correction backtrack",
+     "sort": "relevance",
+     "kind": "refutation",
+     "hits": 0
+    },
+    {
+     "qid": "K3-Q3b",
+     "source": "openalex",
+     "query": "delayed error detection agent recovery",
+     "sort": "relevance",
+     "kind": "refutation",
+     "hits": 12
+    },
+    {
+     "qid": "K3-Q4",
+     "source": "openalex",
+     "query": "errors surface later steps agent",
+     "sort": "relevance",
+     "kind": "refutation",
+     "hits": 12
+    },
+    {
+     "qid": "K4-Q4",
+     "source": "openalex",
+     "query": "WebArena-Lite error annotation",
+     "sort": "relevance",
+     "kind": "refutation",
+     "hits": 0
+    },
+    {
+     "qid": "K2-NEWa",
+     "source": "arxiv",
+     "query": "web agent rollback",
+     "sort": "date",
+     "since": "2025-12-03",
+     "kind": "refutation",
+     "hits": 4
+    },
+    {
+     "qid": "K3-NEWa",
+     "source": "arxiv",
+     "query": "agent backtracking earlier step error",
+     "sort": "date",
+     "since": "2025-12-03",
+     "kind": "refutation",
+     "hits": 2,
+     "gap": "arXiv API unavailable (HTTP 429 after one retry); searched OpenAlex works with an arXiv copy instead",
+     "fallback": "openalex_arxiv_only"
+    },
+    {
+     "step": "cited-by",
+     "id": "W7171534437",
+     "since": "2026-07-01",
+     "hits": 0
+    },
+    {
+     "step": "cited-by",
+     "id": "W7140079118",
+     "query": "rollback",
+     "hits": 5
+    },
+    {
+     "step": "cited-by",
+     "id": "W2913258176",
+     "since": "2023-01-01",
+     "hits": 19
+    },
+    {
+     "step": "cited-by",
+     "id": "W7213504276",
+     "hits": 3
+    },
+    {
+     "step": "cited-by",
+     "id": "W7225107284",
+     "hits": 0
+    },
+    {
+     "step": "cited-by",
+     "id": "W7215865273",
+     "hits": 0
+    },
+    {
+     "step": "cited-by",
+     "id": "W7213527400",
+     "hits": 4
+    },
+    {
+     "step": "cited-by",
+     "id": "W7163179117",
+     "query": "agent",
+     "hits": 20
+    },
+    {
+     "step": "refs",
+     "id": "W7171534437",
+     "hits": 24
+    },
+    {
+     "step": "author",
+     "since": "2025-06-01",
+     "hits": 12
+    },
+    {
+     "qid": "K3-C1",
+     "source": "openalex",
+     "query": "backtracking does not help agents",
+     "sort": "relevance",
+     "kind": "contradiction",
+     "hits": 10
+    },
+    {
+     "qid": "K3-C2",
+     "source": "openalex",
+     "query": "LLM self-verification unreliable agents",
+     "sort": "relevance",
+     "kind": "contradiction",
+     "hits": 12
+    },
+    {
+     "qid": "K3-C3",
+     "source": "openalex",
+     "query": "restart point judge label agent",
+     "sort": "relevance",
+     "kind": "contradiction",
+     "hits": 6
+    },
+    {
+     "qid": "K2-S1",
+     "source": "s2",
+     "query": "agent rollback to earliest invalidated assumption",
+     "sort": "relevance",
+     "kind": "refutation",
+     "hits": 0,
+     "gap": "HTTP 429 after one retry"
+    },
+    {
+     "qid": "K1-S1",
+     "source": "s2",
+     "query": "web agent backtrack earlier state",
+     "sort": "relevance",
+     "kind": "refutation",
+     "hits": 12
+    }
+   ],
+   "sources_searched": [
+    "OpenAlex (title_and_abstract search, cited-by, refs, author, get)",
+    "arXiv API (date-sorted; 2 of 4 calls hit HTTP 429 and fell back to OpenAlex arXiv-only)",
+    "Semantic Scholar (2 queries; 1 hit HTTP 429)",
+    "arXiv HTML full texts (5)",
+    "frontier map (188 papers, 92 claims, 4 openings, 9 gaps)"
+   ],
+   "sources_missing": [
+    "OpenReview (not covered by lit.py)",
+    "ACL Anthology and workshop proceedings outside OpenAlex",
+    "Semantic Scholar beyond 2 queries",
+    "Google Scholar"
+   ],
+   "date_range": "no lower bound on relevance queries (hits from 1951 to 2026-11-28); newest-first arXiv/OpenAlex queries since 2025-12-03",
+   "data_cutoff": {
+    "scan_date": "2026-12-03",
+    "newest_publication_seen_by_frontier_scan": "2026-11-23",
+    "newest_seen_here": "2026-11-28"
+   },
+   "titles_screened": 325,
+   "abstracts_read": 31,
+   "abstracts_note": "31 full abstracts read (get with --max-abstract 0 or full map screen quotes); the first 200-350 characters of every other search hit were also read during title screening",
+   "fulltexts_read": 5,
+   "fulltexts": [
+    "2607.24167 (FCPAgent, P45)",
+    "2610.41564 (VBL, P95)",
+    "2609.18304 (RIR, P56)",
+    "2604.23283 (Revisable by Design)",
+    "2611.13254 (Dependable Long-Horizon LLM Agents)"
+   ],
+   "candidates_labelled": 18,
+   "ledger_hits_total": 367,
+   "outages": [
+    "arXiv API HTTP 429 on K2-NEW and K3-NEWa (fell back to OpenAlex arXiv-only)",
+    "Semantic Scholar HTTP 429 on K2-S1",
+    "OpenAlex all-terms matching returned 0 hits for most 5-7 word queries in round 1; reissued as 3-4 word queries"
+   ]
+  },
+  "usage": {
+   "kind": "usage",
+   "requests": {
+    "openalex": 76,
+    "arxiv": 5,
+    "s2": 4,
+    "web": 5
+   },
+   "cache_hits": {
+    "openalex": 28
+   },
+   "spent": 90,
+   "budget": 150,
+   "left": 60,
+   "open_breakers": [],
+   "blocked_sources": []
+  }
+ },
+ "claims": [
+  {
+   "id": "CL1",
+   "paper": "P1",
+   "statement": "Revisable by Design rolls back to just before the earliest past action that conflicts with newly arrived information (a user revision), found by scanning every past action.",
+   "quote": "Step 1: Scan for earliest conflict",
+   "locator": "Algorithm 1",
+   "read_depth": "fulltext"
+  },
+  {
+   "id": "CL2",
+   "paper": "P1",
+   "statement": "The new information there is a user specification revision, not environment evidence that falsifies the agent's own earlier premise.",
+   "quote": "agent execution and user intervention are concurrent, interleaved processes sharing a bidirectional channel",
+   "locator": "abstract",
+   "read_depth": "fulltext"
+  },
+  {
+   "id": "CL3",
+   "paper": "P2",
+   "statement": "RIR selects the restore point in-episode with an LLM selector over the trajectory and failure diagnosis, then takes the latest checkpoint that escapes the failure.",
+   "quote": "and then selects the latest checkpoint among the remaining candidates",
+   "locator": "§4.3",
+   "read_depth": "fulltext"
+  },
+  {
+   "id": "CL4",
+   "paper": "P3",
+   "statement": "FCPAgent tests only the active commitment, keeps the completed prefix, and sets recovery depth by state severity.",
+   "quote": "state severity determines whether execution resumes locally or first backtracks to a known safe state",
+   "locator": "§5.3",
+   "read_depth": "fulltext"
+  },
+  {
+   "id": "CL5",
+   "paper": "P4",
+   "statement": "VBL backtracks the goal stack, not the environment, ascending one parent at a time while ancestors stay misaligned.",
+   "quote": "Backtracking changes the planning state rather than the environment state",
+   "locator": "§1",
+   "read_depth": "fulltext"
+  },
+  {
+   "id": "CL6",
+   "paper": "P5",
+   "statement": "In most failed multi-agent runs the trajectory already contained evidence against the error, and re-checking beliefs against the environment would reach most episodes.",
+   "quote": "In 72% of failed runs the trajectory already contained evidence against the error before the failure",
+   "locator": "abstract",
+   "read_depth": "fulltext"
+  },
+  {
+   "id": "CL7",
+   "paper": "P6",
+   "statement": "Judge-marked first mistakes often are not the step a controller should restart from; restarting at measured restart points helps, restarting at judge labels does not.",
+   "quote": "We find that the labels do not mark what a controller needs",
+   "locator": "abstract",
+   "read_depth": "abstract"
+  },
+  {
+   "id": "CL8",
+   "paper": "P7",
+   "statement": "Dependency-directed backtracking returns to the choice responsible for a conflict in symbolic search.",
+   "quote": "The technique developed is a variant of dependency-directed backtracking",
+   "locator": "abstract",
+   "read_depth": "abstract"
+  }
+ ],
+ "gaps": [
+  {
+   "source": "arxiv",
+   "step": "K2-NEW",
+   "error": "arXiv API unavailable (HTTP 429 after one retry); searched OpenAlex works with an arXiv copy instead"
+  },
+  {
+   "source": "arxiv",
+   "step": "K3-NEWa",
+   "error": "arXiv API unavailable (HTTP 429 after one retry); searched OpenAlex works with an arXiv copy instead"
+  },
+  {
+   "source": "s2",
+   "step": "K2-S1",
+   "error": "HTTP 429 after one retry"
+  },
+  {
+   "source": "openreview",
+   "step": "all",
+   "error": "OpenReview is not covered by lit.py; workshop and under-review submissions there were not searched"
+  },
+  {
+   "source": "openalex",
+   "step": "round 1",
+   "error": "title_and_abstract search requires all terms; 11 of 15 long queries returned 0 hits and K1-Q1 returned off-topic hits; reissued as short queries"
+  },
+  {
+   "source": "openalex",
+   "step": "cited-by W7171534437, W7225107284, W7215865273",
+   "error": "no citing works indexed yet (papers from July to October 2026); forward citations of P45, VBL and the WebArena-Lite audit are unchecked beyond the index"
+  }
+ ],
+ "memory_proposals": [
+  {
+   "type": "prior_art",
+   "statement": "Earliest-conflict rollback depth (scan all past actions, roll back before the earliest one incompatible with new information) exists in Revisable by Design (arXiv 2604.23283, W7156954790) for user mid-execution revisions; in-episode restore-point selection exists in RIR (arXiv 2609.18304). Undo-depth ideas for web agents must differ from both.",
+   "evidence": [
+    "W7156954790",
+    "W7213504276"
+   ]
+  }
+ ],
+ "open_questions": [
+  "Is the WebArena-Lite first consequential error (P78) a cause or a symptom in the sense of Executable Prefix Values (2610.17633)? If symptoms, the offline localization test in the kill condition should also score against measured restart points."
+ ],
+ "self_checks": [
+  {
+   "check": "python scripts/validate_result.py out/result.json --bundle task/inputs/idea_bundle.json --scratch scratch --min-screened 40 --min-fulltext 3",
+   "result": "exit 0"
+  },
+  {
+   "check": "python scripts/lit.py verify --file scratch/cited.json",
+   "result": "18 of 18 verified, 0 mismatch, 0 not_found"
+  },
+  {
+   "check": "every quote is in fetched abstracts or full texts (validator quote check)",
+   "result": "pass"
+  },
+  {
+   "check": "verdict rule order from references/verdicts.md: rule 1 not met (325 titles, 5 full texts, every component >=3 queries, OpenAlex up); rule 2 not met (no candidate same/subsumes on both problem and mechanism); rule 3 met (P1 and P7 same_mechanism_other_setting on mechanism; remainder is setting plus a combination of covered parts)",
+   "result": "DELTA_THIN"
+  },
+  {
+   "check": "rerated_level L2 <= target_level L3 and >= venue minimum L2",
+   "result": "pass"
+  },
+  {
+   "check": "lit.py usage within LIT_MAX_REQUESTS=150",
+   "result": "see payload.usage"
+  }
+ ]
+}

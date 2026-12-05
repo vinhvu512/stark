@@ -1,0 +1,20 @@
+{
+ "id": "G2",
+ "kind": "mechanism",
+ "claim_id": "C1",
+ "ledger_steps": [
+  "v2",
+  "v3"
+ ],
+ "commits": [
+  "{C1}",
+  "{C2}"
+ ],
+ "files": [
+  "src/data.py",
+  "src/train.py",
+  "src/weights.py",
+  "conf/config.json"
+ ],
+ "description": "per-sample weights from residual history, over two commits"
+}

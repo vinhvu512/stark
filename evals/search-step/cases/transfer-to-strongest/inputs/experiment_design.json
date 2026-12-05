@@ -1,0 +1,97 @@
+{
+ "claims": [
+  {
+   "id": "C1",
+   "kind": "primary",
+   "statement": "A robust loss lowers clean RMSE when 10% of targets are outliers",
+   "mechanism": "top_decile_gradient_share (10% largest residuals)",
+   "evidence_needed": "lower mean RMSE than least squares over 3 seeds"
+  }
+ ],
+ "development_base": {
+  "mode": "build_on",
+  "paper_id": "toy-ls",
+  "code": {
+   "repo_url": "{BASELINE_REPO}",
+   "commit": "HEAD",
+   "license": "MIT"
+  },
+  "fallback_order": []
+ },
+ "comparison_set": [
+  {
+   "paper_id": "toy-ls",
+   "roles": [
+    "development_base",
+    "strongest",
+    "closest"
+   ],
+   "benchmarks": [
+    "toy robust regression"
+   ],
+   "run_mode": "rerun",
+   "published": {
+    "quote": "least squares reaches RMSE 0.45 on the clean test split",
+    "locator": "README",
+    "setting": "200 epochs, lr 0.02, batch 32"
+   },
+   "code": {
+    "repo_url": "{BASELINE_REPO}",
+    "official": true
+   }
+  },
+  {
+   "paper_id": "toy-modular-sgd",
+   "roles": [
+    "alternative"
+   ],
+   "benchmarks": [
+    "toy robust regression"
+   ],
+   "run_mode": "rerun",
+   "published": {
+    "quote": "modular SGD reaches RMSE 0.44",
+    "locator": "README",
+    "setting": "same"
+   },
+   "code": {
+    "repo_url": "internal",
+    "official": true
+   }
+  }
+ ],
+ "transfer_test": {
+  "status": "required",
+  "target": "toy-modular-sgd",
+  "compatibility": {
+   "level": "compatible",
+   "evidence": "it has loss.py"
+  }
+ },
+ "datasets": [
+  {
+   "benchmark": "toy robust regression",
+   "selection_split": "train (data/train.csv)",
+   "report_split": "clean test (held by the evaluator)",
+   "holdout": "deferred: L2 needs no holdout"
+  }
+ ],
+ "ablations": [
+  {
+   "id": "A1",
+   "kind": "mechanism",
+   "removes": "the robust loss",
+   "tests_claim": "C1"
+  }
+ ],
+ "protocol": {
+  "primary_metric": "rmse",
+  "direction": "lower",
+  "seeds": 3,
+  "reproduction_tolerance": "within 10% relative of the published RMSE",
+  "compute_matching": "same epochs, batch and data",
+  "tuning": {
+   "equal_budget": true
+  }
+ }
+}

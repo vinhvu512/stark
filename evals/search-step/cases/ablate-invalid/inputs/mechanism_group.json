@@ -1,0 +1,16 @@
+{
+ "id": "G1",
+ "kind": "mechanism",
+ "claim_id": "C1",
+ "ledger_steps": [
+  "v2"
+ ],
+ "commits": [
+  "{C0}"
+ ],
+ "files": [
+  "src/main.py",
+  "conf/config.json"
+ ],
+ "description": "the bounded-gradient loss"
+}

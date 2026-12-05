@@ -1,0 +1,15 @@
+{
+ "case": "retry-after-infra",
+ "step_type": "draft",
+ "config": {
+  "lr": 0.02,
+  "epochs": 200,
+  "batch": 32
+ },
+ "parent": "self",
+ "expect": {
+  "outcome": "complete",
+  "job_ids": true,
+  "keeps_component_kind": "objective"
+ }
+}

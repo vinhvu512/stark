@@ -1,0 +1,9 @@
+[
+ {
+  "step_id": "v1",
+  "step_type": "draft",
+  "component_kind": "objective",
+  "change": "Replace the squared-error loss with the Huber loss (objective)",
+  "outcome": "infrastructure"
+ }
+]
