@@ -14,8 +14,27 @@ from typing import cast
 
 from pydantic import TypeAdapter, ValidationError
 
+from arf.evaluator.scores import MAX_SCORES_BYTES
 from arf.jobrunner.code_upload import build_code_archive
-from arf.jobrunner.docker_command import LABEL_PREFIX, build_container_name, build_run_command
+from arf.jobrunner.docker_command import (
+    LABEL_PREFIX,
+    EvaluatorRun,
+    build_container_name,
+    build_evaluator_container_name,
+    build_evaluator_run_command,
+    build_run_command,
+)
+from arf.jobrunner.evaluator_run import (
+    EvaluatorSnapshot,
+    assert_files_unchanged,
+    assert_scorable,
+    build_attempt_name,
+    get_attempt_folder,
+    to_attempt_name,
+    to_evaluator_snapshot,
+    to_job_scores,
+    to_scores_path,
+)
 from arf.jobrunner.job_end import (
     ContainerFacts,
     StartedJob,
@@ -30,11 +49,12 @@ from arf.jobrunner.job_folder import JobFolder, build_job_folder
 from arf.jobrunner.job_server import JobServer
 from arf.jobrunner.job_state import SpecFile, StartedFile
 from arf.jobrunner.server_shell import ServerCommandError, ServerShell
-from arf.jobrunner.settings import JobRunnerSettings
+from arf.jobrunner.settings import EvaluatorSettings, JobRunnerSettings
 from arf.schemas.job_runner import (
     JobConflictError,
     JobStartError,
     NoFreeGpuError,
+    ScoringError,
     UnknownJobError,
     UnreadableJobError,
 )
@@ -42,6 +62,7 @@ from arf.schemas.jobs import (
     CampaignJobs,
     JobId,
     JobReport,
+    JobScores,
     JobSpec,
     JobState,
     JobStatus,
@@ -77,6 +98,139 @@ class DockerJobRunner:
         """Jobs that never got a container are left out: they have no status yet."""
         with _assert_readable_state(campaign_id):
             return self._read_campaign_jobs(campaign_id)
+
+    def read_evaluator_hash(self) -> str:
+        with _assert_readable_state("evaluator"):
+            return self._save_snapshot().evaluator_hash
+
+    def score_job(self, job_id: str) -> JobScores:
+        with _assert_readable_state(job_id):
+            return self._score_job(job_id)
+
+    def read_job_scores(self, job_id: str) -> tuple[JobScores, ...]:
+        with _assert_readable_state(job_id):
+            folder = self._get_folder(job_id)
+            self._get_spec_file(folder)
+            stored_scores = self.server.read_job_scores(folder.path)
+            return tuple(JobScores.model_validate_json(stored) for stored in stored_scores)
+
+    def _score_job(self, job_id: str) -> JobScores:
+        report = self._find_job_report(job_id)
+        if report is None:
+            raise ScoringError(f"job {job_id} is still running")
+        assert_scorable(report)
+        folder = self._get_folder(job_id)
+        trees = (
+            self.server.read_stored_tree(folder.checkpoints),
+            self.server.read_stored_tree(folder.outputs),
+        )
+        assert_files_unchanged(report, trees)
+        snapshot = self._save_snapshot()
+        stored = self.server.find_file(to_scores_path(folder, snapshot.evaluator_hash))
+        if stored is not None:
+            return JobScores.model_validate_json(stored)
+        return self._save_evaluator_scores(report, folder, snapshot)
+
+    def _get_evaluator(self) -> EvaluatorSettings:
+        if self.settings.evaluator is None:
+            raise ScoringError("no evaluator is configured")
+        return self.settings.evaluator
+
+    def _save_snapshot(self) -> EvaluatorSnapshot:
+        evaluator = self._get_evaluator()
+        try:
+            tree = self.server.save_evaluator_snapshot(evaluator)
+        except ServerCommandError as error:
+            raise ScoringError(f"evaluator snapshot failed: {error.reason}") from None
+        return to_evaluator_snapshot(tree, evaluator)
+
+    def _save_evaluator_scores(
+        self, report: JobReport, folder: JobFolder, snapshot: EvaluatorSnapshot
+    ) -> JobScores:
+        """Join the version's scoring container or start one, wait, then keep its scores once."""
+        evaluator = self._get_evaluator()
+        name = build_evaluator_container_name(self.settings, report.job_id, snapshot.evaluator_hash)
+        attempt_name = self._post_evaluator_attempt(report, folder, snapshot)
+        attempt = get_attempt_folder(folder, attempt_name)
+        wait_seconds = evaluator.max_wall_seconds + self.settings.stop_grace_seconds + 60
+        exit_code = self.server.wait_container(name, timeout=wait_seconds)
+        if exit_code is None:
+            return self._get_stored_scores(folder, snapshot)
+        self.server.save_new_file(f"{attempt}/log.txt", self.server.read_logs(name))
+        self.server.remove_container(name)
+        if exit_code != 0:
+            raise ScoringError(f"evaluator exited with {exit_code}; its log is {attempt}/log.txt")
+        content = self.server.find_capped_file(f"{attempt}/out/scores.json", MAX_SCORES_BYTES)
+        job_scores = to_job_scores(
+            report,
+            content,
+            evaluator_hash=snapshot.evaluator_hash,
+            scored_at=self.server.read_server_time(),
+        )
+        self.server.save_new_file(
+            to_scores_path(folder, snapshot.evaluator_hash), job_scores.model_dump_json().encode()
+        )
+        return self._get_stored_scores(folder, snapshot)
+
+    def _post_evaluator_attempt(
+        self, report: JobReport, folder: JobFolder, snapshot: EvaluatorSnapshot
+    ) -> str:
+        """Start this version's scoring container, or join the one running; return its attempt."""
+        name = build_evaluator_container_name(self.settings, report.job_id, snapshot.evaluator_hash)
+        facts = self.server.find_container(name)
+        if facts is None:
+            return self._start_evaluator(report, folder, snapshot)
+        return to_attempt_name(facts.labels, root_tag=self.settings.root_tag, job_id=report.job_id)
+
+    def _start_evaluator(
+        self, report: JobReport, folder: JobFolder, snapshot: EvaluatorSnapshot
+    ) -> str:
+        """Start a scoring container in a new attempt folder; return the attempt's name."""
+        evaluator = self._get_evaluator()
+        if not self.server.has_image(evaluator.image):
+            raise ScoringError(f"image {evaluator.image} is not on the server")
+        attempt_name = build_attempt_name(snapshot.evaluator_hash)
+        attempt = get_attempt_folder(folder, attempt_name)
+        self.server.save_attempt_folder(attempt)
+        evaluator_run = EvaluatorRun(
+            job_id=report.job_id,
+            evaluator_hash=snapshot.evaluator_hash,
+            attempt_name=attempt_name,
+            snapshot=snapshot.path,
+            checkpoints=folder.checkpoints,
+            outputs=folder.outputs,
+            scores=f"{attempt}/out",
+        )
+        command = build_evaluator_run_command(
+            evaluator_run,
+            settings=self.settings,
+            evaluator=evaluator,
+            gpu_indices=self._resolve_free_gpus(evaluator.gpu_count),
+            account_ids=self._read_account_ids(),
+        )
+        try:
+            self.server.shell.post_command(command)
+        except ServerCommandError as error:
+            return self._resolve_failed_evaluator_run(report, snapshot, error)
+        return attempt_name
+
+    def _resolve_failed_evaluator_run(
+        self, report: JobReport, snapshot: EvaluatorSnapshot, error: ServerCommandError
+    ) -> str:
+        """A name clash means another call started this version's run: join its attempt."""
+        name = build_evaluator_container_name(self.settings, report.job_id, snapshot.evaluator_hash)
+        facts = self.server.find_container(name)
+        if facts is None:
+            raise ScoringError(f"docker run of the evaluator failed: {error.reason}")
+        return to_attempt_name(facts.labels, root_tag=self.settings.root_tag, job_id=report.job_id)
+
+    def _get_stored_scores(self, folder: JobFolder, snapshot: EvaluatorSnapshot) -> JobScores:
+        stored = self.server.find_file(to_scores_path(folder, snapshot.evaluator_hash))
+        if stored is None:
+            raise ScoringError(
+                "another call ended this scoring run first; repeat to read its scores"
+            )
+        return JobScores.model_validate_json(stored)
 
     def _start_job(self, spec: JobSpec, code_folder: Path) -> JobStatus:
         archive = build_code_archive(code_folder)

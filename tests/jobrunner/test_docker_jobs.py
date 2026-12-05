@@ -16,8 +16,8 @@ from arf.jobrunner.docker_command import build_container_name
 from arf.jobrunner.docker_job_runner import DockerJobRunner
 from arf.jobrunner.job_folder import build_job_folder
 from arf.jobrunner.server_shell import ServerCommandError, ServerShell
-from arf.jobrunner.settings import JobRunnerSettings
-from arf.schemas.job_runner import JobConflictError, JobStartError, NoFreeGpuError
+from arf.jobrunner.settings import EvaluatorSettings, JobRunnerSettings
+from arf.schemas.job_runner import JobConflictError, JobStartError, NoFreeGpuError, ScoringError
 from arf.schemas.jobs import JobReport, JobSpec, JobState, JobStatus
 
 pytestmark = [
@@ -407,3 +407,111 @@ def test_gpu_job_sees_its_gpu_and_holds_it_until_it_ends(
     report = get_report(runner, "gpu-job")
     assert report.gpu_hours > 0
     assert b"RTX 3090" in read_server_file(f"{job_path(settings, 'gpu-job')}/outputs/gpus.txt")
+
+
+SAMPLE_EVALUATOR = Path(__file__).parents[1] / "evaluator" / "sample_evaluator"
+WRITE_MODEL = (
+    "import json; open('/checkpoints/model.json', 'w').write(json.dumps({'weights': [2.5]}))"
+)
+local_only = pytest.mark.skipif(
+    JOB_HOST is not None, reason="the evaluator folder is made on this machine"
+)
+ISOLATION_PROBE = """
+import json, socket, sys
+escaped = []
+try:
+    open("/checkpoints/planted", "w").write("x")
+    escaped.append("wrote checkpoints")
+except OSError:
+    pass
+try:
+    socket.create_connection(("1.1.1.1", 53), timeout=2)
+    escaped.append("network")
+except OSError:
+    pass
+if escaped:
+    sys.exit(f"escaped: {escaped}")
+scores = {"scores": [{"metric": "isolated", "score": 1.0}]}
+open("/scores/scores.json", "w").write(json.dumps(scores))
+"""
+
+
+@pytest.fixture
+def evaluator_folder(tmp_path: Path) -> Path:
+    return Path(shutil.copytree(SAMPLE_EVALUATOR, tmp_path / "evaluator"))
+
+
+def build_scorer(settings: JobRunnerSettings, evaluator_folder: Path) -> DockerJobRunner:
+    evaluator = EvaluatorSettings(
+        folder=str(evaluator_folder), image=IMAGE, command=("python3", "-I", "evaluate.py")
+    )
+    return DockerJobRunner(settings.model_copy(update={"evaluator": evaluator}))
+
+
+def finish_job(runner: DockerJobRunner, job_id: str, source: str = WRITE_MODEL) -> None:
+    runner.start_job(
+        to_spec(job_id, command=("python3", "-I", "-c", source)), code_folder=SAMPLE_CODE
+    )
+    assert wait_until_ended(runner, job_id).state is JobState.SUCCEEDED
+
+
+@local_only
+def test_a_job_is_scored_and_one_edited_line_changes_the_hash(
+    settings: JobRunnerSettings, evaluator_folder: Path
+) -> None:
+    scorer = build_scorer(settings, evaluator_folder)
+    finish_job(scorer, "job-1")
+    first = scorer.score_job("job-1")
+    code = evaluator_folder / "evaluate.py"
+    code.write_text(code.read_text().replace("** 2", "** 4"))
+    finish_job(scorer, "job-2")
+
+    second = scorer.score_job("job-2")
+
+    assert first.evaluator_hash != second.evaluator_hash == scorer.read_evaluator_hash()
+    assert first.scores[0].score == pytest.approx(3.5 / 3)
+    assert second.scores[0].score == pytest.approx((0.5**4 + 1 + 1.5**4) / 3)
+
+
+@local_only
+def test_a_job_that_planted_a_link_is_refused_before_scoring(
+    settings: JobRunnerSettings, evaluator_folder: Path
+) -> None:
+    scorer = build_scorer(settings, evaluator_folder)
+    plant = (
+        WRITE_MODEL + "; import os; os.symlink('/evaluator/data/test.csv', '/outputs/answers.csv')"
+    )
+    finish_job(scorer, "job-1", plant)
+
+    with pytest.raises(ScoringError, match="links"):
+        scorer.score_job("job-1")
+
+
+@local_only
+def test_the_evaluator_cannot_write_the_job_or_reach_the_network(
+    settings: JobRunnerSettings, evaluator_folder: Path
+) -> None:
+    (evaluator_folder / "evaluate.py").write_text(ISOLATION_PROBE)
+    scorer = build_scorer(settings, evaluator_folder)
+    finish_job(scorer, "job-1")
+    before = get_report(scorer, "job-1").checkpoints
+
+    job_scores = scorer.score_job("job-1")
+
+    assert job_scores.scores[0].metric == "isolated"
+    assert get_report(scorer, "job-1").checkpoints == before
+    assert not has_server_file(f"{job_path(settings)}/checkpoints/planted")
+
+
+@local_only
+def test_scores_written_as_a_link_are_refused(
+    settings: JobRunnerSettings, evaluator_folder: Path
+) -> None:
+    (evaluator_folder / "evaluate.py").write_text(
+        "import os; os.symlink('/evaluator/config.json', '/scores/scores.json')"
+    )
+    scorer = build_scorer(settings, evaluator_folder)
+    finish_job(scorer, "job-1")
+
+    with pytest.raises(ScoringError, match="a link"):
+        scorer.score_job("job-1")
