@@ -27,7 +27,7 @@
       "type": "object"
     },
     "CampaignEventType": {
-      "description": "What happened.",
+      "description": "What happened.\n\n`scoring` records a score being produced; `score_flagged` marks scores a result reported as\nuntrusted: no evaluator locked, another evaluator's hash, or not what the job runner stored.",
       "enum": [
         "llm_call",
         "tool_call",
@@ -42,7 +42,8 @@
         "config_reload",
         "campaign_created",
         "result_accepted",
-        "result_rejected"
+        "result_rejected",
+        "score_flagged"
       ],
       "title": "CampaignEventType",
       "type": "string"

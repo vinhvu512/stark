@@ -4,7 +4,7 @@ from typing import Any
 import pytest
 from pydantic import ValidationError
 
-from arf.schemas.jobs import JobReport, JobSpec, JobState, JobStatus
+from arf.schemas.jobs import JobReport, JobScores, JobSpec, JobState, JobStatus
 
 DIGEST = "a" * 64
 SPEC = {
@@ -161,3 +161,44 @@ def test_report_rejects_a_file_listed_twice() -> None:
 def test_report_rejects_a_finish_before_the_start() -> None:
     with pytest.raises(ValidationError, match="before started_at"):
         to_report(finished_at="2026-12-02T09:00:00+00:00")
+
+
+SCORES = {
+    "job_id": "job-1",
+    "campaign_id": "campaign-1",
+    "evaluator_hash": "c" * 64,
+    "scored_files_sha256": "d" * 64,
+    "scores": [{"metric": "mse", "score": 0.25}],
+    "scored_at": FINISHED,
+}
+
+
+def to_scores(**changes: Any) -> JobScores:
+    return JobScores.model_validate_json(json.dumps({**SCORES, **changes}))
+
+
+def test_scores_name_the_evaluator_and_the_files_they_scored() -> None:
+    scores = to_scores()
+
+    assert scores.evaluator_hash == "c" * 64
+    assert scores.scored_files_sha256 == "d" * 64
+    assert scores.scores[0].score == 0.25
+
+
+def test_scores_need_at_least_one_metric() -> None:
+    with pytest.raises(ValidationError, match="scores"):
+        to_scores(scores=[])
+
+
+def test_a_metric_is_scored_once() -> None:
+    twice = [{"metric": "mse", "score": 0.25}, {"metric": "mse", "score": 0.5}]
+    with pytest.raises(ValidationError, match="more than once"):
+        to_scores(scores=twice)
+
+
+def test_a_score_that_is_not_a_number_is_refused() -> None:
+    line = json.dumps({**SCORES, "scores": [{"metric": "mse", "score": float("nan")}]})
+
+    assert "NaN" in line
+    with pytest.raises(ValidationError, match="scores.0.score"):
+        JobScores.model_validate_json(line)

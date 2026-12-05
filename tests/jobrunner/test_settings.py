@@ -51,3 +51,29 @@ def test_root_tag_differs_per_storage_root() -> None:
     first = to_settings().root_tag
     assert len(first) == 12
     assert first != to_settings(storage_root="/srv/other").root_tag
+
+
+EVALUATOR = {
+    "folder": "/srv/evaluator",
+    "image": "python:3.12-slim@sha256:" + "a" * 64,
+    "command": ("python3", "evaluate.py"),
+}
+
+
+def test_an_evaluator_beside_storage_and_data_is_accepted() -> None:
+    settings = to_settings(data_root="/srv/data", evaluator=EVALUATOR)
+
+    assert settings.evaluator is not None
+    assert settings.evaluator.gpu_count == 0
+
+
+@pytest.mark.parametrize("folder", ["/srv/arf/evaluator", "/srv", "/srv/data/evaluator"])
+def test_the_evaluator_must_not_overlap_storage_or_data(folder: str) -> None:
+    with pytest.raises(ValidationError, match="evaluator.folder"):
+        to_settings(data_root="/srv/data", evaluator={**EVALUATOR, "folder": folder})
+
+
+@pytest.mark.parametrize("folder", ["/srv/eval/../arf/jobs", "/", "evaluator", "//srv/evaluator"])
+def test_the_evaluator_folder_must_be_a_plain_absolute_path(folder: str) -> None:
+    with pytest.raises(ValidationError):
+        to_settings(evaluator={**EVALUATOR, "folder": folder})

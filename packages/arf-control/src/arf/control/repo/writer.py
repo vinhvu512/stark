@@ -1,7 +1,7 @@
 """The one way into a campaign repo: each step whole in one commit, or nothing of it."""
 
 import dataclasses
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -9,9 +9,21 @@ from typing import NamedTuple
 
 from arf.control.ledger.rules import assert_ledger_rules
 from arf.control.repo.consistency import find_pointed_paths
+from arf.control.repo.evaluator_lock import (
+    build_score_flag_draft,
+    find_lock_problems,
+    find_locked_evaluator_hash,
+)
 from arf.control.repo.files import save_readable_file, save_synced_file
 from arf.control.repo.git import GitRepo
-from arf.control.repo.layout import EVENT_LOG, LEDGER_FILE, is_storable_path, to_quarantine_folder
+from arf.control.repo.layout import (
+    EVALUATOR_LOCK_FILE,
+    EVENT_LOG,
+    LEDGER_FILE,
+    TASKS_FOLDER,
+    is_storable_path,
+    to_quarantine_folder,
+)
 from arf.control.repo.logs import to_events, to_jsonl_line, to_ledger_entries
 from arf.control.repo.step import (
     EventDraft,
@@ -22,7 +34,8 @@ from arf.control.repo.step import (
     to_sha256,
 )
 from arf.schemas.base import find_clashing_paths, find_respelled_paths, to_disk_path
-from arf.schemas.campaign_events import RESULT_EVENT_TYPES, CampaignEvent
+from arf.schemas.campaign_events import RESULT_EVENT_TYPES, CampaignEvent, CampaignEventType
+from arf.schemas.jobs import JobScores
 from arf.schemas.ledger import LedgerEntry
 from arf.schemas.tasks.catalog import Task, TaskResult
 from arf.schemas.violations import to_log_line
@@ -48,6 +61,7 @@ class SavedState:
     events: tuple[CampaignEvent, ...]
     ledger_entries: tuple[LedgerEntry, ...]
     tracked_paths: frozenset[str]
+    evaluator_lock: bytes | None
 
 
 class SavedStep(NamedTuple):
@@ -81,6 +95,7 @@ class RepoWriter:
             events=to_events(self._git.read_file_at(head, EVENT_LOG) or b""),
             ledger_entries=to_ledger_entries(self._git.read_file_at(head, LEDGER_FILE) or b""),
             tracked_paths=self._git.read_tracked_paths(head),
+            evaluator_lock=self._git.read_file_at(head, EVALUATOR_LOCK_FILE),
         )
 
     def save_step(self, step: Step) -> SavedStep:
@@ -93,18 +108,51 @@ class RepoWriter:
         """
         return self._save_step(step, self.read_saved_state())
 
-    def save_result(self, task: Task, task_result: TaskResult, session_folder: Path) -> SavedStep:
+    def save_result(
+        self,
+        task: Task,
+        task_result: TaskResult,
+        session_folder: Path,
+        *,
+        stored_scores: Mapping[str, Sequence[JobScores]],
+    ) -> SavedStep:
         """Save the step of an adapter's result; files clashing with tracked ones reject it.
 
-        Only HEAD tells a case variant or a file where a folder is tracked, so the check is here.
+        Scores of an accepted result are checked against the evaluator lock and `stored_scores`,
+        the job runner's scores by run id; a score failing either is flagged. A result HEAD
+        already holds writes nothing, as at its first save. Only HEAD tells a case variant or a
+        file where a folder is tracked, so that check is here.
         """
         saved = self.read_saved_state()
+        if self._is_result_saved(saved, task, task_result):
+            return SavedStep(saved.head, was_saved=False)
         result_step = build_result_step(task, task_result, session_folder)
         problems = _find_tracked_path_problems(result_step, saved.tracked_paths)
         if problems:
             reason = to_log_line("; ".join(problems))
-            result_step = build_rejected_step(task, task_result, reason=reason)
-        return self._save_step(result_step, saved)
+            return self._save_step(build_rejected_step(task, task_result, reason=reason), saved)
+        score_flag = build_score_flag_draft(
+            task.task_id,
+            task_result.measurements,
+            campaign_id=self._campaign_id,
+            locked_hash=find_locked_evaluator_hash(saved.evaluator_lock),
+            stored_scores=stored_scores,
+        )
+        return self._save_step(_add_score_flag(result_step, score_flag), saved)
+
+    def _is_result_saved(self, saved: SavedState, task: Task, task_result: TaskResult) -> bool:
+        """Whether HEAD accepted this very result for this very task: a retry after a crash.
+        Equal `result.json` bytes mean equal proposed files: each one is listed with its sha256."""
+        is_answered = any(
+            event.event_type is CampaignEventType.RESULT_ACCEPTED and event.task_id == task.task_id
+            for event in saved.events
+        )
+        if not is_answered:
+            return False
+        task_folder = f"{TASKS_FOLDER}/{task.task_id}"
+        saved_task = self._git.read_file_at(saved.head, f"{task_folder}/task.json")
+        saved_result = self._git.read_file_at(saved.head, f"{task_folder}/result.json")
+        return saved_task == _to_json_bytes(task) and saved_result == _to_json_bytes(task_result)
 
     def _save_step(self, step: Step, saved: SavedState) -> SavedStep:
         step_sha256 = calculate_step_sha256(step)
@@ -180,6 +228,20 @@ class RepoWriter:
             error.add_note(f"restoring HEAD also failed, reopen the campaign: {restore_error}")
 
 
+def _add_score_flag(result_step: Step, score_flag: EventDraft | None) -> Step:
+    """The flag joins only an accepted result: a rejected one stores no scores."""
+    if (
+        score_flag is None
+        or result_step.events[0].event_type is not CampaignEventType.RESULT_ACCEPTED
+    ):
+        return result_step
+    return dataclasses.replace(result_step, events=(*result_step.events, score_flag))
+
+
+def _to_json_bytes(record: Task | TaskResult) -> bytes:
+    return record.model_dump_json().encode("utf-8")
+
+
 def _has_step(events: Sequence[CampaignEvent], step_sha256: str) -> bool:
     return any(event.step_sha256 == step_sha256 for event in events)
 
@@ -192,6 +254,7 @@ def _assert_step_allowed(step: Step, saved: SavedState, *, dirty_paths: Sequence
         *_find_shape_problems(step, dirty_paths),
         *_find_path_problems(step, saved.tracked_paths),
         *_find_pointer_problems(step, saved.tracked_paths),
+        *_find_lock_problems(step, saved.evaluator_lock),
     ]
     if problems:
         raise StepRefusedError("; ".join(problems))
@@ -213,6 +276,18 @@ def _find_result_conflicts(step: Step, saved_events: Sequence[CampaignEvent]) ->
             if task_id in answered_task_ids or new_task_ids.count(task_id) > 1
         }
     )
+
+
+def _find_lock_problems(step: Step, evaluator_lock: bytes | None) -> list[str]:
+    """A lock is written once, by the G0 step: anything else would fail the next open."""
+    lock_contents = [
+        repo_file.content for repo_file in step.files if repo_file.path == EVALUATOR_LOCK_FILE
+    ]
+    if not lock_contents:
+        return []
+    if evaluator_lock is not None and lock_contents[-1] != evaluator_lock:
+        return ["the evaluator lock is written once"]
+    return list(find_lock_problems(step.events, lock_contents[-1]))
 
 
 def _find_shape_problems(step: Step, dirty_paths: Sequence[str]) -> list[str]:

@@ -3,7 +3,7 @@
 from pathlib import Path
 from typing import Protocol
 
-from arf.schemas.jobs import CampaignJobs, JobReport, JobSpec, JobStatus
+from arf.schemas.jobs import CampaignJobs, JobReport, JobScores, JobSpec, JobStatus
 
 
 class JobRunnerError(Exception):
@@ -30,6 +30,12 @@ class UnreadableJobError(JobRunnerError):
     """A job's state files or Docker's answer about it cannot be read; a person must look."""
 
 
+class ScoringError(JobRunnerError):
+    """The job could not be scored: no evaluator configured, a job that did not succeed or whose
+    files are not those its report lists, or an evaluator that failed or broke its output contract.
+    """
+
+
 class ServerUnreachableError(JobRunnerError):
     """The GPU machine or its Docker did not answer, so nothing was decided from it.
 
@@ -43,7 +49,8 @@ class JobRunner(Protocol):
         """Upload `code_folder` and start the job; return its status.
 
         Safe to repeat with the same spec and code, also after a start that died half-way.
-        Starts of GPU jobs must not overlap: two at once can both see a GPU free and bind it.
+        Calls that start GPU containers (this one and `score_job`) must not overlap: two at once
+        can both see a GPU free and bind it.
         """
         ...
 
@@ -68,4 +75,23 @@ class JobRunner(Protocol):
 
     def read_campaign_jobs(self, campaign_id: str) -> CampaignJobs:
         """Return the status of every job of the campaign; writes nothing, ends nothing."""
+        ...
+
+    def read_evaluator_hash(self) -> str:
+        """Return the hash of the configured evaluator as it is now: files, image and command.
+
+        Hashing saves the read-only snapshot of that version on the server, if none exists yet.
+        """
+        ...
+
+    def score_job(self, job_id: str) -> JobScores:
+        """Score a succeeded job with the evaluator as it is now; return the stored scores.
+
+        Safe to repeat: scores are kept per evaluator hash, and a repeat joins a scoring run in
+        progress. Must not overlap with another call that starts GPU containers.
+        """
+        ...
+
+    def read_job_scores(self, job_id: str) -> tuple[JobScores, ...]:
+        """Return every stored score of the job, one per evaluator hash; writes nothing."""
         ...

@@ -4,7 +4,14 @@ import unicodedata
 from pathlib import Path
 from typing import Literal
 
-from arf.schemas.base import Identifier, SchemaModel, UtcTimestamp, is_safe_path, to_disk_path
+from arf.schemas.base import (
+    Identifier,
+    SchemaModel,
+    Sha256,
+    UtcTimestamp,
+    is_safe_path,
+    to_disk_path,
+)
 from arf.schemas.tasks.task import TaskType
 
 LAYOUT_VERSION = 1
@@ -12,6 +19,8 @@ CAMPAIGN_FILE = "campaign.json"
 CONFIG_FILE = "config.json"
 EVENT_LOG = "events.jsonl"
 LEDGER_FILE = "ledger/novelty.jsonl"
+# Written once, at G0, by the step `arf.control.repo.evaluator_lock` builds.
+EVALUATOR_LOCK_FILE = "state/evaluator-lock.json"
 TASKS_FOLDER = "tasks"
 CONTRACT_FOLDER = "contract"
 DIRECTIONS_FOLDER = "directions"
@@ -35,6 +44,12 @@ class CampaignRecord(SchemaModel):
     layout_version: Literal[1]
     campaign_id: Identifier
     created_at: UtcTimestamp
+
+
+class EvaluatorLock(SchemaModel):
+    """What `state/evaluator-lock.json` holds: the evaluator every score is checked against."""
+
+    evaluator_hash: Sha256
 
 
 def to_quarantine_folder(repo_folder: Path) -> Path:

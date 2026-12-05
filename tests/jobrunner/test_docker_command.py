@@ -2,8 +2,14 @@ from typing import Any
 
 import pytest
 
-from arf.jobrunner.docker_command import build_container_name, build_run_command
-from arf.jobrunner.settings import JobRunnerSettings
+from arf.jobrunner.docker_command import (
+    EvaluatorRun,
+    build_container_name,
+    build_evaluator_container_name,
+    build_evaluator_run_command,
+    build_run_command,
+)
+from arf.jobrunner.settings import EvaluatorSettings, JobRunnerSettings
 from arf.schemas.jobs import JobSpec
 
 IMAGE = "python:3.12-slim@sha256:" + "a" * 64
@@ -115,4 +121,82 @@ def test_root_uid_is_refused() -> None:
             gpu_indices=(0,),
             account_ids=(0, 0),
             code_sha256=CODE_SHA256,
+        )
+
+
+EVALUATOR = EvaluatorSettings(
+    folder="/srv/evaluator", image=IMAGE, command=("python3", "evaluate.py"), max_wall_seconds=900
+)
+EVALUATOR_RUN = EvaluatorRun(
+    job_id="job-1",
+    evaluator_hash="e" * 64,
+    attempt_name="e" * 12 + "-" + "f" * 32,
+    snapshot="/srv/arf/evaluators/" + "d" * 64,
+    checkpoints="/srv/arf/jobs/job-1/checkpoints",
+    outputs="/srv/arf/jobs/job-1/outputs",
+    scores="/srv/arf/jobs/job-1/scoring/attempt/out",
+)
+
+
+def to_evaluator_command(gpus: tuple[int, ...] = ()) -> list[str]:
+    return build_evaluator_run_command(
+        EVALUATOR_RUN,
+        settings=SETTINGS,
+        evaluator=EVALUATOR,
+        gpu_indices=gpus,
+        account_ids=(1000, 1000),
+    )
+
+
+def test_evaluator_container_is_named_per_job_and_evaluator_version() -> None:
+    name = build_evaluator_container_name(SETTINGS, "job-1", "e" * 64)
+
+    assert name == f"arf-eval-{SETTINGS.root_tag}-job-1-{'e' * 12}"
+    assert name in to_evaluator_command()
+
+
+@pytest.mark.parametrize(
+    "flag",
+    [
+        "--read-only",
+        "no-new-privileges",
+        "1000:1000",
+        "--label=arf.kind=evaluator",
+        "--label=arf.gpus=0",
+        f"--label=arf.attempt={EVALUATOR_RUN.attempt_name}",
+        "PYTHONDONTWRITEBYTECODE=1",
+        "--kill-after=30",
+    ],
+)
+def test_evaluator_command_is_hardened_and_labelled(flag: str) -> None:
+    assert flag in to_evaluator_command(gpus=(0,))
+
+
+def test_evaluator_has_no_network_no_campaign_label_and_a_wall_limit() -> None:
+    command = to_evaluator_command()
+
+    assert command[command.index("--network") + 1] == "none"
+    assert not any(item.startswith("--label=arf.campaign_id") for item in command)
+    assert command[-3:] == ["900", "python3", "evaluate.py"]
+
+
+def test_evaluator_writes_only_its_scores_folder() -> None:
+    mounts = [item for item in to_evaluator_command() if item.startswith("--mount=")]
+
+    assert mounts == [
+        f"--mount=type=bind,src={EVALUATOR_RUN.snapshot},dst=/evaluator,readonly",
+        f"--mount=type=bind,src={EVALUATOR_RUN.checkpoints},dst=/checkpoints,readonly",
+        f"--mount=type=bind,src={EVALUATOR_RUN.outputs},dst=/outputs,readonly",
+        f"--mount=type=bind,src={EVALUATOR_RUN.scores},dst=/scores",
+    ]
+
+
+def test_an_evaluator_never_runs_as_root() -> None:
+    with pytest.raises(ValueError, match="root"):
+        build_evaluator_run_command(
+            EVALUATOR_RUN,
+            settings=SETTINGS,
+            evaluator=EVALUATOR,
+            gpu_indices=(),
+            account_ids=(0, 0),
         )

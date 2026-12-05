@@ -7,7 +7,8 @@ Agent Research Factory (ARF) is a deterministic controller that coordinates LLM 
 take a research input to a verified paper. The repo currently holds the package layout, the task,
 result, contract and config schemas, config loading, the Claude Code adapters (without tools, and with
 tools in a container), the campaign repo with its writer and Novelty Ledger, the job runner for GPU
-training jobs, the checks and CI; no campaign can run yet.
+training jobs, the evaluator hash with its G0 lock and score check, the checks and CI; no campaign can run
+yet.
 
 ## Commands
 
