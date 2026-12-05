@@ -1,5 +1,6 @@
 """Writes the files of one campaign commit into a folder, straight from git objects."""
 
+import contextlib
 import os
 import re
 import shutil
@@ -177,6 +178,14 @@ def _to_parent_folders(path: str) -> list[str]:
     return ["/".join(parts[:length]) for length in range(1, len(parts))]
 
 
+def _close_quietly(stream: IO[bytes] | None) -> None:
+    # git is killed by now; closing still flushes a request it never read, which fails with EPIPE.
+    if stream is None:
+        return
+    with contextlib.suppress(BrokenPipeError):
+        stream.close()
+
+
 class _BlobReader:
     """One `git cat-file --batch` process that returns blobs one at a time."""
 
@@ -214,9 +223,8 @@ class _BlobReader:
         if self._process is None:
             return
         self._process.kill()
-        for stream in (self._process.stdin, self._process.stdout):
-            if stream is not None:
-                stream.close()
+        _close_quietly(self._process.stdin)
+        _close_quietly(self._process.stdout)
         self._process.wait()
 
     def read_size(self, object_id: str) -> int:
@@ -226,6 +234,8 @@ class _BlobReader:
             stdin.write(f"{object_id}\n".encode("ascii"))
             stdin.flush()
             header = stdout.readline().decode("ascii", "replace").split()
+        except BrokenPipeError as error:
+            raise FrozenCommitSetupError(f"{object_id}: git ended before answering") from error
         except OSError as error:
             raise FrozenCommitSetupError(f"{object_id}: git stopped answering") from error
         if not header:
