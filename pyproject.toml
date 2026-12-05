@@ -16,6 +16,7 @@ arf-schemas = { workspace = true }
 arf-control = { workspace = true }
 arf-workers = { workspace = true }
 arf-evaluator = { workspace = true }
+arf-jobrunner = { workspace = true }
 
 [dependency-groups]
 dev = [
@@ -23,6 +24,7 @@ dev = [
     "arf-control",
     "arf-workers",
     "arf-evaluator",
+    "arf-jobrunner",
     "pytest>=9.2.0",
     "ruff>=0.17.6",
     "pyright>=1.1.414",
@@ -60,19 +62,32 @@ testpaths = ["tests"]
 addopts = "--import-mode=importlib"
 
 [tool.importlinter]
-root_packages = ["arf.schemas", "arf.control", "arf.workers", "arf.evaluator"]
+root_packages = ["arf.schemas", "arf.control", "arf.workers", "arf.evaluator", "arf.jobrunner"]
 include_external_packages = true
 
 [[tool.importlinter.contracts]]
 name = "The shared schemas import no plane"
 type = "forbidden"
 source_modules = ["arf.schemas"]
-forbidden_modules = ["arf.control", "arf.workers", "arf.evaluator"]
+forbidden_modules = ["arf.control", "arf.workers", "arf.evaluator", "arf.jobrunner"]
 
 [[tool.importlinter.contracts]]
 name = "The planes import nothing from each other"
 type = "independence"
 modules = ["arf.control", "arf.workers", "arf.evaluator"]
+
+# The job runner is the evaluator's only caller, so it cannot join the independence contract.
+[[tool.importlinter.contracts]]
+name = "The job runner imports no other plane"
+type = "forbidden"
+source_modules = ["arf.jobrunner"]
+forbidden_modules = ["arf.control", "arf.workers"]
+
+[[tool.importlinter.contracts]]
+name = "No plane imports the job runner"
+type = "forbidden"
+source_modules = ["arf.control", "arf.workers", "arf.evaluator"]
+forbidden_modules = ["arf.jobrunner"]
 
 [[tool.importlinter.contracts]]
 name = "The control plane never calls an LLM"

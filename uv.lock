@@ -6,6 +6,7 @@ requires-python = ">=3.12"
 members = [
     "arf-control",
     "arf-evaluator",
+    "arf-jobrunner",
     "arf-schemas",
     "arf-workers",
     "arf-workspace",
@@ -43,6 +44,23 @@ dependencies = [
 requires-dist = [{ name = "arf-schemas", editable = "packages/arf-schemas" }]
 
 [[package]]
+name = "arf-jobrunner"
+version = "0.1.0"
+source = { editable = "packages/arf-jobrunner" }
+dependencies = [
+    { name = "arf-evaluator" },
+    { name = "arf-schemas" },
+    { name = "pydantic" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "arf-evaluator", editable = "packages/arf-evaluator" },
+    { name = "arf-schemas", editable = "packages/arf-schemas" },
+    { name = "pydantic", specifier = ">=2.14.4" },
+]
+
+[[package]]
 name = "arf-schemas"
 version = "0.1.0"
 source = { editable = "packages/arf-schemas" }
@@ -77,6 +95,7 @@ source = { virtual = "." }
 dev = [
     { name = "arf-control" },
     { name = "arf-evaluator" },
+    { name = "arf-jobrunner" },
     { name = "arf-schemas" },
     { name = "arf-workers" },
     { name = "import-linter" },
@@ -92,6 +111,7 @@ dev = [
 dev = [
     { name = "arf-control", editable = "packages/arf-control" },
     { name = "arf-evaluator", editable = "packages/arf-evaluator" },
+    { name = "arf-jobrunner", editable = "packages/arf-jobrunner" },
     { name = "arf-schemas", editable = "packages/arf-schemas" },
     { name = "arf-workers", editable = "packages/arf-workers" },
     { name = "import-linter", specifier = ">=2.17" },
