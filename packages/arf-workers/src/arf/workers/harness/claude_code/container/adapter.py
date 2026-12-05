@@ -66,6 +66,7 @@ from arf.workers.harness.container.session import (
     sweep_expired_objects,
 )
 from arf.workers.harness.container.workspace_files import (
+    CollectedFile,
     UnsafeWorkspace,
     read_workspace_files,
 )
@@ -79,12 +80,12 @@ from arf.workers.harness.session_folder import (
 )
 from arf.workers.sandbox.container import HOME_FOLDER, ContainerLimits, ContainerSpec, Mount
 from arf.workers.sandbox.network import PROXY_ALIAS, PROXY_PORT, build_egress_plan
-from arf.workers.sandbox.tools import find_refused_tool
+from arf.workers.sandbox.roles import NETWORK_HOSTS, find_file_outside_folder, get_role_policy
+from arf.workers.sandbox.tools import BASH_TOOL, WEB_FETCH_TOOL, find_refused_tool
 
 DEFAULT_IMAGE = "arf-claude-code"
 # Scores come from the job runner and tuning has no LLM; neither belongs in this adapter.
 REFUSED_TASK_TYPES = frozenset({TaskType.SEARCH_STEP, TaskType.HYPERPARAMETER_TUNING})
-FILE_TASK_TYPES = frozenset({TaskType.INTAKE, TaskType.FRONTIER_SCAN, TaskType.WRITING})
 MAX_WALL_SECONDS = 86_400
 # The container ends itself this long after the host gives up, so an orphan cannot run on.
 CONTAINER_GRACE_SECONDS = 30
@@ -122,8 +123,11 @@ class ContainerAdapter:
         settings: ContainerAdapterSettings | None = None,
         environment: Mapping[str, str] | None = None,
     ) -> None:
-        if bash_roles - {Role.INTEGRITY_AUDITOR}:
-            raise ValueError("only integrity_auditor may be given Bash for now")
+        ineligible_roles = sorted(
+            role for role in bash_roles if not get_role_policy(role).can_use_bash
+        )
+        if ineligible_roles:
+            raise ValueError(f"{', '.join(ineligible_roles)} may never be given Bash")
         self._skills_folder = skills_folder
         self._sign_in = sign_in
         self._bash_roles = bash_roles
@@ -155,6 +159,8 @@ class ContainerAdapter:
         model = get_model(task)
         if task.task_type in REFUSED_TASK_TYPES:
             raise UnsupportedTask(f"{task.task_type} is not answered by this adapter")
+        if task.role is Role.HOLDOUT_REVIEWER:
+            raise UnsupportedTask("the holdout reviewer runs in the evaluator trust zone, not here")
         if not task.limits.allowed_tools:
             raise UnsupportedTask("the task allows no tools; the no-tool adapter answers it")
         refused_tool = find_refused_tool(
@@ -162,7 +168,8 @@ class ContainerAdapter:
         )
         if refused_tool is not None:
             raise UnsupportedTask(refused_tool)
-        if task.task_type in FILE_TASK_TYPES and "Write" not in task.limits.allowed_tools:
+        is_proposing_files = get_role_policy(task.role).file_folder is not None
+        if is_proposing_files and "Write" not in task.limits.allowed_tools:
             raise UnsupportedTask(f"{task.task_type} must write its files but is not allowed Write")
         if task.limits.max_wall_seconds > MAX_WALL_SECONDS:
             raise UnsupportedTask(f"a task gets at most {MAX_WALL_SECONDS} s")
@@ -276,7 +283,7 @@ class ContainerAdapter:
         folders: StagedFolders,
         credential: SessionCredential,
     ) -> ContainerRequest:
-        egress = build_egress_plan(credential.allowed_hosts, credential.variables)
+        egress = build_egress_plan(_build_allowed_hosts(task, credential), credential.variables)
         attempt = secrets.token_hex(4)
         base_name = f"arf-{task.task_id}-{attempt}"
         cleanup_deadline_seconds = task.limits.max_wall_seconds + LABEL_GRACE_SECONDS
@@ -336,11 +343,22 @@ class ContainerAdapter:
         )
 
 
+def _build_allowed_hosts(task: Task, credential: SessionCredential) -> frozenset[str]:
+    tools = task.limits.allowed_tools
+    if WEB_FETCH_TOOL not in tools or BASH_TOOL in tools:
+        return credential.allowed_hosts
+    return credential.allowed_hosts | NETWORK_HOSTS[get_role_policy(task.role).network]
+
+
 def _assert_supported_audit(task: Task) -> None:
     if not isinstance(task.input, AuditInput):
         return
     if AuditCheck.RERUN_NUMBERS in task.input.checks:
         raise UnsupportedTask("rerun_numbers needs scores from the job runner, which has none yet")
+    if AuditCheck.CITATIONS in task.input.checks and BASH_TOOL in task.limits.allowed_tools:
+        raise UnsupportedTask(
+            "citations need WebFetch, which a Bash audit never gets; audit them apart"
+        )
 
 
 def _save_task_folders(task: Task, folder: Path, campaign_repo: Path) -> StagedFolders:
@@ -463,9 +481,7 @@ def _read_task_result(
         failure = SessionFailure(ResultStatus.SCHEMA_MISMATCH, FailureKind.WRONG_SHAPE, reason)
         return build_failed_result(task, failure, report=report)
     try:
-        answered_files = (
-            read_workspace_files(folders.workspace) if task.task_type in FILE_TASK_TYPES else []
-        )
+        answered_files = _read_proposed_files(task, folders.workspace)
     except (UnsafeWorkspace, OSError) as error:
         failure = SessionFailure(ResultStatus.ERROR, FailureKind.UNSAFE_OUTPUT, str(error))
         return build_failed_result(task, failure, report=report)
@@ -473,6 +489,20 @@ def _read_task_result(
     return build_session_result(
         task, report, output=answer.output, evidence=answer.evidence, files=files
     )
+
+
+def _read_proposed_files(task: Task, workspace: Path) -> list[CollectedFile]:
+    """Raise UnsafeWorkspace for a bad entry or a file outside the role's folder."""
+    folder = get_role_policy(task.role).file_folder
+    if folder is None:
+        return []
+    workspace_files = read_workspace_files(workspace)
+    outside_path = find_file_outside_folder(folder, [file.repo_path for file in workspace_files])
+    if outside_path is not None:
+        raise UnsafeWorkspace(
+            f"{task.role} may propose files only in {folder}/, not {outside_path}"
+        )
+    return workspace_files
 
 
 def _find_container_failure(

@@ -15,7 +15,7 @@ from arf.workers.harness.claude_code.container.adapter import (
     ContainerAdapter,
     ContainerAdapterSettings,
 )
-from arf.workers.harness.claude_code.sign_in import SubscriptionSignIn
+from arf.workers.harness.claude_code.sign_in import SessionCredential, SubscriptionSignIn
 
 from ...container.fake_docker import FakeDocker
 
@@ -23,6 +23,19 @@ SAMPLES = resources.files("arf.schemas.tasks") / "samples"
 TOKEN = "subscription-token-for-tests-0123456789"
 DOCKER_TEST_IMAGE = os.environ.get("ARF_DOCKER_IMAGE", "arf-claude-code:dev")
 DOCKER_TEST_OWNER = f"arf-docker-tests-{os.getuid()}"
+
+
+class StubSignIn:
+    """Hands out one fixed credential and revokes nothing."""
+
+    def __init__(self, credential: SessionCredential) -> None:
+        self.credential = credential
+
+    def get_credential(self, task: Task, *, model: str) -> SessionCredential:
+        return self.credential
+
+    def revoke_credential(self, credential: SessionCredential) -> None:
+        return None
 
 
 def build_structured_answer(

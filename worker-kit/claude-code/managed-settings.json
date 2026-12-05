@@ -1,6 +1,7 @@
 {
   "allowManagedHooksOnly": true,
   "disableAllHooks": false,
+  "skipWebFetchPreflight": true,
   "permissions": {
     "disableBypassPermissionsMode": "disable"
   },

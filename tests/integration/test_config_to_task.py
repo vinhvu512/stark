@@ -10,9 +10,10 @@ from arf.control.config.merge import build_campaign_config
 from arf.control.router.routes import resolve_route
 from arf.schemas.config import CampaignConfig
 from arf.schemas.levels import FidelityLevel
-from arf.schemas.tasks.task import ModelTier, TaskType
+from arf.schemas.tasks.task import ModelTier, Role, TaskType
 from arf.schemas.tasks.validation import to_task
-from arf.workers.harness.claude_code.container.adapter import FILE_TASK_TYPES
+from arf.workers.sandbox.roles import get_role_policy
+from arf.workers.sandbox.tools import find_refused_tool
 
 DEFAULTS = Path(__file__).resolve().parents[2] / "configs" / "defaults.toml"
 
@@ -22,14 +23,40 @@ def config() -> CampaignConfig:
     return build_campaign_config(read_layers(ConfigFiles(defaults=DEFAULTS)))
 
 
-def test_every_task_that_returns_files_may_write_them(config: CampaignConfig) -> None:
-    for task_type in FILE_TASK_TYPES:
-        assert "Write" in config.tasks[task_type].limits.allowed_tools, task_type
-
-
 def read_sample_task(task_type: TaskType) -> dict[str, Any]:
     sample = resources.files("arf.schemas.tasks") / "samples" / task_type / "task.json"
     return json.loads(sample.read_text(encoding="utf-8"))
+
+
+def find_proposing_task_types() -> set[TaskType]:
+    return {
+        task_type
+        for task_type in TaskType
+        if get_role_policy(Role(read_sample_task(task_type)["role"])).file_folder is not None
+    }
+
+
+def test_only_intake_frontier_scan_and_writing_propose_files() -> None:
+    assert find_proposing_task_types() == {
+        TaskType.INTAKE,
+        TaskType.FRONTIER_SCAN,
+        TaskType.WRITING,
+    }
+
+
+def test_every_task_that_proposes_files_may_write_them(config: CampaignConfig) -> None:
+    for task_type in find_proposing_task_types():
+        assert "Write" in config.tasks[task_type].limits.allowed_tools, task_type
+
+
+@pytest.mark.parametrize("task_type", TaskType)
+def test_default_tools_of_every_task_fit_its_role(
+    config: CampaignConfig, task_type: TaskType
+) -> None:
+    role = Role(read_sample_task(task_type)["role"])
+    bash_roles = frozenset(each for each in Role if get_role_policy(each).can_use_bash)
+    tools = config.tasks[task_type].limits.allowed_tools
+    assert find_refused_tool(role, tools, bash_roles=bash_roles) is None
 
 
 @pytest.mark.parametrize("task_type", TaskType)

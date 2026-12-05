@@ -18,12 +18,16 @@ def task() -> Task:
     return to_task((SAMPLES / "tournament" / "task.json").read_text())
 
 
-def test_subscription_credential_holds_only_the_token(task: Task) -> None:
+def test_subscription_credential_holds_the_token_and_pins_the_small_model(task: Task) -> None:
     credential = SubscriptionSignIn({"CLAUDE_CODE_OAUTH_TOKEN": TOKEN}).get_credential(
         task, model="m"
     )
     assert credential.mode == "subscription"
-    assert credential.variables == {"CLAUDE_CODE_OAUTH_TOKEN": TOKEN}
+    assert credential.variables == {
+        "CLAUDE_CODE_OAUTH_TOKEN": TOKEN,
+        "ANTHROPIC_SMALL_FAST_MODEL": "m",
+        "ANTHROPIC_DEFAULT_HAIKU_MODEL": "m",
+    }
     assert credential.secrets == (TOKEN,)
     assert credential.allowed_hosts == {"api.anthropic.com:443"}
 

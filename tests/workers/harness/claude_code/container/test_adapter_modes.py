@@ -16,15 +16,16 @@ from arf.workers.harness.claude_code.container.adapter import ContainerAdapter
 from arf.workers.harness.claude_code.gateway_sign_in import GatewaySignIn
 from arf.workers.harness.claude_code.sign_in import SessionCredential
 from arf.workers.harness.container.frozen_commit import FrozenCommitSetupError
+from arf.workers.sandbox.roles import CITATION_HOSTS, LITERATURE_HOSTS
 
 from ..conftest import build_assistant_event, build_final_event
 from ..gateway_stand_in import ADMIN_KEY, TASK_KEY, StandInGateway
 from .conftest import FakeDocker, build_structured_answer
-from .test_adapter import build_writing_lines, save_writing_scenario
+from .test_adapter import build_writing_lines, read_allowed_hosts, save_writing_scenario
 
 AUDIT_OUTPUT = {
     "has_passed": True,
-    "completed_checks": ["citations", "leakage"],
+    "completed_checks": ["leakage", "method_vs_code"],
     "findings": [],
 }
 
@@ -91,6 +92,26 @@ def test_gateway_session_gets_a_task_key_through_the_relay(
     assert TASK_KEY not in calls and ADMIN_KEY not in calls
     events = (sorted(tmp_path.glob("session-*"))[-1] / "events.jsonl").read_text()
     assert '"sign_in":"gateway"' in events
+
+
+def test_gateway_session_with_web_fetch_keeps_model_calls_on_the_relay(
+    build_adapter: Callable[..., ContainerAdapter],
+    answer_with: Callable[..., TaskResult],
+    fake_docker: FakeDocker,
+    gateway_sign_in: GatewaySignIn,
+) -> None:
+    save_writing_scenario(fake_docker)
+    answered = answer_with(
+        build_adapter(sign_in=gateway_sign_in),
+        limits={"allowed_tools": ["Read", "Write", "WebFetch"]},
+    )
+    assert answered.status == "success", answered.failure_reason
+    assert read_allowed_hosts(fake_docker) == LITERATURE_HOSTS
+    worker = fake_docker.read_spec("worker")
+    assert "--env=HTTPS_PROXY=http://egress:3128" in worker["argv"]
+    assert "--env=NO_PROXY=egress" in worker["argv"]
+    assert not {"HTTPS_PROXY", "NO_PROXY", "ANTHROPIC_BASE_URL"} & set(worker["passed"])
+    assert "ARF_GATEWAY_ADMIN_KEY" not in json.dumps(worker)
 
 
 @pytest.mark.parametrize(
@@ -230,7 +251,7 @@ def test_audit_reads_its_whole_frozen_commit_with_bash(
         build_adapter(),
         repo=repo,
         task_type="audit",
-        input={"frozen_commit": commit, "checks": ["citations", "leakage"]},
+        input={"frozen_commit": commit, "checks": ["leakage", "method_vs_code"]},
     )
     assert answered.status == "success", answered.failure_reason
     assert answered.files == ()
@@ -239,6 +260,47 @@ def test_audit_reads_its_whole_frozen_commit_with_bash(
     assert not (campaign / ".git").exists()
     argv = fake_docker.read_spec("worker")["argv"]
     assert argv[argv.index("--tools") + 1] == "Read,Bash"
+
+
+def test_bash_audit_that_includes_citations_is_refused(
+    build_adapter: Callable[..., ContainerAdapter],
+    answer_with: Callable[..., TaskResult],
+    fake_docker: FakeDocker,
+    audit_repo: tuple[Path, str],
+) -> None:
+    repo, commit = audit_repo
+    refused = answer_with(
+        build_adapter(),
+        repo=repo,
+        task_type="audit",
+        input={"frozen_commit": commit, "checks": ["citations", "leakage"]},
+    )
+    assert (refused.failure_kind, refused.cost.usd) == ("refused", 0)
+    assert "citations" in (refused.failure_reason or "")
+    assert not fake_docker.find_commands("create")
+
+
+def test_citation_audit_with_web_fetch_reaches_only_the_citation_hosts(
+    build_adapter: Callable[..., ContainerAdapter],
+    answer_with: Callable[..., TaskResult],
+    fake_docker: FakeDocker,
+    audit_repo: tuple[Path, str],
+) -> None:
+    repo, commit = audit_repo
+    output = {"has_passed": True, "completed_checks": ["citations"], "findings": []}
+    answer = build_structured_answer(output)
+    fake_docker.save_scenario(
+        lines=[build_assistant_event(), build_final_event(structured_output=answer)]
+    )
+    answered = answer_with(
+        build_adapter(),
+        repo=repo,
+        task_type="audit",
+        input={"frozen_commit": commit, "checks": ["citations"]},
+        limits={"allowed_tools": ["Read", "WebFetch"]},
+    )
+    assert answered.status == "success", answered.failure_reason
+    assert read_allowed_hosts(fake_docker) == {*CITATION_HOSTS, "api.anthropic.com:443"}
 
 
 def test_audit_without_a_bash_role_is_refused(
@@ -252,7 +314,7 @@ def test_audit_without_a_bash_role_is_refused(
         build_adapter(bash_roles=frozenset()),
         repo=repo,
         task_type="audit",
-        input={"frozen_commit": commit, "checks": ["citations"]},
+        input={"frozen_commit": commit, "checks": ["leakage"]},
     )
     assert refused.failure_kind == "refused"
     assert "Bash" in (refused.failure_reason or "")
@@ -270,7 +332,7 @@ def test_audit_of_a_commit_that_is_not_there_is_refused(
         build_adapter(),
         repo=repo,
         task_type="audit",
-        input={"frozen_commit": "0" * 40, "checks": ["citations"]},
+        input={"frozen_commit": "0" * 40, "checks": ["leakage"]},
     )
     assert (refused.failure_kind, refused.cost.usd) == ("refused", 0)
     assert not fake_docker.find_commands("create")
@@ -292,7 +354,7 @@ def test_audit_whose_git_fails_to_run_is_not_started_rather_than_refused(
         build_adapter(),
         repo=repo,
         task_type="audit",
-        input={"frozen_commit": commit, "checks": ["citations"]},
+        input={"frozen_commit": commit, "checks": ["leakage"]},
     )
     assert (failed.failure_kind, failed.cost.usd) == ("not_started", 0)
     assert not fake_docker.find_commands("create")
@@ -306,7 +368,7 @@ def test_bash_cannot_be_enabled_for_another_role(
 
     from .conftest import TOKEN
 
-    with pytest.raises(ValueError, match="integrity_auditor"):
+    with pytest.raises(ValueError, match="writer may never be given Bash"):
         ContainerAdapter(
             skills_folder=container_skills,
             sign_in=SubscriptionSignIn({"CLAUDE_CODE_OAUTH_TOKEN": TOKEN}),
@@ -328,6 +390,6 @@ def test_audit_that_completes_other_checks_is_a_wrong_shape(
         build_adapter(),
         repo=repo,
         task_type="audit",
-        input={"frozen_commit": commit, "checks": ["citations"]},
+        input={"frozen_commit": commit, "checks": ["leakage"]},
     )
     assert (failed.status, failed.failure_kind) == ("schema_mismatch", "wrong_shape")

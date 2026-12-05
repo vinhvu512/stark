@@ -64,7 +64,12 @@ class SubscriptionSignIn:
     def get_credential(self, task: Task, *, model: str) -> SessionCredential:
         return SessionCredential(
             mode=SignInMode.SUBSCRIPTION,
-            variables={SUBSCRIPTION_TOKEN_VARIABLE: self._token},
+            variables={
+                SUBSCRIPTION_TOKEN_VARIABLE: self._token,
+                # WebFetch reads pages with the small model; pinned so a session runs on one model.
+                "ANTHROPIC_SMALL_FAST_MODEL": model,
+                "ANTHROPIC_DEFAULT_HAIKU_MODEL": model,
+            },
             allowed_hosts=frozenset({ANTHROPIC_API_HOST}),
             secrets=(self._token,),
         )

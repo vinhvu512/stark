@@ -99,7 +99,7 @@ stark/
 │   │       │       ├── no_tool/    exists     adapter.py: tasks without tools, run on the host
 │   │       │       └── container/  exists     adapter.py: tasks with tools, one locked-down container per attempt
 │   │       ├── worker_kit              exists     link to `worker-kit/`; ships it in the package
-│   │       ├── sandbox/            exists     container options, egress plan, tools per role (SD §7.1)
+│   │       ├── sandbox/            exists     container options, egress plan, roles.py: what each role may have (SD §7.1)
 │   │       ├── tasks/              per task type: build the context, pack the result
 │   │       ├── literature/         Semantic Scholar, OpenAlex, arXiv clients
 │   │       ├── tuning/             Optuna and CMA-ES; no LLM
@@ -213,9 +213,10 @@ It is for ARF's workers, not for the agents developing this repo; those read `AG
   another harness (PRD FR-O5) moves no instructions. Rules, settings, hooks and subagents live under the
   harness that has them.
 - **The adapter sets up each session per task.** It copies the base pieces, the pieces for the task's
-  role, and exactly one skill into the container. Which pieces a task type gets is a column in the roles
-  table in `configs/`. A session never sees another task's skill; otherwise the writer could read the
-  holdout reviewer's rubric (PRD FR-R1, §15.3).
+  role, and exactly one skill into the container. The most a role may have (network, Bash, the repo
+  folder its files go in) is the table in `arf/workers/sandbox/roles.py`; the tools a task type asks for,
+  within that ceiling, are in `configs/`. A session never sees another task's skill; otherwise the writer
+  could read the holdout reviewer's rubric (PRD FR-R1, §15.3).
 - **The kit is mounted read-only.** Hooks and settings are an extra layer; the container's mounts and
   network policy are what actually stop a worker (SD §1, principle 3; SD §7.1).
 - **Hooks stand alone.** They run inside the worker container, which does not install `arf`, so they
@@ -242,7 +243,13 @@ where the worker writes:
 
 After the container is gone, the adapter reads the records and the transcript into `events.jsonl`, hashes
 the proposed files itself, and scans everything for the session's credential before trusting any of it.
-Network access goes through a per-task egress proxy that allows only the model API or the gateway.
+Network access goes through a per-task egress proxy that allows the model API or the gateway, plus the
+role's scholarly hosts when the task allows WebFetch (host lists in `arf/workers/sandbox/roles.py`). A
+session never holds Bash and a scholarly host together, so an audit that checks citations runs apart from
+the Bash audit. Roles SD §7.1 does not list (tournament judge, resource estimator, contribution scorer,
+internal reviewer) get no network. The holdout reviewer and execution are not answered by this adapter.
+Proposed files must sit in the role's folder: `contract/` for intake, `frontier/` for frontier scan,
+`paper/` for the writer.
 
 ## 7. Where each PRD requirement lands
 
@@ -275,9 +282,9 @@ Network access goes through a per-task egress proxy that allows only the model A
 
 ## 8. Adding a harness: a check on the boundaries
 
-Adding the Pi adapter (SD §8, milestone 3) touches `arf.workers.harness`, `worker-kit/pi/`, one container
-image and one row of the roles table. `arf.control` and `arf.schemas` stay unchanged, because the control
-plane only sees a harness name inside a task. If adding Pi needed a change in `arf.control`, that change
+Adding the Pi adapter (SD §8, milestone 3) touches `arf.workers.harness`, `worker-kit/pi/` and one
+container image; the role table is per role, not per harness. `arf.control` and `arf.schemas` stay
+unchanged, because the control plane only sees a harness name inside a task. If adding Pi needed a change in `arf.control`, that change
 would have to import worker code and the boundary test would fail.
 
 ## 9. Open: what the run-time design must settle
