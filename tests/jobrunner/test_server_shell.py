@@ -38,11 +38,17 @@ def test_missing_program_counts_as_unreachable() -> None:
         LOCAL.post_command(["/nonexistent/docker", "ps"])
 
 
-def test_daemon_down_counts_as_unreachable() -> None:
-    script = (
-        "import sys; sys.stderr.write('Cannot connect to the Docker daemon at unix:///x. "
-        "Is the docker daemon running?'); sys.exit(1)"
-    )
+@pytest.mark.parametrize(
+    "stderr",
+    [
+        "Cannot connect to the Docker daemon at unix:///x. Is the docker daemon running?",
+        "failed to connect to the docker API at unix:///nonexistent; check if the path is correct"
+        " and if the daemon is running: dial unix /nonexistent: connect: no such file or directory",
+        "permission denied while trying to connect to the docker API at unix:///var/run/docker.sock",
+    ],
+)
+def test_no_answer_from_docker_counts_as_unreachable(stderr: str) -> None:
+    script = f"import sys; sys.stderr.write({stderr!r}); sys.exit(1)"
     with pytest.raises(ServerUnreachableError):
         LOCAL.post_command([sys.executable, "-c", script])
 
@@ -71,6 +77,8 @@ def test_environment_keeps_only_passed_variables() -> None:
     [
         "Error response from daemon: No such container: arf-job-x",
         "Error: No such object: arf-job-x",
+        "Error response from daemon: cannot kill container: arf-job-x:"
+        " No such container: arf-job-x",
     ],
 )
 def test_missing_container_is_recognised(stderr: str) -> None:

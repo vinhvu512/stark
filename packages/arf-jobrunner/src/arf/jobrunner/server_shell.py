@@ -40,10 +40,12 @@ SSH_OPTIONS = (
     "RequestTTY=no",
 )
 SSH_FAILURE_EXIT_CODE = 255
+# Docker before 29 and from 29 on word these differently; both are kept.
 DAEMON_DOWN_TEXTS = (
     "cannot connect to the docker daemon",
     "is the docker daemon running",
     "error during connect",
+    "to connect to the docker api",
 )
 MISSING_CONTAINER_TEXTS = ("no such container", "no such object")
 MAX_REASON_LENGTH = 300
