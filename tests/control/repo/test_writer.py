@@ -371,6 +371,21 @@ def test_replaying_a_decision_step_writes_nothing(repo: CampaignRepo) -> None:
     assert repo.writer.save_step(step) == (head, False)
 
 
+def test_a_saved_event_keeps_the_transition_of_its_draft(repo: CampaignRepo) -> None:
+    paused = Transition(
+        level=TransitionLevel.DIRECTION,
+        from_state=DirectionStage.SUBSET,
+        to_state=DirectionStage.PAUSED,
+        paused_at=DirectionStage.SUBSET,
+    )
+    draft = EventDraft(
+        event_type=CampaignEventType.PAUSE, direction_id="d001", reason="behind", transition=paused
+    )
+    repo.writer.save_step(Step(events=(draft,)))
+    saved_event = repo.writer.read_saved_state().events[-1]
+    assert (saved_event.direction_id, saved_event.transition) == ("d001", paused)
+
+
 def test_a_kill_step_after_its_result_was_saved_alone_is_a_conflict(
     repo: CampaignRepo, tmp_path: Path
 ) -> None:

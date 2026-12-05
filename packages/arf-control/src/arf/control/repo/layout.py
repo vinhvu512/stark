@@ -15,6 +15,8 @@ LEDGER_FILE = "ledger/novelty.jsonl"
 TASKS_FOLDER = "tasks"
 CONTRACT_FOLDER = "contract"
 DIRECTIONS_FOLDER = "directions"
+CAMPAIGN_STATE_FILE = "state/campaign.json"
+DIRECTION_STATE_NAME = "state.json"
 CONTROLLER_FILES = frozenset({CAMPAIGN_FILE, CONFIG_FILE, EVENT_LOG})
 CONTROLLER_FOLDERS = frozenset({"ledger", TASKS_FOLDER, "state", "gates", "archive"})
 RESERVED_FOLDERS = CONTROLLER_FOLDERS | {CONTRACT_FOLDER, DIRECTIONS_FOLDER}
@@ -35,6 +37,20 @@ class CampaignRecord(SchemaModel):
     layout_version: Literal[1]
     campaign_id: Identifier
     created_at: UtcTimestamp
+
+
+def to_direction_state_path(direction_id: str) -> str:
+    """Return where the controller keeps one direction's state."""
+    return f"{DIRECTIONS_FOLDER}/{direction_id}/{DIRECTION_STATE_NAME}"
+
+
+def is_state_path(repo_path: str) -> bool:
+    """Return whether `repo_path` is the campaign's or a direction's state file."""
+    parts = repo_path.split("/")
+    is_direction_state = len(parts) == 3 and parts[0] == DIRECTIONS_FOLDER
+    return repo_path == CAMPAIGN_STATE_FILE or (
+        is_direction_state and parts[2] == DIRECTION_STATE_NAME
+    )
 
 
 def to_quarantine_folder(repo_folder: Path) -> Path:

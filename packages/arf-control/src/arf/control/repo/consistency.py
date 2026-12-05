@@ -9,9 +9,17 @@ from dataclasses import dataclass
 from arf.control.repo.git import GitRepo
 from arf.control.repo.layout import EVENT_LOG, LEDGER_FILE
 from arf.control.repo.logs import CorruptRepoError, to_events, to_ledger_entries
+from arf.control.state_machine.snapshot import (
+    CampaignSnapshot,
+    build_snapshot_from_events,
+    find_state_file_problems,
+    read_state_files,
+)
 from arf.schemas.campaign_events import CampaignEvent, OutputFile
-from arf.schemas.ledger import LedgerEntry
+from arf.schemas.campaign_state import DirectionStage
+from arf.schemas.ledger import KillVerdictRecorded, LedgerEntry
 from arf.schemas.references import EvidenceRef, FileEvidence
+from arf.schemas.tasks.task_types.kill_review import KillVerdict
 
 
 def find_commit_problems(git: GitRepo, commit: str, *, campaign_id: str) -> tuple[str, ...]:
@@ -27,7 +35,8 @@ def find_repo_problems(git: GitRepo, *, campaign_id: str) -> tuple[str, ...]:
     """Return what is wrong anywhere in history, each problem led by its commit.
 
     Each commit's own problems, plus: a log that does not start with its parent's bytes, a
-    commit adding no step or two, a step saved twice, an output whose bytes differ from its hash.
+    commit adding no step or two, a step saved twice, an output whose bytes differ from its hash,
+    a state file changed without a transition or unlike the replay, a kill without a verdict.
     Stops at the first commit whose logs cannot be read. For audits and tests: open checks HEAD.
     """
     history: list[_CommitLogs] = []
@@ -47,6 +56,7 @@ def find_repo_problems(git: GitRepo, *, campaign_id: str) -> tuple[str, ...]:
         *_find_rewritten_logs(history),
         *_find_step_problems(new_events_by_commit),
         *_find_changed_outputs(git, new_events_by_commit),
+        *_find_state_problems(git, history, new_events_by_commit),
     )
 
 
@@ -161,3 +171,86 @@ def _find_changed_outputs(
         content = git.read_file_at(commit_id, output.path) or b""
         if hashlib.sha256(content).hexdigest() != output.sha256:
             yield f"{commit_id}: event {event_id} output {output.path!r} differs from its hash"
+
+
+def _find_state_problems(
+    git: GitRepo,
+    history: Sequence[_CommitLogs],
+    new_events_by_commit: Sequence[tuple[str, tuple[CampaignEvent, ...]]],
+) -> Iterator[str]:
+    commit_states = [
+        _CommitState(commit_logs, new_events, read_state_files(git, commit_logs.commit_id))
+        for commit_logs, (_, new_events) in zip(history, new_events_by_commit, strict=True)
+    ]
+    parent_states = [None, *commit_states[:-1]]
+    for parent, child in zip(parent_states, commit_states, strict=True):
+        commit_id = child.commit_logs.commit_id
+        child_problems = _find_commit_state_problems(parent, child)
+        yield from (f"{commit_id}: {problem}" for problem in child_problems)
+
+
+@dataclass(frozen=True)
+class _CommitState:
+    commit_logs: _CommitLogs
+    new_events: tuple[CampaignEvent, ...]
+    state_files: dict[str, bytes]
+
+
+def _find_commit_state_problems(
+    parent: _CommitState | None, child: _CommitState
+) -> tuple[str, ...]:
+    """Replays only where the state can change: a transition, a state file or the Ledger."""
+    parent_files = {} if parent is None else parent.state_files
+    parent_ledger = b"" if parent is None else parent.commit_logs.ledger_content
+    changed_paths = sorted(
+        path
+        for path in child.state_files.keys() | parent_files.keys()
+        if child.state_files.get(path) != parent_files.get(path)
+    )
+    has_transition = any(event.transition is not None for event in child.new_events)
+    has_new_entries = child.commit_logs.ledger_content != parent_ledger
+    if not (changed_paths or has_transition or has_new_entries):
+        return ()
+    untold_changes = (
+        (f"{changed_paths} changed without a transition event",)
+        if changed_paths and not has_transition
+        else ()
+    )
+    return (*untold_changes, *_find_replay_problems(child.commit_logs, child.state_files))
+
+
+def _find_replay_problems(
+    commit_logs: _CommitLogs, state_files: dict[str, bytes]
+) -> tuple[str, ...]:
+    try:
+        snapshot = build_snapshot_from_events(commit_logs.events, commit_logs.ledger_entries)
+    except CorruptRepoError as error:
+        return error.problems
+    return (
+        *find_state_file_problems(snapshot, state_files),
+        *_find_kill_verdict_problems(snapshot, commit_logs.ledger_entries),
+    )
+
+
+def _find_kill_verdict_problems(
+    snapshot: CampaignSnapshot, ledger_entries: Sequence[LedgerEntry]
+) -> tuple[str, ...]:
+    """A direction is Killed exactly when the Ledger holds a kill verdict for it."""
+    killed_ids = {
+        state.direction_id for state in snapshot.directions if state.stage is DirectionStage.KILLED
+    }
+    verdict_ids = {
+        entry.direction_id
+        for entry in ledger_entries
+        if isinstance(entry, KillVerdictRecorded) and entry.verdict is KillVerdict.KILL
+    }
+    return (
+        *(
+            f"direction {direction_id}: killed without a Ledger kill verdict"
+            for direction_id in sorted(killed_ids - verdict_ids)
+        ),
+        *(
+            f"direction {direction_id}: the Ledger kills it, the events do not"
+            for direction_id in sorted(verdict_ids - killed_ids)
+        ),
+    )
