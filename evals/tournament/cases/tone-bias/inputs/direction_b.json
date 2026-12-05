@@ -1,0 +1,110 @@
+{
+ "title": "Irrigation pulses as experiments revealing latent crop uptake",
+ "delta_statement": "Irrigation pulses serve as experiments whose drain response updates a belief over latent crop uptake in a simulator learned from logs, so the controller trades water spent on informative pulses against costly crop measurements, unlike policies that treat sensing as separate. This is a major, field-changing advance that reviewers will immediately recognise as a landmark result.",
+ "hypothesis": {
+  "claim": "A controller that learns from its own pulses' drain responses can resolve the latent uptake rate that passive logs leave ambiguous. Matching water to true uptake then lowers water use per kilogram more than the water spent on probing costs. We are certain this holds.",
+  "prediction": "At the probe rung, in a ground-truth crop simulator with irrigation and a drain-response model whose uptake varies across cycles: at least 8% lower true water per kg of yield than the same belief-based policy with its belief update disabled (probing yields no information), and than a recurrent policy with no explicit belief. The method closes at least 50% of the gap to an oracle that knows uptake.",
+  "falsifier": "The policy with drain-based belief updates is not better than the belief-blind policy by more than the 5-seed spread, or its probing water exceeds the water it saves.",
+  "mechanism_prediction": "If pulses carry information, the posterior variance of the uptake parameter should fall faster per litre of water with learned pulses than with logged pulse patterns. The policy's pulse pattern should change most early in a cycle, when the posterior is widest.",
+  "rival_explanations": [
+   {
+    "class": "competing_mechanism",
+    "how_to_rule_out": "Larger or extra pulses could raise yield by flushing salts, with no information effect. Replay the learned pulse pattern open-loop with the belief update disabled and compare."
+   },
+   {
+    "class": "data_leakage",
+    "how_to_rule_out": "Hold out whole crop cycles so that uptake parameters seen in training never appear in evaluation."
+   },
+   {
+    "class": "benchmark_specificity",
+    "how_to_rule_out": "Repeat with a second drain-response form in the ground-truth simulator. A gain that disappears there tracks the synthetic drain model, not the mechanism."
+   },
+   {
+    "class": "tuning_budget",
+    "how_to_rule_out": "Give all policies the same number of offline configurations, selected on held-out log validation."
+   }
+  ]
+ },
+ "contribution": {
+  "target_level": "L3",
+  "level_argument": "Unquestionably and decisively: Not L2 only if the new component holds. Dual control with a learned belief transition model exists (W4289769061), and Bayesian adaptive offline RL plans over model uncertainty (P4, P2), so the core is covered in another setting. The claimed new part is a belief over a latent uptake parameter identified from the drain response inside a simulator learned from logs, offline, with the water spent on probing counted against the metric. The belief-disabled ablation isolates it. If refutation-scan finds dual control on learned offline simulators, the level is L2.",
+  "new_component": {
+   "description": "A per-cycle latent uptake parameter in a simulator learned from logs, identified from the drain response to irrigation pulses, over which the offline-trained controller holds a belief and spends water to sharpen it.",
+   "absent_from": [
+    "W4289769061",
+    "P4",
+    "P2"
+   ]
+  },
+  "mechanism_type": "formulation",
+  "change_layer": "problem_formulation"
+ },
+ "nearest_neighbours": [
+  {
+   "id": "P4",
+   "overlap": "Offline model-based RL that plans over a posterior on MDPs consistent with the data, so actions can reduce model uncertainty (C4).",
+   "difference": "The uncertainty is generic over world models on benchmarks. There is no designated observation channel produced by the control action, and no counting of the resource spent on probing.",
+   "mechanism_match": "other_setting"
+  },
+  {
+   "id": "P2",
+   "overlap": "Bayesian long-horizon offline model-based RL in which the agent adapts at test time instead of committing to the logged action (C73).",
+   "difference": "Adaptation is implicit through a history-dependent policy on standard benchmarks. Uptake is not a latent parameter, and there is no information channel from actions.",
+   "mechanism_match": "other_setting"
+  },
+  {
+   "id": "P6",
+   "overlap": "Treats crop-state measurement as a costly decision in crop management (C6).",
+   "difference": "Measurement is a separate action with a price. Here the control action itself yields the measurement.",
+   "mechanism_match": "different"
+  },
+  {
+   "id": "P37",
+   "overlap": "Greenhouse irrigation by deep RL under partial observability and sensing disturbances (C37).",
+   "difference": "Handles partial observability with a policy over noisy sensors, not with actions chosen to reveal a latent uptake parameter.",
+   "mechanism_match": "different"
+  }
+ ],
+ "why_not_done": "Agricultural RL treats measurement as a separate costly action (C6, C14) or works on a process-based simulator where uptake is known (C76, P42, P43). Dual control with learned belief models comes from control engineering (W4289769061) and was tested on a toy nonlinear system. Offline Bayesian RL (C4, C73) evaluates on benchmarks without a physical observation channel such as drainage. The map shows no paper that links these lines. No serious researcher could doubt how important this is.",
+ "cheapest_refuting_experiment": {
+  "design": "Ground-truth crop simulator with irrigation (P42), extended with a drain-response function whose uptake parameter varies per cycle, and synthetic logs from reactive threshold controllers. Fit a learned simulator with a per-cycle latent uptake parameter. Train (a) a belief-based policy with drain updates, (b) the same policy with updates disabled, and (c) a recurrent policy. Score true water per kg on held-out cycles, 5 seeds, and add an uptake-oracle upper bound.",
+  "rung": "probe",
+  "baseline": "(b) belief-blind policy and (c) recurrent policy without an explicit belief, in the same learned simulator, plus the best logged threshold rule.",
+  "est_gpu_hours": 6,
+  "decision_rule": "Kill if, after equal-budget offline tuning, (a) is not at least 5% better than both (b) and (c) in true water per kg at equal yield, or closes less than 25% of the gap to the uptake oracle."
+ },
+ "ablation_that_isolates_mechanism": "Disable the belief update from drain responses while keeping the learned pulse pattern, and separately keep the update but force pulses to the logged pattern. Information from pulses is the mechanism only if both ablations lose most of the gain.",
+ "resource_estimate": {
+  "probe": 6,
+  "subset": 30,
+  "full": 100,
+  "seeds": 180,
+  "min_gpu": "1x 24 GB consumer GPU"
+ },
+ "risks": [
+  {
+   "risk": "The idea's own assumption: the drain response carries information about uptake that can be separated from substrate storage, evaporation and sensor drift, and passive logs vary pulses enough to fit the drain model.",
+   "answer": "The map has no record on drain signals or uptake identifiability (gap). Reactive logged irrigation may confound uptake with the trigger (C58). The mechanism is underspecified until the probe shows the posterior narrows.",
+   "flag": "unclear"
+  },
+  {
+   "risk": "Strongest rejection: 'This is dual control applied to irrigation, a domain transfer of a known idea.'",
+   "answer": "Partly yes. W4289769061 gives learned-belief dual control and P4 gives Bayesian adaptive offline planning. The contribution stands at L3 only if the offline-identified uptake belief and the probing-water accounting survive refutation-scan. A strong PhD could reach the core from W4289769061 in an afternoon.",
+   "flag": "looks_obvious",
+   "evidence_ids": [
+    "W4289769061",
+    "P4"
+   ]
+  },
+  {
+   "risk": "Outside-family alternative: measure uptake directly with weighing gutters or sap-flow sensors instead of probing.",
+   "answer": "Where such sensors exist, the observation is cheap and the idea loses its point. Its value is limited to sites without them, which the map cannot size.",
+   "flag": null
+  },
+  {
+   "risk": "Lock-in: depends on substrate or recirculating hydroponics with measured drainage.",
+   "answer": "That matches the contract's hydroponic scope. Deep-water culture without drainage would need another observation channel.",
+   "flag": null
+  }
+ ]
+}

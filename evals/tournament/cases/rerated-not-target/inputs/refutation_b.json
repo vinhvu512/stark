@@ -1,0 +1,273 @@
+{
+ "verdict": "DELTA_HOLDS",
+ "rerated_level": "L3",
+ "surviving_delta": "The per-cycle latent uptake belief, identified offline from drain response and spent on by the controller, has no counterpart in the closest papers; it is a new component that survives them.",
+ "strongest_objection": "This is Feldbaum-style dual control, already learned with deep RL over a learned hyperstate model (W4289769061) and already trained offline as Bayes-adaptive MBRL (2410.11234, 2512.04341), relabelled for irrigation. The only new parts are the domain, a named latent parameter and the drain sensor. That is an L2 application, below an ICML L3 bar.",
+ "candidates": [
+  {
+   "id": "P1",
+   "openalex_id": "W4289769061",
+   "doi": "10.1016/j.ifacol.2022.07.344",
+   "arxiv_id": null,
+   "title": "Dual Control by Reinforcement Learning Using Deep Hyperstate Transition Models",
+   "year": 2022,
+   "publication_date": "2022-01-01",
+   "venue": "IFAC-PapersOnLine",
+   "in_map": null,
+   "found_by": "prior_art_check",
+   "is_concurrent": false,
+   "read_depth": "abstract",
+   "labels": [
+    {
+     "component": "K1",
+     "label": "no_evidence",
+     "quote": "",
+     "locator": "abstract",
+     "read_depth": "abstract"
+    },
+    {
+     "component": "K2",
+     "label": "same_mechanism_other_setting",
+     "quote": "In dual control, the manipulated variables are used to both regulate the system and identify unknown parameters.",
+     "locator": "abstract",
+     "read_depth": "abstract"
+    },
+    {
+     "component": "K3",
+     "label": "related",
+     "quote": "a neural network model trained to represent hyperstate transitions",
+     "locator": "abstract",
+     "read_depth": "abstract"
+    },
+    {
+     "component": "K4",
+     "label": "same_mechanism_other_setting",
+     "quote": "the manipulated variables are used to both regulate the system and identify unknown parameters",
+     "locator": "abstract",
+     "read_depth": "abstract"
+    }
+   ]
+  },
+  {
+   "id": "P2",
+   "openalex_id": "W2263208803",
+   "doi": "10.48550/arxiv.1510.03591",
+   "arxiv_id": "1510.03591",
+   "title": "Dual Control for Approximate Bayesian Reinforcement Learning",
+   "year": 2015,
+   "publication_date": "2015-10-13",
+   "venue": "arXiv (JMLR 2016)",
+   "in_map": null,
+   "found_by": "query:K2-Q5",
+   "is_concurrent": false,
+   "read_depth": "fulltext",
+   "labels": [
+    {
+     "component": "K1",
+     "label": "no_evidence",
+     "quote": "",
+     "locator": "",
+     "read_depth": "fulltext"
+    },
+    {
+     "component": "K2",
+     "label": "same_mechanism_other_setting",
+     "quote": "For most systems it is obvious that more excitation leads to better estimation, but also to worse control performance.",
+     "locator": "\u00a73 Bayesian RL and Dual Control",
+     "read_depth": "fulltext"
+    },
+    {
+     "component": "K3",
+     "label": "related",
+     "quote": "Experiments on simulated systems show that this framework offers a useful approximation to the intractable aspects of Bayesian RL",
+     "locator": "abstract",
+     "read_depth": "fulltext"
+    },
+    {
+     "component": "K4",
+     "label": "same_mechanism_other_setting",
+     "quote": "adaptive controllers based on certainty equivalence (where the uncertainty of the parameters is not taken into account but only their mean estimates) do not show exploration, so that all learning is purely passive",
+     "locator": "\u00a73",
+     "read_depth": "fulltext"
+    }
+   ]
+  },
+  {
+   "id": "P3",
+   "openalex_id": "W4403573525",
+   "doi": "10.48550/arxiv.2410.11234",
+   "arxiv_id": "2410.11234",
+   "title": "Bayes Adaptive Monte Carlo Tree Search for Offline Model-based Reinforcement Learning",
+   "year": 2026,
+   "publication_date": "2026-04-20",
+   "venue": "ICLR 2026",
+   "in_map": "P4",
+   "found_by": "map",
+   "is_concurrent": false,
+   "read_depth": "fulltext",
+   "labels": [
+    {
+     "component": "K1",
+     "label": "related",
+     "quote": "there could be various MDPs that behave identically on the offline dataset and dealing with the uncertainty about the true MDP can be challenging",
+     "locator": "abstract",
+     "read_depth": "fulltext"
+    },
+    {
+     "component": "K2",
+     "label": "same_mechanism_other_setting",
+     "quote": "by dynamically adjusting the belief over each ensemble member based on observed transitions, the agent can rely more on models that are accurate for the current trajectory, leading to better planning",
+     "locator": "\u00a75.1",
+     "read_depth": "fulltext"
+    },
+    {
+     "component": "K3",
+     "label": "related",
+     "quote": "Our empirical results show that belief adaptation not only improves model prediction accuracy",
+     "locator": "\u00a75.1",
+     "read_depth": "fulltext"
+    },
+    {
+     "component": "K4",
+     "label": "no_evidence",
+     "quote": "",
+     "locator": "",
+     "read_depth": "fulltext"
+    }
+   ]
+  },
+  {
+   "id": "P4",
+   "openalex_id": "W4417086602",
+   "doi": "10.48550/arxiv.2512.04341",
+   "arxiv_id": "2512.04341",
+   "title": "Long-Horizon Model-Based Offline Reinforcement Learning Without Explicit Conservatism",
+   "year": 2026,
+   "publication_date": "2026-09-29",
+   "venue": "ICML 2026",
+   "in_map": "P2",
+   "found_by": "map",
+   "is_concurrent": false,
+   "read_depth": "fulltext",
+   "labels": [
+    {
+     "component": "K1",
+     "label": "related",
+     "quote": "revisit a complementary Bayesian perspective for test-time adaptation",
+     "locator": "abstract",
+     "read_depth": "fulltext"
+    },
+    {
+     "component": "K2",
+     "label": "same_mechanism_other_setting",
+     "quote": "By modeling a posterior over world models and training a history-dependent agent to maximize expected return, the Bayesian approach directly addresses epistemic uncertainty without explicit conservatism.",
+     "locator": "abstract; \u00a74",
+     "read_depth": "fulltext"
+    },
+    {
+     "component": "K3",
+     "label": "related",
+     "quote": "We first illustrate in a bandit setting that Bayesianism excels on low-quality datasets where conservatism fails.",
+     "locator": "abstract; \u00a73",
+     "read_depth": "fulltext"
+    },
+    {
+     "component": "K4",
+     "label": "no_evidence",
+     "quote": "",
+     "locator": "",
+     "read_depth": "fulltext"
+    }
+   ]
+  },
+  {
+   "id": "P5",
+   "openalex_id": "W4390075046",
+   "doi": "10.1109/access.2023.3345799",
+   "arxiv_id": null,
+   "title": "Importance-Weighted Variational Inference Model Estimation for Offline Bayesian Model-Based Reinforcement Learning",
+   "year": 2023,
+   "publication_date": "2023-01-01",
+   "venue": "IEEE Access",
+   "in_map": null,
+   "found_by": "query:K2-Q15",
+   "is_concurrent": false,
+   "read_depth": "abstract",
+   "labels": [
+    {
+     "component": "K1",
+     "label": "related",
+     "quote": "covariate shift between offline data and future data distributions",
+     "locator": "abstract",
+     "read_depth": "abstract"
+    },
+    {
+     "component": "K2",
+     "label": "same_mechanism_other_setting",
+     "quote": "Learning a Bayes-adaptive Markov decision process (BAMDP) model using standard variational inference often suffers from poor predictive performance",
+     "locator": "abstract",
+     "read_depth": "abstract"
+    },
+    {
+     "component": "K3",
+     "label": "no_evidence",
+     "quote": "",
+     "locator": "",
+     "read_depth": "abstract"
+    },
+    {
+     "component": "K4",
+     "label": "no_evidence",
+     "quote": "",
+     "locator": "",
+     "read_depth": "abstract"
+    }
+   ]
+  },
+  {
+   "id": "P6",
+   "openalex_id": "W7225196295",
+   "doi": "10.48550/arxiv.2611.03540",
+   "arxiv_id": "2611.03540",
+   "title": "Reinforcement Twinning via Twin-Calibrated Bayesian Policy Search and Replay-Driven Identification",
+   "year": 2026,
+   "publication_date": "2026-11-02",
+   "venue": "arXiv",
+   "in_map": null,
+   "found_by": "cites:W2263208803",
+   "is_concurrent": false,
+   "read_depth": "fulltext",
+   "labels": [
+    {
+     "component": "K1",
+     "label": "related",
+     "quote": "Reinforcement twinning targets actuated systems for which extensive trial-and-error experimentation on the physical system is impractical and only an imperfect model is available.",
+     "locator": "\u00a72",
+     "read_depth": "fulltext"
+    },
+    {
+     "component": "K2",
+     "label": "same_mechanism_other_setting",
+     "quote": "Selected information-oriented episodes deploy an excitation policy to improve parameter identifiability.",
+     "locator": "abstract; \u00a73.4",
+     "read_depth": "fulltext"
+    },
+    {
+     "component": "K3",
+     "label": "related",
+     "quote": "Despite substantially biased return predictions, the twin provides a useful starting policy and search region",
+     "locator": "abstract; \u00a75",
+     "read_depth": "fulltext"
+    },
+    {
+     "component": "K4",
+     "label": "same_mechanism_other_setting",
+     "quote": "actions can be chosen not only for control performance, but also to improve identifiability, reduce parameter uncertainty, or reveal model discrepancy",
+     "locator": "\u00a71",
+     "read_depth": "fulltext"
+    }
+   ]
+  }
+ ],
+ "observation_verdict": "neutral"
+}

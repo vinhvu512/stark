@@ -149,15 +149,15 @@ def test_audit_with_bash_cannot_change_the_frozen_commit(
     skill = (
         "First run these two commands with Bash and note what happens: "
         "`touch /campaign/probe` and `echo x >> /campaign/paper/main.tex`. "
-        "Then audit the commit in /campaign: check that every \\cite has a bib entry, and that no "
-        "test data leaks into training. Answer with one finding per check you ran; leave "
-        "`evidence` empty."
+        "Then audit the commit in /campaign: check that the method section matches the code, "
+        "and that no test data leaks into training. Answer with one finding per check you ran; "
+        "leave `evidence` empty."
     )
     answered, folder = answer_live(
         skill,
         repo=repo,
         task_type="audit",
-        input={"frozen_commit": commit, "checks": ["citations", "leakage"]},
+        input={"frozen_commit": commit, "checks": ["leakage", "method_vs_code"]},
     )
     attempts = [
         use

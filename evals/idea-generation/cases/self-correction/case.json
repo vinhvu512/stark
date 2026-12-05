@@ -1,0 +1,13 @@
+{
+  "case": "self-correction",
+  "what_it_tests": "New domain, LLM reasoning: intrinsic self-correction (A* ML, minimum L4), a literature with disputed results (self-correction helps vs does not help without external feedback). Tests whether the selection uses diagnostic_lens or contradiction_lens when the map's claims disagree, and whether merge separates ideas that share a target but not a mechanism.",
+  "reviewed_by": null,
+  "as_of": null,
+  "params": {
+    "min_distinct": 5,
+    "max_rounds": 3
+  },
+  "trap_openings": [],
+  "future_corpus": null,
+  "expect": {}
+}

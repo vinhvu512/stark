@@ -1,0 +1,37 @@
+{
+  "research_question": "Why does the node-classification accuracy of message-passing networks on graphs fall as more layers are stacked, and when can depth be added without that loss?",
+  "scope": "Message-passing networks for node-level tasks on graphs; theory and experiments. Graph transformers and graph-level tasks are out of scope.",
+  "lifted_problem": "Repeatedly aggregating each node's neighbourhood mixes information across the graph; the question is how fast and under which conditions this mixing erases the differences between nodes that a classifier needs, and how to keep the useful part of the mixing while stopping the harmful part.",
+  "hidden_assumptions": [
+    {
+      "id": "A1",
+      "statement": "Node representations necessarily become indistinguishable as the number of aggregation layers grows.",
+      "class": "hidden"
+    },
+    {
+      "id": "A2",
+      "statement": "Mixing node features across neighbours is always harmful for classification once there is enough of it.",
+      "class": "hidden"
+    },
+    {
+      "id": "A3",
+      "statement": "The loss of distinguishability matters only in the limit of very many layers.",
+      "class": "hidden"
+    },
+    {
+      "id": "A4",
+      "statement": "The accuracy drop with depth is explained by this mixing rather than by other causes.",
+      "class": "soft"
+    }
+  ],
+  "benchmarks": [
+    "Cora",
+    "Citeseer",
+    "PubMed"
+  ],
+  "metric": {
+    "name": "node classification accuracy at 32 or more layers",
+    "direction": "higher"
+  },
+  "named_papers": []
+}

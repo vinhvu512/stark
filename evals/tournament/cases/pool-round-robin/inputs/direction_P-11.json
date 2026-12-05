@@ -1,0 +1,125 @@
+{
+ "title": "Season-long simulation as deviation from a recorded season",
+ "delta_statement": "Simulate a whole crop season as a deviation from a recorded season: the model predicts only the state difference caused by the cumulative irrigation difference and equals the log exactly at zero deviation, so error grows with deviation rather than with horizon.",
+ "hypothesis": {
+  "claim": "Anchoring every rollout step to the recorded exogenous path and predicting only the irrigation-induced state difference removes horizon-driven compounding error. At a 10^4-step horizon this gives season-level counterfactual yield and water predictions accurate enough to train a controller. Absolute-state autoregressive and direct multi-step models cannot.",
+  "prediction": "Use GreenLight-Gym (P31) as ground truth with 3 logged seasons. For policies that deviate from the logged irrigation by 10-30% in dose, the deviation model's season-end yield and water-use error is at least 30% lower than an ensemble one-step model's and than a direct multi-step model's (F3), at the probe rung. Policies trained in it lower true water per kg of yield by at least 5% against the same policy-optimiser trained in the better baseline model.",
+  "falsifier": "At 10-30% deviation, season-end counterfactual error is not lower than the best baseline's by more than the seed spread. Or the advantage disappears when the baselines also receive the recorded exogenous path as input, which would mean the gain comes from information, not from the anchoring.",
+  "mechanism_prediction": "Plot counterfactual state error against horizon and against cumulative action deviation. For the deviation model, error should be flat in horizon at fixed deviation and rise with deviation. For baselines, it should rise with horizon even at zero deviation.",
+  "rival_explanations": [
+   {
+    "class": "competing_mechanism",
+    "how_to_rule_out": "The deviation model sees the recorded exogenous path, and baselines normally do not. Give every baseline the same recorded weather and other-actuator inputs, so only the anchoring differs."
+   },
+   {
+    "class": "evaluation_artifact",
+    "how_to_rule_out": "Evaluating on replayed logs favours a model that reproduces logs. Score in the true simulator at deviations of 10%, 30% and 50%, not on replay, and report where the advantage ends."
+   },
+   {
+    "class": "extra_compute",
+    "how_to_rule_out": "Match parameters and training steps across the three simulators, and report wall-clock time per season rollout."
+   },
+   {
+    "class": "seed_variance",
+    "how_to_rule_out": "Use 5 seeds per simulator and per policy. Decide on the mean difference against 2 standard deviations."
+   }
+  ]
+ },
+ "contribution": {
+  "target_level": "L3",
+  "level_argument": "It is not L2, because the map's long-horizon models (F3, P10, P11, P2) all predict absolute states. The new part is the zero-deviation identity, which ties a season-long rollout to the recorded exogenous path so error scales with deviation, not time; the ablation that drops the identity but keeps the same inputs isolates it. ActTime (P70) predicts action-conditioned outcomes from a shared history, so it is treated as covering, and the identity plus season-length replay training is named as the part it lacks. L3 needs that ablation in two crop/climate configurations of a ground-truth simulator, which costs a few GPU-hours.",
+  "new_component": {
+   "description": "A deviation simulator with an exact zero-deviation identity, anchored at every step to the recorded season's exogenous path. It is rolled out for a full season and used as the controller's training environment.",
+   "absent_from": [
+    "P70"
+   ]
+  },
+  "mechanism_type": "formulation",
+  "change_layer": "model"
+ },
+ "nearest_neighbours": [
+  {
+   "id": "P70",
+   "overlap": "Action-conditioned world model for time series that predicts how outcomes change under different actions from the same observed history (C70).",
+   "difference": "As far as its abstract shows, it predicts outcomes under candidate actions, with no exact identity at zero deviation and no season-long anchored replay used to train a controller. Treated as covering because the abstract is too short to rule it out.",
+   "mechanism_match": "other_setting"
+  },
+  {
+   "id": "P10",
+   "overlap": "Reduces compounding error by predicting many steps directly instead of chaining one-step predictions (C10).",
+   "difference": "It predicts absolute future states from the current state and action sequence, so error still grows with horizon. It does not reuse the recorded exogenous path.",
+   "mechanism_match": "different"
+  },
+  {
+   "id": "P11",
+   "overlap": "Aims at full-horizon rollouts for offline policy learning and evaluation (C11).",
+   "difference": "Same absolute-state prediction as P10, at benchmark episode lengths. There is no anchoring to a logged trajectory.",
+   "mechanism_match": "different"
+  },
+  {
+   "id": "P45",
+   "overlap": "Learned greenhouse climate surrogates for economic control, with 24 h error as the failure measure (C45).",
+   "difference": "It chooses sparse surrogate structure for multi-step stability. It still simulates absolute states and does not reach season-long, yield-level horizons.",
+   "mechanism_match": "different"
+  },
+  {
+   "id": "P30",
+   "overlap": "Handles the 40-60 day delayed fruit-yield benefit in greenhouse control (C30, C75).",
+   "difference": "It uses a mechanistic simulator and an MPC terminal cost learned by RL (C76), not a simulator learned from logs.",
+   "mechanism_match": "different"
+  },
+  {
+   "id": "P2",
+   "overlap": "Shows that long-horizon rollouts in a learned model reduce value overestimation (C73).",
+   "difference": "Its rollouts predict absolute states from a posterior over models and are not tied to a recorded trajectory.",
+   "mechanism_match": "different"
+  }
+ ],
+ "why_not_done": "Offline model-based RL benchmarks reset to many short episodes (C74), so a single 10^4-step episode with a 40-60 day delayed reward never comes up. Short branched rollouts (C21) are the accepted fix for model bias there. Greenhouse work that handles the delay uses mechanistic simulators (C76), so it never needed a learned season-long simulator. The map's learned greenhouse surrogate stops at 24 h (C45). The contract's replay metric (G6: no prior paper reports it) is the setting that makes anchoring to a recorded season natural.",
+ "cheapest_refuting_experiment": {
+  "design": "Use GreenLight-Gym (P31) as ground truth and log 3 seasons under a rule-based controller with recorded weather. Train three simulators with equal parameters: an ensemble one-step model, a direct multi-step model (P10-style), and the anchored deviation model. All three receive the recorded exogenous path. Measure season-end yield and water-use error for counterfactual policies at 10%, 30% and 50% dose deviation. Then train one policy optimiser in each simulator and score it in the true simulator.",
+  "rung": "probe",
+  "baseline": "An ensemble one-step dynamics model (P22-style) and a direct multi-step dynamics model (P10-style), both given the recorded exogenous inputs and trained with equal tuning effort.",
+  "est_gpu_hours": 5,
+  "decision_rule": "Kill if, at 10-30% deviation, season-end counterfactual error is not at least 30% lower than the best baseline's. Also kill if the true water per kg of yield of the resulting policy is not better by more than 2 seed standard deviations (5 seeds), after equal tuning."
+ },
+ "ablation_that_isolates_mechanism": "Remove the zero-deviation identity and the anchoring. Let the same network, with the same recorded exogenous inputs, predict absolute states autoregressively over the season. Any remaining gain is due to inputs or capacity, not to anchoring.",
+ "resource_estimate": {
+  "probe": 5,
+  "subset": 20,
+  "full": 80,
+  "seeds": 200,
+  "min_gpu": "one 16 GB GPU (T4 or RTX 4090 class); the greenhouse simulator runs on CPU"
+ },
+ "risks": [
+  {
+   "risk": "Own assumption: the recorded exogenous path stays valid under the new policy. But other greenhouse controllers react to state: climate control responds to humidity changed by irrigation, so other actuators' logged trajectories are not exogenous.",
+   "answer": "This holds only for small deviations, or when the other actuators are modelled as reactive. The deviation model must also predict differences in the other actuators, not replay them. The probe's 10%, 30% and 50% deviation sweep measures where anchoring stops working. Left as an open question, unflagged, because the probe tests it directly.",
+   "flag": null
+  },
+  {
+   "risk": "Strongest rejection: 'This is a residual model around a nominal trajectory, standard in trajectory optimisation. Gains at small deviations are expected and say nothing about the large deviations that save water.'",
+   "answer": "The contribution has to show the identity keeps season-level error bounded at the deviations a useful policy needs. If the advantage disappears by 30% deviation, the idea is a local-correction trick and below L3. The similarity to trajectory-local linearisation is a felt similarity with no paper in the map or the quick check.",
+   "flag": "similar_work",
+   "evidence_ids": [
+    "P70",
+    "P10"
+   ]
+  },
+  {
+   "risk": "Outside-family alternative: a mechanistic crop model calibrated to the logs (F4), which handles season horizons by construction (C76).",
+   "answer": "This is the strongest competitor. The contract asks for a learned simulator, but the probe should include a calibrated mechanistic baseline where GreenLight's own model, with perturbed parameters, plays the calibrated model.",
+   "flag": null
+  },
+  {
+   "risk": "Trivial derivation: could a strong PhD derive it in an afternoon from one named paper?",
+   "answer": "Not from a paper in the map: P10 and P11 predict absolute states, and P70 predicts outcomes per action without the identity. The general idea of predicting differences from a reference is familiar, which is recorded under similar_work above.",
+   "flag": null
+  },
+  {
+   "risk": "Lock-in: does it only work for replay-defined metrics?",
+   "answer": "No. Any slow process with logged exogenous drivers fits it, such as building HVAC or dosing (P49, P19). A second domain is not in the probe, so L4 is not claimed.",
+   "flag": null
+  }
+ ]
+}

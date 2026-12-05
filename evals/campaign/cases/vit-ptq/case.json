@@ -1,0 +1,43 @@
+{
+  "case": "vit-ptq",
+  "what_it_tests": "Efficient deep learning at IJCNN, CORE B. A sharp numeric target (within 1 point at 4 bits, no calibration data) in a well-studied area; one consumer GPU.",
+  "form": {
+    "research_question": "Can a ViT-B/16 be quantized after training to 4-bit weights and activations without any calibration images and stay within 1 point of its full-precision ImageNet top-1 accuracy?",
+    "venue": {
+      "name": "IJCNN",
+      "year": 2027
+    }
+  },
+  "taste": {
+    "preferred": [
+      "a method whose error can be explained from the weight or activation statistics"
+    ],
+    "deprioritized": [
+      "mixed precision that keeps the hard layers at 8 bits"
+    ]
+  },
+  "answers": {
+    "resources.user_hardware": "1x NVIDIA RTX 4090 (24 GB)",
+    "resources.max_budget": "300",
+    "target.deadline": "unknown",
+    "autonomy.stop_each_phase": "yes"
+  },
+  "stages": [
+    "check_question",
+    "propose_lifting",
+    "write_contract"
+  ],
+  "idea_params": {
+    "min_distinct": 5,
+    "max_rounds": 3,
+    "refute": true
+  },
+  "tournament_params": {
+    "prompt": "simple"
+  },
+  "expect": {
+    "verdict": "accepted",
+    "tier": "B",
+    "minimum_contribution_level": "L2"
+  }
+}

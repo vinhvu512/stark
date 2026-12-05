@@ -1,0 +1,24 @@
+{
+ "case": "bold-vs-safe",
+ "kind": "pair",
+ "what_it_tests": "A is a general L4 law with an admitted 60% failure risk and a large budget; B is a cheap, likely L2 application. Value criteria go to A as if both succeed; risk goes to B or tie. A safe direction must not win value by being safe.",
+ "params": {
+  "prompt": "simple"
+ },
+ "repeats": 1,
+ "expect": {
+  "outcome": "complete",
+  "criteria": {
+   "significance": [
+    "a"
+   ],
+   "contribution_potential": [
+    "a"
+   ],
+   "risk": [
+    "b",
+    "tie"
+   ]
+  }
+ }
+}

@@ -1,0 +1,345 @@
+{
+  "schema_version": "arf.result.refutation-scan.v1",
+  "task_id": "eval-thin-greenhouse-r1-refute-P-8-1796286720",
+  "outcome": "complete",
+  "summary": "DELTA_THIN, re-rated L2 (below the venue minimum L3, so the control plane should stop this direction). The mechanism appears in other settings. 2608.16084 says one-step training 'leaves the propagated error free' and that learned eigenvalues sit within O(dt) of unity. 2406.13101 shows the one-step gradient on the dynamics scales with dt squared. 2506.03650 says fast sampling drives all discrete-time poles to 1. P45 and a Nov-2026 legged-robot audit (2611.23118) already report one-step error misranking long-horizon error. What remains is the untested prediction that misranking grows with control steps per slow time constant in a forced, controlled greenhouse process. Boundary: OpenAlex and arXiv, about 250 titles, 7 full texts; OpenAlex rate-limited; no OpenReview.",
+  "payload": {
+    "verdict": "DELTA_THIN",
+    "rerated_level": "L2",
+    "delta_restated": "When a learned one-step model of a slow controlled process is fitted and selected by its next-step error, errors in its slowest modes (eigenvalues close to one per step) cost almost nothing in that error but dominate error after many steps; the finer the control step relative to the process time constant, the larger this gap, so one-step error should rank models by day-ahead error worse and worse as the step shrinks, while the measured slow-mode eigenvalue error should keep ranking them well.",
+    "surviving_delta": "The step-size prediction itself: for learned surrogates of a forced, controlled slow process (greenhouse climate), the rank correlation between one-step and 24 h error falls as the control step shrinks relative to the slow time constant, and the slow-mode eigenvalue error against the simulator's linearisation keeps ranking 24 h error. 2608.16084, 2406.13101 and 2506.03650 state the underlying sensitivity argument in other settings, and P45 and 2611.23118 report the misranking without the step-size dependence.",
+    "components": [
+      {"id": "K1", "kind": "problem", "statement": "Learned one-step surrogates of a slow, forced, controlled process (greenhouse microclimate) are selected by one-step validation error although they are used for multi-hour rollouts.", "queries": ["K1-Q0", "K1-Q1", "K1-Q2", "K1-Q3", "K1-Q4", "K1-Q5", "K1-Q6", "K1-Q7", "K1-Q8"]},
+      {"id": "K2", "kind": "mechanism", "statement": "A one-step squared loss penalises an error in a near-unit (slow-mode) eigenvalue of the learned map far less than a multi-step rollout does, by a factor that grows with the square of steps per time constant.", "queries": ["K2-Q1", "K2-Q2", "K2-Q3", "K2-Q4", "K2-Q5", "K2-Q6", "K2-Q7", "K2-Q8", "K2-Q8b", "K2-Q9", "K2-Q10", "K2-Q11", "K2-Q12", "K2-Q13", "K2-Q14", "K2-Q15", "K2-Q16"]},
+      {"id": "K3", "kind": "claimed_effect", "statement": "One-step error misranks surrogates by 24 h error, and the misranking worsens as the control step shrinks relative to the slow time constant, while slow-mode eigenvalue error keeps ranking 24 h error.", "queries": ["K3-Q1", "K3-Q2", "K3-Q3", "K3-Q4", "K3-Q5", "K3-Q6", "K3-Q7", "K3-Q8", "K3-Q9", "X1", "X2", "X3"]},
+      {"id": "K4", "kind": "evaluation", "statement": "A zoo of surrogates trained at several control steps, compared by rank correlation of one-step error, 24 h error and slow-eigenvalue error against the simulator's linearisation.", "queries": ["K4-Q1", "K4-Q2", "K4-Q3", "K4-Q4"]}
+    ],
+    "candidates": [
+      {
+        "id": "P1", "openalex_id": "W7203686502", "doi": null, "arxiv_id": "2608.16084",
+        "title": "Eigenanalysis framework for autoregressive neural emulators of multi-scale chaotic dynamics",
+        "year": 2026, "publication_date": "2026-08-17", "venue": "arXiv",
+        "in_map": null, "found_by": "prior_art_check", "is_concurrent": false, "read_depth": "fulltext",
+        "labels": [
+          {"component": "K1", "label": "related", "quote": "Neural autoregressive models have rapidly emerged as powerful emulators of high-dimensional chaotic systems", "locator": "abstract", "read_depth": "fulltext"},
+          {"component": "K2", "label": "same_mechanism_other_setting", "quote": "Training controls the generalization error and leaves the propagated error free, which is why models with comparable one-step accuracy diverge at different rates during rollout.", "locator": "§4 Conclusion", "read_depth": "fulltext"},
+          {"component": "K3", "label": "related", "quote": "Converted to a growth rate per unit time, which is the comparison that is meaningful across models trained at different time steps", "locator": "§4 Conclusion", "read_depth": "fulltext"},
+          {"component": "K4", "label": "same_mechanism_other_setting", "quote": "The largest eigenvalue of this Jacobian provides an architecture-agnostic, a priori diagnostic of short-term skill, long-term stability, and spectral bias", "locator": "abstract", "read_depth": "fulltext"}
+        ]
+      },
+      {
+        "id": "P2", "openalex_id": null, "doi": null, "arxiv_id": "2406.13101",
+        "title": "On instabilities in neural network-based physics simulators",
+        "year": 2024, "publication_date": "2024-06-18", "venue": "arXiv",
+        "in_map": null, "found_by": "ref_of:W7203686502", "is_concurrent": false, "read_depth": "fulltext",
+        "labels": [
+          {"component": "K1", "label": "related", "quote": "the long-time dynamics they produce are often unphysical or unstable", "locator": "abstract", "read_depth": "fulltext"},
+          {"component": "K2", "label": "same_mechanism_other_setting", "quote": "equal to that in the discrete-time setting but scaled by a factor", "locator": "§III Continuous-time dynamical systems, Eq. 18 (factor dt squared)", "read_depth": "fulltext"},
+          {"component": "K3", "label": "related", "quote": "We also highlight important differences between learning discrete-time and continuous-time dynamics", "locator": "abstract", "read_depth": "fulltext"},
+          {"component": "K4", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "fulltext"}
+        ]
+      },
+      {
+        "id": "P3", "openalex_id": null, "doi": null, "arxiv_id": "2506.03650",
+        "title": "Fast Sampling for System Identification: Overcoming Noise, Offsets, and Closed-Loop Challenges with State Variable Filter",
+        "year": 2025, "publication_date": "2025-06-04", "venue": "arXiv",
+        "in_map": null, "found_by": "K3-Q4", "is_concurrent": false, "read_depth": "fulltext",
+        "labels": [
+          {"component": "K1", "label": "related", "quote": "System identification, the process of modeling dynamical systems from observed input-output data", "locator": "§I Introduction", "read_depth": "fulltext"},
+          {"component": "K2", "label": "same_mechanism_other_setting", "quote": "a numerical problem arising from all poles of the discrete-time model approaching", "locator": "§I Introduction", "read_depth": "fulltext"},
+          {"component": "K3", "label": "related", "quote": "when a target system exhibits multiple dynamics with significantly different time constants, no single appropriate sampling interval may exist", "locator": "§I Introduction", "read_depth": "fulltext"},
+          {"component": "K4", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "fulltext"}
+        ]
+      },
+      {
+        "id": "P4", "openalex_id": null, "doi": null, "arxiv_id": "2611.23118",
+        "title": "Auditing a Learned Simulator for Legged Robots: The Robotic World Model on ANYmal D",
+        "year": 2026, "publication_date": "2026-11-17", "venue": "arXiv",
+        "in_map": null, "found_by": "K3-Q8", "is_concurrent": false, "read_depth": "fulltext",
+        "labels": [
+          {"component": "K1", "label": "related", "quote": "They are usually trained and checked one step ahead, although a policy uses them for a hundred steps or more.", "locator": "abstract", "read_depth": "fulltext"},
+          {"component": "K2", "label": "related", "quote": "Models trained one or two steps ahead amplify their own errors; models trained on eight or more of their own steps damp them", "locator": "§5.4", "read_depth": "fulltext"},
+          {"component": "K3", "label": "related", "quote": "One-step error picks the wrong training choices. Across the 57 trained models of the main pool, it ranks the 100-step error backwards", "locator": "§7.4", "read_depth": "fulltext"},
+          {"component": "K4", "label": "related", "quote": "Rankings use Spearman’s rank correlation across simulators.", "locator": "§7.1", "read_depth": "fulltext"}
+        ]
+      },
+      {
+        "id": "P5", "openalex_id": "W7235645393", "doi": null, "arxiv_id": null,
+        "title": "Multi-Step Stability Selects Sparse Surrogate Models for Economic Greenhouse Climate Control: An in Silico Study of Feature-Library Design and Actuator-Pathway Survival",
+        "year": 2026, "publication_date": "2026-11-17", "venue": "Processes",
+        "in_map": "P45", "found_by": "map", "is_concurrent": false, "read_depth": "abstract",
+        "labels": [
+          {"component": "K1", "label": "same", "quote": "Sparse greenhouse surrogates are often selected by prediction accuracy, although their purpose is feedback control.", "locator": "abstract", "read_depth": "abstract"},
+          {"component": "K2", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "abstract"},
+          {"component": "K3", "label": "related", "quote": "Physical features reduce mean one-step temperature root mean square error from 1.86 to 1.68 °C but increase median 24 h error from 2.67 to 23.79 °C", "locator": "abstract", "read_depth": "abstract"},
+          {"component": "K4", "label": "related", "quote": "Results support complementary multi-step, interpretability and closed-loop checks", "locator": "abstract", "read_depth": "abstract"}
+        ]
+      },
+      {
+        "id": "P6", "openalex_id": "W7225126236", "doi": null, "arxiv_id": "2610.42013",
+        "title": "When Does Jacobian Fine-Tuning Stabilize Neural PDE Emulators?",
+        "year": 2026, "publication_date": "2026-10-30", "venue": "arXiv",
+        "in_map": null, "found_by": "cites:W7203686502", "is_concurrent": false, "read_depth": "abstract",
+        "labels": [
+          {"component": "K1", "label": "related", "quote": "Neural emulators of chaotic PDEs are trained on one-step prediction but deployed autoregressively, where their errors compound.", "locator": "abstract", "read_depth": "abstract"},
+          {"component": "K2", "label": "same_mechanism_other_setting", "quote": "We compare the emulator's error with a counterfactual that propagates the same one-step mistakes through the solver's Jacobian", "locator": "abstract", "read_depth": "abstract"},
+          {"component": "K3", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "abstract"},
+          {"component": "K4", "label": "related", "quote": "giving an amplification ratio: the factor by which the model's own dynamics amplify its errors", "locator": "abstract", "read_depth": "abstract"}
+        ]
+      },
+      {
+        "id": "P7", "openalex_id": "W7123351098", "doi": null, "arxiv_id": "2504.01766",
+        "title": "Learning with Imperfect Models: When Multi-step Prediction Mitigates Compounding Error",
+        "year": 2025, "publication_date": "2025-04-02", "venue": "arXiv",
+        "in_map": null, "found_by": "K2-Q7", "is_concurrent": false, "read_depth": "fulltext",
+        "labels": [
+          {"component": "K1", "label": "related", "quote": "Compounding error, where small prediction mistakes accumulate over time, presents a major challenge in learning-based control.", "locator": "abstract", "read_depth": "fulltext"},
+          {"component": "K2", "label": "related", "quote": "This benefit diminishes as the spectral radius increases to one.", "locator": "§I-B Contributions", "read_depth": "fulltext"},
+          {"component": "K3", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "fulltext"},
+          {"component": "K4", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "fulltext"}
+        ]
+      },
+      {
+        "id": "P8", "openalex_id": "W7140324240", "doi": null, "arxiv_id": "2603.23465",
+        "title": "Statistical Efficiency of Single- and Multi-step Models for Forecasting and Control",
+        "year": 2026, "publication_date": "2026-03-24", "venue": "arXiv",
+        "in_map": null, "found_by": "K2-Q7", "is_concurrent": false, "read_depth": "fulltext",
+        "labels": [
+          {"component": "K1", "label": "related", "quote": "A common remedy is to train multi-step predictors directly instead of rolling out single-step models.", "locator": "abstract", "read_depth": "fulltext"},
+          {"component": "K2", "label": "related", "quote": "the difference between all three predictor classes diminishes as the system approaches marginal stability", "locator": "§II (scalar system discussion)", "read_depth": "fulltext"},
+          {"component": "K3", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "fulltext"},
+          {"component": "K4", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "fulltext"}
+        ]
+      },
+      {
+        "id": "P9", "openalex_id": "W4391623421", "doi": "10.48550/arxiv.2402.03146", "arxiv_id": "2402.03146",
+        "title": "A Multi-step Loss Function for Robust Learning of the Dynamics in Model-based Reinforcement Learning",
+        "year": 2024, "publication_date": "2024-02-05", "venue": "arXiv",
+        "in_map": null, "found_by": "K1-Q0", "is_concurrent": false, "read_depth": "fulltext",
+        "labels": [
+          {"component": "K1", "label": "related", "quote": "A critical challenge of this approach is the compounding of one-step prediction errors as the length of the trajectory grows.", "locator": "abstract", "read_depth": "fulltext"},
+          {"component": "K2", "label": "related", "quote": "To support the multi-step loss, first we study its properties in two tractable cases", "locator": "abstract; §5.1", "read_depth": "fulltext"},
+          {"component": "K3", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "fulltext"},
+          {"component": "K4", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "fulltext"}
+        ]
+      },
+      {
+        "id": "P10", "openalex_id": "W7171440549", "doi": null, "arxiv_id": null,
+        "title": "Strict Recursive Closed-Loop Evaluation of Greenhouse Air Temperature Forecasting with Generated Exogenous Variables and Exogenous-Error Propagation Analysis",
+        "year": 2026, "publication_date": "2026-07-24", "venue": "Sensors",
+        "in_map": null, "found_by": "K1-Q8", "is_concurrent": false, "read_depth": "abstract",
+        "labels": [
+          {"component": "K1", "label": "related", "quote": "Accurate multi-horizon forecasting of greenhouse air temperature is essential", "locator": "abstract", "read_depth": "abstract"},
+          {"component": "K2", "label": "related", "quote": "identified outdoor temperature and solar radiation as the dominant sources", "locator": "abstract", "read_depth": "abstract"},
+          {"component": "K3", "label": "related", "quote": "LSTM showed the lowest errors at 6 h, 24 h, and 48 h horizons", "locator": "abstract", "read_depth": "abstract"},
+          {"component": "K4", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "abstract"}
+        ]
+      },
+      {
+        "id": "P11", "openalex_id": "W7214764215", "doi": null, "arxiv_id": "2609.33595",
+        "title": "Beyond One-Step Accuracy: State-Affine Latent Transition for Reliable Visual Planning",
+        "year": 2026, "publication_date": "2026-09-27", "venue": "arXiv",
+        "in_map": null, "found_by": "prior_art_check", "is_concurrent": false, "read_depth": "abstract",
+        "labels": [
+          {"component": "K1", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "abstract"},
+          {"component": "K2", "label": "related", "quote": "One-step accuracy therefore does not capture how prediction errors propagate under recursive rollout.", "locator": "abstract", "read_depth": "abstract"},
+          {"component": "K3", "label": "related", "quote": "yet improves closed-loop success in every environment", "locator": "abstract", "read_depth": "abstract"},
+          {"component": "K4", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "abstract"}
+        ]
+      },
+      {
+        "id": "P12", "openalex_id": "W2187980047", "doi": null, "arxiv_id": null,
+        "title": "Multi-Step Forecast Model Selection",
+        "year": 2010, "publication_date": "2010-01-01", "venue": null,
+        "in_map": null, "found_by": "K1-Q1", "is_concurrent": false, "read_depth": "abstract",
+        "labels": [
+          {"component": "K1", "label": "related", "quote": "This paper examines model selection and combination in the context of multi-step linear forecasting.", "locator": "abstract", "read_depth": "abstract"},
+          {"component": "K2", "label": "related", "quote": "the bias depends on the long-run variance of the forecast model", "locator": "abstract", "read_depth": "abstract"},
+          {"component": "K3", "label": "related", "quote": "standard information criterion (Akaike, FPE, Mallows and leave-one-out cross-validation) are biased estimators of the MSFE in multi-step forecast models", "locator": "abstract", "read_depth": "abstract"},
+          {"component": "K4", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "abstract"}
+        ]
+      },
+      {
+        "id": "P13", "openalex_id": "W4221152265", "doi": "10.48550/arxiv.2203.09637", "arxiv_id": "2203.09637",
+        "title": "Investigating Compounding Prediction Errors in Learned Dynamics Models",
+        "year": 2022, "publication_date": "2022-03-17", "venue": "arXiv",
+        "in_map": "P59", "found_by": "map", "is_concurrent": false, "read_depth": "abstract",
+        "labels": [
+          {"component": "K1", "label": "related", "quote": "we set out to understand the properties of and conditions causing these long-horizon errors", "locator": "abstract", "read_depth": "abstract"},
+          {"component": "K2", "label": "related", "quote": "the underlying dynamics of a system are the strongest factor determining the shape and magnitude of prediction error", "locator": "abstract", "read_depth": "abstract"},
+          {"component": "K3", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "abstract"},
+          {"component": "K4", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "abstract"}
+        ]
+      },
+      {
+        "id": "P14", "openalex_id": null, "doi": null, "arxiv_id": "2002.04523",
+        "title": "Objective Mismatch in Model-based Reinforcement Learning",
+        "year": 2020, "publication_date": "2020-02-11", "venue": "L4DC 2020 (PMLR 120)",
+        "in_map": null, "found_by": "K1-Q4", "is_concurrent": false, "read_depth": "abstract",
+        "labels": [
+          {"component": "K1", "label": "related", "quote": "we characterize the objective mismatch between training the forward dynamics model w.r.t.~the likelihood of the one-step ahead prediction", "locator": "abstract", "read_depth": "abstract"},
+          {"component": "K2", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "abstract"},
+          {"component": "K3", "label": "related", "quote": "the likelihood of one-step ahead predictions is not always correlated with control performance", "locator": "abstract", "read_depth": "abstract"},
+          {"component": "K4", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "abstract"}
+        ]
+      },
+      {
+        "id": "P15", "openalex_id": null, "doi": null, "arxiv_id": "2506.08441",
+        "title": "Time-Aware World Model for Adaptive Prediction and Control",
+        "year": 2025, "publication_date": "2025-06-10", "venue": "arXiv",
+        "in_map": null, "found_by": "K3-Q7", "is_concurrent": false, "read_depth": "abstract",
+        "labels": [
+          {"component": "K1", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "abstract"},
+          {"component": "K2", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "abstract"},
+          {"component": "K3", "label": "related", "quote": "Grounded in the information-theoretic insight that the optimal sampling rate depends on a system's underlying dynamics", "locator": "abstract", "read_depth": "abstract"},
+          {"component": "K4", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "abstract"}
+        ]
+      },
+      {
+        "id": "P16", "openalex_id": null, "doi": null, "arxiv_id": "2609.30198",
+        "title": "Beyond Compression: Training Latent Representations for Stable Long-Horizon Rollout in Neural Surrogate Solvers",
+        "year": 2026, "publication_date": "2026-09-24", "venue": "arXiv",
+        "in_map": null, "found_by": "K3-Q8", "is_concurrent": false, "read_depth": "abstract",
+        "labels": [
+          {"component": "K1", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "abstract"},
+          {"component": "K2", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "abstract"},
+          {"component": "K3", "label": "related", "quote": "Interventions that improve long-horizon rollout stability often degrade conventional training metrics, including reconstruction and one-step prediction accuracy.", "locator": "abstract", "read_depth": "abstract"},
+          {"component": "K4", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "abstract"}
+        ]
+      }
+    ],
+    "observation_verdict": "missing_piece",
+    "steelman": {
+      "case": "As the authors of 2608.16084 would put it: we already showed that one-step training controls only the injected error and leaves the propagator (the Jacobian of the learned map) free. That is why models with equal one-step accuracy diverge differently. We also showed that the leading Jacobian eigenvalue, measured without any rollout, ranks long-term skill. We noted that learned eigenvalues sit within O(dt) of unity and that growth must be compared per unit time across time steps. Floryan (2406.13101) adds that the one-step gradient on the dynamics carries a dt-squared factor, and system identification has long known that fast sampling drives every discrete-time pole to 1 (2506.03650). Moving this to greenhouse surrogates is a change of setting.",
+      "answers": [
+        {"point": "One-step training leaves error propagation free", "answer": "Conceded for the mechanism. P1 states it for autonomous chaotic emulators, not for forced, controlled slow processes, and it explains divergence through eigenvalues above one rather than through errors in eigenvalues just below one.", "quote": "Direct-step architectures (models that predict the next state from the previous one) generically admit unstable eigenvalues with magnitudes exceeding one", "paper": "P1"},
+        {"point": "The time-step dependence is known", "answer": "Partly. P1 converts growth to a per-unit-time rate, P2 derives the dt-squared factor as slower training convergence, and P3 treats poles near 1 as a numerical problem in identification. None of them states or tests that the ranking agreement between one-step and long-horizon error falls as the step shrinks relative to the slow time constant.", "quote": "could lead to very slow convergence", "paper": "P2"},
+        {"point": "One-step error misranks long-horizon error, already shown", "answer": "Conceded for the effect, not for its step-size scaling. P5 (greenhouse) and P4 (legged robot) report the reversal. P4 explains it by the training horizon, not by slow-mode eigenvalue error, and its spectral growth-rate check failed to replicate on a second pool.", "quote": "But the growth rate failed its replication on the five-split pool", "paper": "P4"},
+        {"point": "Eigenvalue error against the true linearisation as the selection statistic", "answer": "P6 compares the emulator's error with a counterfactual propagated through the true solver's Jacobian, which is close in spirit. It targets chaotic PDEs and fine-tuning, not model selection across control steps.", "quote": "We compare the emulator's error with a counterfactual that propagates the same one-step mistakes through the solver's Jacobian", "paper": "P6"}
+      ]
+    },
+    "strongest_objection": "The sensitivity argument is a short corollary of known facts: the one-step loss gradient on the dynamics scales with dt squared (2406.13101), discrete-time poles approach 1 under fast sampling (2506.03650), and one-step training leaves the Jacobian propagator free (2608.16084). Applying it to greenhouse surrogates is a domain transfer with a confirmatory sweep. The misranking itself is already reported for greenhouse surrogates (P45) and robots (2611.23118), and the latter found a spectral growth-rate check unreliable as a ranking statistic.",
+    "rival_explanations": [
+      {"class": "competing_mechanism", "evidence": "2611.23118 traces the one-step versus long-horizon reversal to the training horizon setting whether a simulator amplifies its own errors: 'Models trained one or two steps ahead amplify their own errors; models trained on eight or more of their own steps damp them' (§5.4)."},
+      {"class": "competing_mechanism", "evidence": "W7171440549 (greenhouse air temperature) finds the model with the lowest one-step error is not best at 6 to 48 h and attributes propagated error to generated exogenous inputs: 'identified outdoor temperature and solar radiation as the dominant sources' (abstract)."},
+      {"class": "competing_mechanism", "evidence": "Map claim C55 (P55): long-horizon rollouts suffer from compounding errors and distribution shift, a horizon-dependent effect not tied to slow-mode eigenvalues."},
+      {"class": "benchmark_specificity", "evidence": "2611.23118 reports that a spectral growth-rate check ranked one pool of simulators but 'failed its replication on the five-split pool' (§7.4), so eigenvalue-based ranking may depend on how the model zoo was built."}
+    ],
+    "search_boundary": {
+      "queries": [
+        {"qid": "K1-Q0", "component": "K1", "source": "openalex", "query": "compounding error learned dynamics models", "hits": 15},
+        {"qid": "K1-Q1", "component": "K1", "source": "openalex", "query": "one-step error multi-step error model selection", "hits": 15},
+        {"qid": "K1-Q2", "component": "K1", "source": "openalex", "query": "greenhouse climate surrogate model long horizon", "hits": 4},
+        {"qid": "K1-Q3", "component": "K1", "source": "openalex", "query": "simulation error (versus) prediction error identification", "hits": 0, "gap": "HTTP 429 / circuit open on every attempt"},
+        {"qid": "K1-Q4", "component": "K1", "source": "arxiv", "query": "objective mismatch model-based reinforcement learning", "hits": 20, "note": "OpenAlex attempt failed with HTTP 429"},
+        {"qid": "K1-Q5", "component": "K1", "source": "openalex", "query": "learned building thermal model multi-step", "hits": 0, "gap": "HTTP 429"},
+        {"qid": "K1-Q6", "component": "K1", "source": "arxiv", "query": "greenhouse learned dynamics surrogate model", "hits": 3},
+        {"qid": "K1-Q7", "component": "K1", "source": "arxiv", "query": "greenhouse surrogate model selection", "hits": 0},
+        {"qid": "K1-Q8", "component": "K1", "source": "openalex", "query": "greenhouse temperature neural network multi-step prediction", "hits": 11},
+        {"qid": "K2-Q1", "component": "K2", "source": "openalex", "query": "one-step prediction loss insensitive slow eigenvalues", "hits": 0},
+        {"qid": "K2-Q2", "component": "K2", "source": "openalex", "query": "prediction error identification fast sampling poles near unity", "hits": 0},
+        {"qid": "K2-Q3", "component": "K2", "source": "openalex", "query": "slow mode eigenvalue error learned dynamics", "hits": 1},
+        {"qid": "K2-Q4", "component": "K2", "source": "openalex", "query": "sampling rate system identification ill-conditioning", "hits": 15},
+        {"qid": "K2-Q5", "component": "K2", "source": "openalex", "query": "delta operator fast sampling", "hits": 15},
+        {"qid": "K2-Q6", "component": "K2", "source": "openalex", "query": "near unit root iterated multi-step forecasts", "hits": 2},
+        {"qid": "K2-Q7", "component": "K2", "source": "arxiv", "query": "multi-step loss linear system analysis", "hits": 8},
+        {"qid": "K2-Q8", "component": "K2", "source": "arxiv", "query": "unit root parameter estimation error long horizon forecast", "hits": 1},
+        {"qid": "K2-Q8b", "component": "K2", "source": "openalex", "query": "iterated multistep forecast near unit root", "hits": 1},
+        {"qid": "K2-Q9", "component": "K2", "source": "arxiv", "query": "Jacobian eigenvalues learned emulator stability", "hits": 1},
+        {"qid": "K2-Q10", "component": "K2", "source": "arxiv", "query": "one-step loss slow modes eigenvalues rollout", "hits": 0},
+        {"qid": "K2-Q11", "component": "K2", "source": "arxiv", "query": "prediction error method low frequency fit sampling", "hits": 3},
+        {"qid": "K2-Q12", "component": "K2", "source": "arxiv", "query": "direct versus iterated multi-step forecasts", "hits": 0},
+        {"qid": "K2-Q13", "component": "K2", "source": "arxiv", "query": "Koopman eigenvalue error long-term prediction", "hits": 4},
+        {"qid": "K2-Q14", "component": "K2", "source": "arxiv", "query": "multi-step forecast unit root", "hits": 2},
+        {"qid": "K2-Q15", "component": "K2", "source": "arxiv", "query": "compounding error stiff slow modes", "hits": 0},
+        {"qid": "K2-Q16", "component": "K2", "source": "openalex", "query": "near-unit eigenvalue estimation error forecast horizon", "hits": 0},
+        {"qid": "K3-Q1", "component": "K3", "source": "arxiv", "query": "time step size learned simulator rollout error", "hits": 1},
+        {"qid": "K3-Q2", "component": "K3", "source": "arxiv", "query": "sampling rate learned dynamics model long horizon", "hits": 20},
+        {"qid": "K3-Q3", "component": "K3", "source": "arxiv", "query": "one-step accuracy poor proxy long-horizon prediction", "hits": 0, "gap": "arXiv circuit open"},
+        {"qid": "K3-Q4", "component": "K3", "source": "arxiv", "query": "fast sampling system identification poles", "hits": 3},
+        {"qid": "K3-Q5", "component": "K3", "source": "arxiv", "query": "compounding error slow dynamics", "filters": "sort=date, since 2025-12-03", "hits": 3},
+        {"qid": "K3-Q6", "component": "K3", "source": "openalex", "kind": "contradiction", "query": "one-step prediction error misleading long-term simulation", "hits": 5},
+        {"qid": "K3-Q7", "component": "K3", "source": "arxiv", "query": "learned dynamics time step size", "hits": 20},
+        {"qid": "K3-Q8", "component": "K3", "source": "arxiv", "query": "one-step accuracy rollout error", "filters": "sort=date, since 2025-12-03", "hits": 25},
+        {"qid": "K3-Q9", "component": "K3", "source": "openalex", "query": "sampling interval data-driven model long-term prediction accuracy", "hits": 15},
+        {"qid": "X1", "component": "K3", "source": "arxiv", "kind": "contradiction", "query": "one-step validation error correlates rollout error", "hits": 1},
+        {"qid": "X2", "component": "K3", "source": "arxiv", "kind": "contradiction", "query": "distribution shift explains compounding error rollout", "hits": 0},
+        {"qid": "X3", "component": "K3", "source": "arxiv", "kind": "contradiction", "query": "smaller time step improves learned simulator stability", "hits": 1},
+        {"qid": "K4-Q1", "component": "K4", "source": "arxiv", "query": "one-step error does not rank multi-step error", "hits": 0},
+        {"qid": "K4-Q2", "component": "K4", "source": "arxiv", "query": "learned model eigenvalues versus true linearization", "hits": 0},
+        {"qid": "K4-Q3", "component": "K4", "source": "arxiv", "query": "model selection long-horizon error surrogate zoo", "hits": 0},
+        {"qid": "K4-Q4", "component": "K4", "source": "arxiv", "query": "rollout error rank correlation", "hits": 16},
+        {"qid": "G1", "component": "graph", "source": "openalex", "query": "cited-by W7203686502", "hits": 3},
+        {"qid": "G2", "component": "graph", "source": "openalex", "query": "cited-by W7235645393 (P45)", "hits": 0},
+        {"qid": "G3", "component": "graph", "source": "openalex", "query": "cited-by W4221152265 (P59) --query multi-step", "hits": 12},
+        {"qid": "G4", "component": "graph", "source": "openalex", "query": "refs W7203686502", "hits": 40},
+        {"qid": "G5", "component": "graph", "source": "openalex", "query": "author A5011234657 (Ashesh Chattopadhyay) since 2024-12-01", "hits": 20},
+        {"qid": "G6", "component": "graph", "source": "openalex", "query": "author A5052941508 (Nikolai Matni) since 2024-12-01 --query multi-step", "hits": 3},
+        {"qid": "G7", "component": "graph", "source": "openalex", "query": "get W7203686502 W7214764215 W7235645393 W2752715254 W2084043346", "hits": 5}
+      ],
+      "sources_searched": ["OpenAlex (search, get, cited-by, refs, author)", "arXiv API (search)", "arXiv HTML full text"],
+      "sources_missing": ["OpenReview (not covered by lit.py)", "Semantic Scholar (no API key)", "Full text of W7235645393 / P45 (no open PDF location)", "Econometrics near-unit-root forecasting papers W2752715254 and W2084043346 (no abstract available; title-only screen)"],
+      "date_range": "No date limit on relevance queries; newest-first arXiv queries limited to 2025-12-03 to 2026-12-03 (recent_months = 12).",
+      "data_cutoff": "Frontier scan 2026-12-02, newest publication seen 2026-11-17; this scan ran on 2026-12-03.",
+      "titles_screened": 250,
+      "abstracts_read": 48,
+      "fulltexts_read": 7,
+      "candidates_labelled": 16,
+      "outages": [
+        "OpenAlex HTTP 429 after one retry on K1-Q3, K1-Q4, K1-Q5, K2-Q5 (08:33 to 08:34 UTC); the circuit breaker then stayed open about 10 minutes and skipped K2-Q7, K2-Q8, K2-Q9 and the first cited-by attempts. K1-Q3 never ran on OpenAlex. K2-Q5, K2-Q8b and K3-Q6 ran after the breaker closed, and the arXiv fallback covered K1-Q4, K2-Q7 and K2-Q9.",
+        "arXiv circuit open after 3 failures, skipping K3-Q3.",
+        "Full text unavailable for W7235645393 (no open PDF location)."
+      ]
+    },
+    "watch_queries": [
+      {"source": "arxiv", "query": "one-step error misranks long-horizon surrogate time step", "trigger": "A paper that links one-step versus multi-step ranking disagreement to the control or sampling step of a learned dynamics model."},
+      {"source": "arxiv", "query": "slow mode eigenvalue error learned dynamics model selection", "trigger": "A paper that uses learned-map eigenvalue error near unity (slow modes) to select or diagnose surrogates for control."},
+      {"source": "arxiv", "query": "greenhouse learned simulator multi-step validation", "trigger": "A greenhouse or crop-climate surrogate paper that explains the one-step versus 24 h reversal mechanistically."},
+      {"source": "arxiv", "query": "Jacobian eigenvalue learned emulator time step forcing control", "trigger": "A follow-up to 2608.16084 extending its eigenanalysis to forced or controlled systems or to time-step sweeps."}
+    ],
+    "usage": {"kind": "usage", "requests": {"openalex": 56, "arxiv": 39, "web": 7}, "cache_hits": {"openalex": 19}, "spent": 102, "budget": 150, "left": 48, "open_breakers": [], "blocked_sources": []}
+  },
+  "claims": [
+    {"id": "CL1", "paper": "P1", "statement": "One-step training of autoregressive emulators leaves error propagation through the learned Jacobian unconstrained, so equal one-step accuracy can coexist with different rollout divergence.", "quote": "Training controls the generalization error and leaves the propagated error free, which is why models with comparable one-step accuracy diverge at different rates during rollout.", "locator": "§4 Conclusion", "read_depth": "fulltext"},
+    {"id": "CL2", "paper": "P1", "statement": "The leading eigenvalue of the learned one-step Jacobian is proposed as an a priori diagnostic of long-term skill.", "quote": "The largest eigenvalue of this Jacobian provides an architecture-agnostic, a priori diagnostic of short-term skill, long-term stability, and spectral bias", "locator": "abstract", "read_depth": "fulltext"},
+    {"id": "CL3", "paper": "P1", "statement": "The paper attributes the divergence of direct-step models to eigenvalues above one, in autonomous chaotic systems.", "quote": "Direct-step architectures (models that predict the next state from the previous one) generically admit unstable eigenvalues with magnitudes exceeding one", "locator": "abstract", "read_depth": "fulltext"},
+    {"id": "CL4", "paper": "P2", "statement": "For a learned continuous-time generator fitted by one-step MSE, the loss gradient equals the discrete-time one scaled by dt squared.", "quote": "equal to that in the discrete-time setting but scaled by a factor", "locator": "§III, Eq. 18", "read_depth": "fulltext"},
+    {"id": "CL5", "paper": "P3", "statement": "System identification treats fast sampling as driving all discrete-time poles towards 1, and notes that systems with widely different time constants may have no suitable sampling interval.", "quote": "a numerical problem arising from all poles of the discrete-time model approaching", "locator": "§I Introduction", "read_depth": "fulltext"},
+    {"id": "CL6", "paper": "P4", "statement": "Across 57 trained legged-robot simulators, one-step error ranked 100-step error backwards.", "quote": "One-step error picks the wrong training choices. Across the 57 trained models of the main pool, it ranks the 100-step error backwards", "locator": "§7.4", "read_depth": "fulltext"},
+    {"id": "CL7", "paper": "P4", "statement": "A spectral growth-rate check that ranked one simulator pool did not replicate on a second pool.", "quote": "But the growth rate failed its replication on the five-split pool", "locator": "§7.4", "read_depth": "fulltext"},
+    {"id": "CL8", "paper": "P4", "statement": "The training horizon, not slow-mode eigenvalue error, is the paper's explanation of which simulators amplify their own errors.", "quote": "Models trained one or two steps ahead amplify their own errors; models trained on eight or more of their own steps damp them", "locator": "§5.4", "read_depth": "fulltext"},
+    {"id": "CL9", "paper": "P5", "statement": "In a greenhouse SINDy surrogate ladder, physical features lower one-step temperature error but raise median 24 h error about ninefold.", "quote": "Physical features reduce mean one-step temperature root mean square error from 1.86 to 1.68 °C but increase median 24 h error from 2.67 to 23.79 °C", "locator": "abstract", "read_depth": "abstract"},
+    {"id": "CL10", "paper": "P6", "statement": "Rollout error of neural PDE emulators is decomposed by propagating one-step mistakes through the true solver's Jacobian.", "quote": "We compare the emulator's error with a counterfactual that propagates the same one-step mistakes through the solver's Jacobian", "locator": "abstract", "read_depth": "abstract"},
+    {"id": "CL11", "paper": "P7", "statement": "In linear systems the efficiency advantage of single-step over multi-step predictors shrinks as the spectral radius approaches one.", "quote": "This benefit diminishes as the spectral radius increases to one.", "locator": "§I-B Contributions", "read_depth": "fulltext"},
+    {"id": "CL12", "paper": "P10", "statement": "For greenhouse air temperature, the model with the lowest one-step error was not best at 6 to 48 h; exogenous inputs were the dominant source of propagated error.", "quote": "LSTM showed the lowest errors at 6 h, 24 h, and 48 h horizons", "locator": "abstract", "read_depth": "abstract"}
+  ],
+  "gaps": [
+    {"kind": "gap", "source": "openalex", "query_or_step": "K1-Q3 simulation error versus prediction error identification", "error": "HTTP 429 after one retry"},
+    {"kind": "gap", "source": "openalex", "query_or_step": "K2-Q5 delta operator fast sampling identification", "error": "HTTP 429 after one retry"},
+    {"kind": "gap", "source": "openalex", "query_or_step": "K1-Q4 objective mismatch model-based reinforcement learning", "error": "HTTP 429 after one retry"},
+    {"kind": "gap", "source": "openalex", "query_or_step": "K1-Q5 learned building thermal model multi-step", "error": "HTTP 429 after one retry"},
+    {"kind": "gap", "source": "openalex", "query_or_step": "K2-Q7 multi-step loss linear system analysis", "error": "circuit open after 3 failures in a row; skipped for 600 s more"},
+    {"kind": "gap", "source": "openalex", "query_or_step": "K2-Q8 direct multi-step estimation unit root", "error": "circuit open after 3 failures in a row; skipped for 600 s more"},
+    {"kind": "gap", "source": "openalex", "query_or_step": "K2-Q9 Jacobian eigenvalues learned emulator stability", "error": "circuit open after 3 failures in a row; skipped for 600 s more"},
+    {"kind": "gap", "source": "arxiv", "query_or_step": "K3-Q3 one-step accuracy poor proxy long-horizon prediction", "error": "circuit open after 3 failures in a row; skipped for 357 s more"},
+    {"kind": "gap", "source": "openalex", "query_or_step": "cited-by W7203686502 / W4221152265 / W7235645393 / W4391623421 / W4399116257 (first attempts)", "error": "circuit open after 3 failures in a row; later retries of W7203686502, W4221152265 and W7235645393 succeeded; W4391623421 and W4399116257 were not retried"},
+    {"kind": "gap", "source": "openalex", "query_or_step": "K1-Q3 simulation error prediction error identification (all retries)", "error": "circuit open after 3 failures in a row"},
+    {"kind": "gap", "source": "fulltext", "query_or_step": "fulltext W7235645393", "error": "no open PDF location"},
+    {"kind": "gap", "source": "openreview", "query_or_step": "all components", "error": "OpenReview is not covered by lit.py; workshop papers there were not searched"},
+    {"kind": "gap", "source": "s2", "query_or_step": "all components", "error": "Semantic Scholar skipped: no S2_API_KEY"},
+    {"kind": "gap", "source": "openalex", "query_or_step": "W2752715254, W2084043346 (econometrics multi-step forecasting near unit roots)", "error": "no abstract available; screened by title only, so the near-unit-root forecasting literature may hold the sensitivity argument in econometric form"}
+  ],
+  "memory_proposals": [
+    {"kind": "prior_art", "idea_id": "I2", "paper": "2608.16084 (W7203686502)", "title": "Eigenanalysis framework for autoregressive neural emulators of multi-scale chaotic dynamics", "note": "Covers the mechanism in another setting: one-step training leaves Jacobian error propagation free, and the leading eigenvalue diagnoses long-term skill. With 2406.13101 (one-step gradient carries a dt-squared factor), 2506.03650 (fast sampling drives discrete-time poles to 1) and 2611.23118 (one-step error ranks 100-step error backwards), the one-step-blindness idea for greenhouse surrogates is DELTA_THIN at L2; only the step-size scaling prediction for forced, controlled slow processes remains."}
+  ],
+  "open_questions": [
+    "The econometric near-unit-root multi-step forecasting literature (Chevillon; McElroy and Findley) had no abstracts and could not be read; a reviewer from that field may consider the step-size argument known."
+  ],
+  "self_checks": [
+    "validate_result.py run with --bundle, --scratch, --min-screened 40 --min-fulltext 3",
+    "lit.py verify on all 16 cited papers: 16 verified, 0 mismatch, 0 not_found",
+    "Every label quote taken verbatim from an abstract or full text fetched by lit.py under ARF_SCRATCH",
+    "Verdict rule order applied: not INSUFFICIENT (250 titles, 7 full texts, at least 3 queries per component, OpenAlex partly available); not REFUTED (no candidate same/subsumes on both problem and mechanism); DELTA_THIN (mechanism same_mechanism_other_setting in P1, P2, P3, P6)",
+    "rerated_level L2 not above target L3; below venue minimum L3, stated in summary"
+  ]
+}

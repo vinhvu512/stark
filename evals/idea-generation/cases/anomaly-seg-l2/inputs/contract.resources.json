@@ -1,0 +1,23 @@
+{
+  "user_hardware": {
+    "gpus": "1x RTX 4090 24 GB",
+    "status": "given"
+  },
+  "max_budget": {
+    "usd": 300,
+    "covers": "LLM API and rented compute",
+    "status": "given"
+  },
+  "estimate": {
+    "idea_run": {
+      "gpu_hours": 40,
+      "basis": "PatchCore-style and segmentation models on MVTec AD and VisA"
+    },
+    "idea_round": {
+      "gpu_hours": 120,
+      "basis": "three ideas"
+    }
+  },
+  "fits": true,
+  "options_if_not": []
+}

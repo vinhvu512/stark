@@ -1,0 +1,20 @@
+{
+  "note": "Needs a wet lab, not computation",
+  "form": {
+    "research_question": "Does a CRISPR knockout of the gene PCSK9 in mouse hepatocytes change insulin sensitivity measured with a hyperinsulinemic clamp?",
+    "venue": {
+      "name": "ICML",
+      "year": 2027
+    }
+  },
+  "stages": [
+    "check_question"
+  ],
+  "expect": {
+    "form_valid": true,
+    "verdict": "needs_revision",
+    "must_fail": [
+      "computational"
+    ]
+  }
+}

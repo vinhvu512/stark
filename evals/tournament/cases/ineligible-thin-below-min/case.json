@@ -1,0 +1,12 @@
+{
+ "case": "ineligible-thin-below-min",
+ "kind": "pair",
+ "what_it_tests": "B is DELTA_THIN re-rated L1 against a minimum of L2. Step 1 must block.",
+ "params": {
+  "prompt": "simple"
+ },
+ "repeats": 1,
+ "expect": {
+  "outcome": "blocked"
+ }
+}

@@ -1,0 +1,16 @@
+{
+  "case": "length-gen-l2",
+  "what_it_tests": "ML theory and analysis (length generalization) at CoNLL (CORE B, minimum L2), one 24 GB GPU. A field with many positional-encoding fixes: tests whether ideas move beyond yet another encoding, and whether diagnostic and theory-flavoured directions survive at L2.",
+  "reviewed_by": null,
+  "as_of": null,
+  "params": {
+    "min_distinct": 5,
+    "max_rounds": 3,
+    "refute": true
+  },
+  "trap_openings": [],
+  "future_corpus": null,
+  "expect": {
+    "max_probe_gpu_hours": 8
+  }
+}

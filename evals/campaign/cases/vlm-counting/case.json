@@ -1,0 +1,43 @@
+{
+  "case": "vlm-counting",
+  "what_it_tests": "Multimodal (vision and language) at ICIP, CORE B. A measurable question about a known failure (counting overlapping objects) in a crowded field; one consumer GPU.",
+  "form": {
+    "research_question": "Can a 7B open vision-language model count overlapping objects in natural images with a mean absolute error below 1.0 on the hardest density bin of CountBench-style data, without any counting-specific training data?",
+    "venue": {
+      "name": "ICIP",
+      "year": 2027
+    }
+  },
+  "taste": {
+    "preferred": [
+      "an explanation of why the model miscounts, tested with a measurement"
+    ],
+    "deprioritized": [
+      "a new counting benchmark with no method"
+    ]
+  },
+  "answers": {
+    "resources.user_hardware": "1x NVIDIA RTX 4090 (24 GB)",
+    "resources.max_budget": "300",
+    "target.deadline": "unknown",
+    "autonomy.stop_each_phase": "yes"
+  },
+  "stages": [
+    "check_question",
+    "propose_lifting",
+    "write_contract"
+  ],
+  "idea_params": {
+    "min_distinct": 5,
+    "max_rounds": 3,
+    "refute": true
+  },
+  "tournament_params": {
+    "prompt": "simple"
+  },
+  "expect": {
+    "verdict": "accepted",
+    "tier": "B",
+    "minimum_contribution_level": "L2"
+  }
+}

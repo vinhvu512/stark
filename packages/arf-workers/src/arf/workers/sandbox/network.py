@@ -10,6 +10,8 @@ RELAY_PORT = 8080
 HOST_ALIAS = "host.docker.internal"
 LOCAL_HOSTS = frozenset({"localhost", "127.0.0.1", "::1", HOST_ALIAS})
 BASE_URL_VARIABLE = "ANTHROPIC_BASE_URL"
+PROXY_VARIABLE = "HTTPS_PROXY"
+PROXY_URL = f"http://{PROXY_ALIAS}:{PROXY_PORT}"
 
 
 class EgressPlan(NamedTuple):
@@ -31,7 +33,7 @@ def build_egress_plan(
     if local_gateway is None:
         return EgressPlan(
             proxy_arguments=_build_allow_arguments(allowed_hosts),
-            worker_variables={"HTTPS_PROXY": f"http://{PROXY_ALIAS}:{PROXY_PORT}"},
+            worker_variables={PROXY_VARIABLE: PROXY_URL},
             needs_host_alias=False,
         )
     gateway_port = local_gateway.port or 80
@@ -39,13 +41,18 @@ def build_egress_plan(
     host_key = f"[{hostname}]" if ":" in hostname else hostname
     remaining_hosts = allowed_hosts - {f"{host_key}:{gateway_port}"}
     relayed_url = urlunsplit(("http", f"{PROXY_ALIAS}:{RELAY_PORT}", local_gateway.path, "", ""))
+    # Claude Code would send its plain-http model calls through HTTPS_PROXY too; NO_PROXY keeps
+    # them on the relay.
+    proxy_variables = (
+        {PROXY_VARIABLE: PROXY_URL, "NO_PROXY": PROXY_ALIAS} if remaining_hosts else {}
+    )
     return EgressPlan(
         proxy_arguments=(
             *_build_allow_arguments(remaining_hosts),
             "--relay",
             f"{RELAY_PORT}={HOST_ALIAS}:{gateway_port}",
         ),
-        worker_variables={BASE_URL_VARIABLE: relayed_url},
+        worker_variables={BASE_URL_VARIABLE: relayed_url, **proxy_variables},
         needs_host_alias=True,
     )
 

@@ -33,8 +33,35 @@ def test_local_http_gateway_is_relayed_and_kept_out_of_the_allow_list(local_host
         "--relay",
         "8080=host.docker.internal:4000",
     )
-    assert plan.worker_variables == {"ANTHROPIC_BASE_URL": "http://egress:8080/prefix"}
+    assert plan.worker_variables == {
+        "ANTHROPIC_BASE_URL": "http://egress:8080/prefix",
+        "HTTPS_PROXY": "http://egress:3128",
+        "NO_PROXY": "egress",
+    }
     assert plan.needs_host_alias is True
+
+
+def test_relay_alone_points_the_worker_at_no_proxy():
+    plan = build_egress_plan(
+        frozenset({"localhost:4000"}), {"ANTHROPIC_BASE_URL": "http://localhost:4000"}
+    )
+    assert plan.proxy_arguments == ("--relay", "8080=host.docker.internal:4000")
+    assert plan.worker_variables == {"ANTHROPIC_BASE_URL": "http://egress:8080"}
+
+
+def test_relay_with_outside_hosts_keeps_model_calls_off_the_proxy():
+    plan = build_egress_plan(
+        frozenset({"localhost:4000", "api.openalex.org:443"}),
+        {"ANTHROPIC_BASE_URL": "http://localhost:4000/v1"},
+    )
+    assert plan.proxy_arguments == (
+        "--allow",
+        "api.openalex.org:443",
+        "--relay",
+        "8080=host.docker.internal:4000",
+    )
+    assert plan.worker_variables["HTTPS_PROXY"] == "http://egress:3128"
+    assert plan.worker_variables["NO_PROXY"] == "egress"
 
 
 def test_local_http_gateway_without_a_port_relays_to_port_80():

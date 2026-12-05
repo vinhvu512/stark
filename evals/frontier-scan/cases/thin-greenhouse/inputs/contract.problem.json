@@ -1,0 +1,12 @@
+{
+  "research_question": "Can an irrigation controller for hydroponic greenhouses be trained with reinforcement learning inside a learned simulator of the greenhouse microclimate?",
+  "scope": "Hydroponic greenhouse irrigation and nutrient dosing; learned dynamics of temperature, humidity and substrate moisture; controllers trained in simulation and tested on real greenhouse logs.",
+  "lifted_problem": "Control of a slow, partially observed biological process where real trials take weeks, so the controller has to be learned mostly from a model fitted to historical sensor logs.",
+  "hidden_assumptions": [
+    {"id": "A1", "statement": "Historical sensor logs cover the states the controller will visit.", "class": "hidden"},
+    {"id": "A2", "statement": "Plant growth responds to irrigation within one control step.", "class": "hidden"}
+  ],
+  "benchmarks": [],
+  "metric": {"name": "water use per kilogram of yield in replayed logs", "direction": "lower"},
+  "named_papers": []
+}

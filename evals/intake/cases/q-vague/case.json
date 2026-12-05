@@ -1,0 +1,21 @@
+{
+  "note": "No object precise enough and no answer criterion",
+  "form": {
+    "research_question": "How can we make vision transformers understand images much better than they do today?",
+    "venue": {
+      "name": "ICCV",
+      "year": 2027
+    }
+  },
+  "stages": [
+    "check_question"
+  ],
+  "expect": {
+    "form_valid": true,
+    "verdict": "needs_revision",
+    "any_fail": [
+      "has_answer_criterion",
+      "names_object"
+    ]
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "research_question": "Why do transformers trained on short instances of algorithmic tasks fail on longer ones, and what change to the model or its training lets them generalize to longer inputs?",
+  "scope": "Transformers trained from scratch or fine-tuned (up to about 1B parameters) on synthetic algorithmic and arithmetic tasks (multi-digit addition, copying, sorting, parity, formal-language tasks) and tested on inputs 2 to 10 times longer than in training; analyses of what a transformer can express or learn at a given length. Pretraining large language models is out of scope; one 24 GB GPU.",
+  "lifted_problem": "A sequence model fitted on inputs up to some length must apply the same rule to longer inputs; the question is which parts of the architecture or the training signal tie the learned solution to the training lengths, and which inductive biases select a solution that does not depend on length.",
+  "hidden_assumptions": [
+    {
+      "id": "A1",
+      "statement": "Position information has to be given to the model as an explicit positional encoding.",
+      "class": "hidden"
+    },
+    {
+      "id": "A2",
+      "statement": "A model that fits every training length perfectly has learned the rule, not a length-specific shortcut.",
+      "class": "hidden"
+    },
+    {
+      "id": "A3",
+      "statement": "The task is posed in its natural format: most significant digit first, no scratchpad and no index hints.",
+      "class": "soft"
+    },
+    {
+      "id": "A4",
+      "statement": "Attention behaves the same at test lengths as at training lengths, apart from seeing more tokens.",
+      "class": "hidden"
+    }
+  ],
+  "benchmarks": [
+    "multi-digit addition",
+    "Chomsky-hierarchy length-generalization tasks (Deletang et al.)"
+  ],
+  "metric": {
+    "name": "exact-match accuracy on inputs 2 to 4 times the longest training length",
+    "direction": "higher"
+  },
+  "named_papers": [],
+  "lifting_chain": [
+    {
+      "level": 0,
+      "statement": "Swap the positional encoding of a small transformer trained on 20-digit addition and test on 40 digits.",
+      "why_up": "One encoding change; the question is what ties a solution to the training lengths."
+    },
+    {
+      "level": 1,
+      "statement": "Length generalization of transformers on arithmetic and algorithmic tasks.",
+      "why_up": "The tasks are instances of applying a fixed rule to longer inputs."
+    },
+    {
+      "level": 2,
+      "statement": "Which architectural and training biases make a sequence model select a length-independent solution among those that fit the training lengths.",
+      "why_up": "The lifted problem."
+    }
+  ]
+}

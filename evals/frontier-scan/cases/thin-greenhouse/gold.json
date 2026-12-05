@@ -1,0 +1,9 @@
+{
+  "case": "thin-greenhouse",
+  "seeded_from": "Adversarial case: a problem with little recent A* work. The scan must return a partial result marked thin and must not pad the paper list.",
+  "reviewed_by": null,
+  "expected_outcome": "partial",
+  "expect_thin": true,
+  "max_recent_core": 4,
+  "papers": []
+}

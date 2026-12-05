@@ -1,0 +1,37 @@
+{
+  "_about": "Title patterns (lowercase regular expressions) of works that many papers cite as background: model reports, backbones, optimizers and normalizations, software, and widely used datasets. lit.py pool marks a candidate found only through citations as auto_excluded when its title matches one, unless its title or abstract contains a phrase from the task's terms.json (assumption phrases or _topic). Keep entries specific; a pattern here never hides a paper the task's phrases name.",
+  "model_report": [
+    "technical report", "\\bmodel card\\b", "herd of models", "open (and efficient )?foundation (language |chat )?models",
+    "fine-tuned chat models", "^(llama|mistral|mixtral|qwen\\d*|gemma|deepseek(-[a-z0-9]+)?|opt|bloom|falcon|phi-\\d|palm( \\d)?|gemini|code llama)\\b",
+    "language models are (few-shot|unsupervised multitask) learners", "exploring the limits of transfer learning with a unified",
+    "^bert: pre-training", "^roberta", "^attention is all you need", "chain-of-thought prompting elicits",
+    "training language models to follow instructions", "deepseek-r1", "scaling laws for neural language models"
+  ],
+  "backbone": [
+    "deep residual learning for image recognition", "wide residual networks", "aggregated residual transformations",
+    "very deep convolutional networks for large-scale", "imagenet classification with deep convolutional",
+    "an image is worth 16x16 words", "swin transformer", "going deeper with convolutions", "densely connected convolutional",
+    "efficientnet", "learning transferable visual models from natural language", "masked autoencoders are scalable",
+    "u-net: convolutional networks", "rethinking the inception architecture", "mobilenets?", "segformer",
+    "roformer", "train short, test long"
+  ],
+  "training": [
+    "^adam: a method for stochastic optimization", "decoupled weight decay", "dropout: a simple way",
+    "^batch normalization", "^layer normalization", "^group normalization", "^instance normalization",
+    "mixed precision training", "^lora: low-rank adaptation", "mean teachers are better role models",
+    "llm\\.int8\\(\\)", "^gptq", "^awq", "^smoothquant"
+  ],
+  "software": [
+    "^pytorch: an imperative", "^tensorflow", "^transformers: state-of-the-art natural language", "scikit-learn",
+    "^jax:", "efficient memory management for large language model serving"
+  ],
+  "dataset": [
+    "^imagenet: a large-scale", "imagenet large scale visual recognition challenge", "microsoft coco",
+    "the cityscapes dataset", "learning multiple layers of features from tiny images",
+    "measuring massive multitask language understanding", "training verifiers to solve math word problems",
+    "measuring mathematical problem solving", "evaluating large language models trained on code",
+    "^triviaqa", "^hotpotqa", "^squad", "natural questions: a benchmark", "narrativeqa", "pointer sentinel mixture models",
+    "^piqa", "^hellaswag", "^winogrande", "^gpqa", "^livecodebench", "can a suit of armor conduct electricity",
+    "a dataset of information-seeking questions", "constructing a multi-hop qa dataset", "the pascal visual object classes"
+  ]
+}

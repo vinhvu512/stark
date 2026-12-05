@@ -1,0 +1,273 @@
+{
+ "verdict": "DELTA_THIN",
+ "rerated_level": "L2",
+ "surviving_delta": "Trajectory-anchored counterfactual rollouts already exist: Look Back's counterfactual world models (2026), CF-GPS (2018) and Abbeel et al. (2006). The idea applies them to one 10^4-step greenhouse irrigation season learned only from logs, with no paired or privileged counterfactual data, enforces the zero-deviation identity structurally, and tests whether counterfactual season-end error scales with cumulative irrigation deviation rather than with horizon. None of the three reports horizons beyond 100 steps, log-only training, or that error-scaling analysis.",
+ "strongest_objection": "Counterfactual world models that edit observed trajectories under alternative actions while reusing the recorded environmental noise are published: Look Back (2026), CF-GPS (2018) and the grounding of Abbeel et al. (2006). The season-long deviation simulator is therefore that mechanism at a longer horizon in a new domain. Unless the probe shows the structural identity changes error scaling at about 10^4 steps beyond what a learned counterfactual world model already gives, the contribution reads as an application.",
+ "candidates": [
+  {
+   "id": "P1",
+   "openalex_id": "W7239416737",
+   "doi": "10.48550/arxiv.2611.29259",
+   "arxiv_id": "2611.29259",
+   "title": "Look Back: Reinforcement Learning with Counterfactual World Models",
+   "year": 2026,
+   "publication_date": "2026-11-22",
+   "venue": "arXiv",
+   "in_map": null,
+   "found_by": "cites:W2900677074",
+   "is_concurrent": false,
+   "read_depth": "fulltext",
+   "labels": [
+    {
+     "component": "K1",
+     "label": "related",
+     "quote": "we study counterfactual world models , which take observed trajectories to predict alternative outcomes under the same underlying environmental randomness",
+     "locator": "\u00a71 Introduction",
+     "read_depth": "fulltext"
+    },
+    {
+     "component": "K2",
+     "label": "same",
+     "quote": "conditioning on the whole root trajectory and predicting how it would become different under an alternative action can be easier, as it allows reusing observed environmental information",
+     "locator": "\u00a73.1 Counterfactual world models",
+     "read_depth": "fulltext"
+    },
+    {
+     "component": "K3",
+     "label": "related",
+     "quote": "counterfactual world models are easier to learn and yield better policies than ordinary world models when action effects are more predictable than environmental evolution",
+     "locator": "\u00a71 contributions",
+     "read_depth": "fulltext"
+    },
+    {
+     "component": "K4",
+     "label": "related",
+     "quote": "at most three simultaneously open contexts, a maximum episode length of 100",
+     "locator": "\u00a75 environments (task interleaving)",
+     "read_depth": "fulltext"
+    }
+   ]
+  },
+  {
+   "id": "P2",
+   "openalex_id": "W2900677074",
+   "doi": "10.48550/arxiv.1811.06272",
+   "arxiv_id": "1811.06272",
+   "title": "Woulda, Coulda, Shoulda: Counterfactually-Guided Policy Search",
+   "year": 2018,
+   "publication_date": "2018-11-15",
+   "venue": "arXiv (ICLR 2019)",
+   "in_map": null,
+   "found_by": "K2-Q15",
+   "is_concurrent": false,
+   "read_depth": "fulltext",
+   "labels": [
+    {
+     "component": "K1",
+     "label": "related",
+     "quote": "here we assume logged, real experience and model alternative outcomes of this experience under counterfactual actions, actions that were not actually taken",
+     "locator": "abstract",
+     "read_depth": "fulltext"
+    },
+    {
+     "component": "K2",
+     "label": "same_mechanism_other_setting",
+     "quote": "we infer scenarios in hindsight from given off-policy data, and then evaluate and improve the agent on these specific scenarios using given or learned causal mechanisms",
+     "locator": "\u00a71 Introduction",
+     "read_depth": "fulltext"
+    },
+    {
+     "component": "K3",
+     "label": "related",
+     "quote": "by mitigating model mismatch via \u201cgrounding\u201d or \u201canchoring\u201d model-based predictions in inferred scenarios",
+     "locator": "\u00a71 Introduction",
+     "read_depth": "fulltext"
+    },
+    {
+     "component": "K4",
+     "label": "related",
+     "quote": "Episodes are of length T = 50",
+     "locator": "\u00a73.2 Experiments (PO-Sokoban)",
+     "read_depth": "fulltext"
+    }
+   ]
+  },
+  {
+   "id": "P3",
+   "openalex_id": "W2132602063",
+   "doi": "10.1145/1143844.1143845",
+   "arxiv_id": null,
+   "title": "Using inaccurate models in reinforcement learning",
+   "year": 2006,
+   "publication_date": "2006-01-01",
+   "venue": "International Conference on Machine Learning",
+   "in_map": null,
+   "found_by": "ref_of:W2900677074",
+   "is_concurrent": false,
+   "read_depth": "abstract",
+   "labels": [
+    {
+     "component": "K1",
+     "label": "related",
+     "quote": "it can be extremely difficult to build an accurate model, and thus often the algorithm returns a policy that works in simulation but not in real-life",
+     "locator": "abstract",
+     "read_depth": "abstract"
+    },
+    {
+     "component": "K2",
+     "label": "same_mechanism_other_setting",
+     "quote": "The key idea is to successively \"ground\" the policy evaluations using real-life trials, but to rely on the approximate model to suggest local changes",
+     "locator": "abstract",
+     "read_depth": "abstract"
+    },
+    {
+     "component": "K3",
+     "label": "related",
+     "quote": "this algorithm achieves near-optimal performance in the real system, even when the model is only approximate",
+     "locator": "abstract",
+     "read_depth": "abstract"
+    },
+    {
+     "component": "K4",
+     "label": "no_evidence",
+     "quote": "",
+     "locator": "abstract",
+     "read_depth": "abstract"
+    }
+   ]
+  },
+  {
+   "id": "P4",
+   "openalex_id": "W4221142948",
+   "doi": "10.48550/arxiv.2201.01811",
+   "arxiv_id": "2201.01811",
+   "title": "CausalSim: A Causal Framework for Unbiased Trace-Driven Simulation",
+   "year": 2022,
+   "publication_date": "2022-01-05",
+   "venue": "USENIX NSDI 2023",
+   "in_map": null,
+   "found_by": "K1-Q8",
+   "is_concurrent": false,
+   "read_depth": "fulltext",
+   "labels": [
+    {
+     "component": "K1",
+     "label": "related",
+     "quote": "Current trace-driven simulators assume that the interventions being simulated (e.g., a new algorithm) would not affect the validity of the traces",
+     "locator": "abstract",
+     "read_depth": "fulltext"
+    },
+    {
+     "component": "K2",
+     "label": "same_mechanism_other_setting",
+     "quote": "To simulate a new algorithm, CausalSim first estimates the latent factors at every time step of each trace. Then, it uses the estimated latent factors to predict the alternate evolution",
+     "locator": "\u00a71 Introduction",
+     "read_depth": "fulltext"
+    },
+    {
+     "component": "K3",
+     "label": "related",
+     "quote": "CausalSim relaxes the exogenous trace assumption by explicitly modeling the fact that interventions can affect trace data",
+     "locator": "\u00a71 Introduction",
+     "read_depth": "fulltext"
+    },
+    {
+     "component": "K4",
+     "label": "no_evidence",
+     "quote": "",
+     "locator": "\u00a73",
+     "read_depth": "fulltext"
+    }
+   ]
+  },
+  {
+   "id": "P5",
+   "openalex_id": "W7223007957",
+   "doi": "10.48550/arxiv.2610.25764",
+   "arxiv_id": "2610.25764",
+   "title": "ActTime: Action-Conditioned World Modeling for Time Series",
+   "year": 2026,
+   "publication_date": "2026-10-19",
+   "venue": "arXiv",
+   "in_map": "P70",
+   "found_by": "map",
+   "is_concurrent": false,
+   "read_depth": "fulltext",
+   "labels": [
+    {
+     "component": "K1",
+     "label": "related",
+     "quote": "it must predict how outcomes change under different actions from the same observed history and support reliable comparison of candidate plans",
+     "locator": "abstract",
+     "read_depth": "fulltext"
+    },
+    {
+     "component": "K2",
+     "label": "related",
+     "quote": "The resulting terminal state is then rolled forward by the same transition under candidate future actions without access to future observations",
+     "locator": "\u00a73 Overview",
+     "read_depth": "fulltext"
+    },
+    {
+     "component": "K3",
+     "label": "related",
+     "quote": "factual accuracy, intervention fidelity, and decision quality are related but not interchangeable",
+     "locator": "abstract",
+     "read_depth": "fulltext"
+    },
+    {
+     "component": "K4",
+     "label": "related",
+     "quote": "We construct a simulator-grounded evaluation suite across building energy, traffic, greenhouse climate, and inventory management",
+     "locator": "abstract; \u00a74.1 (GreenLight, H=12 steps)",
+     "read_depth": "fulltext"
+    }
+   ]
+  },
+  {
+   "id": "P6",
+   "openalex_id": "W4399116257",
+   "doi": "10.48550/arxiv.2405.17031",
+   "arxiv_id": "2405.17031",
+   "title": "Any-step Dynamics Model Improves Future Predictions for Online and Offline Reinforcement Learning",
+   "year": 2025,
+   "publication_date": "2025-05-01",
+   "venue": "International Conference on Learning Representations",
+   "in_map": "P10",
+   "found_by": "map",
+   "is_concurrent": false,
+   "read_depth": "abstract",
+   "labels": [
+    {
+     "component": "K1",
+     "label": "related",
+     "quote": "Model-based methods in reinforcement learning offer a promising approach to enhance data efficiency",
+     "locator": "abstract",
+     "read_depth": "abstract"
+    },
+    {
+     "component": "K2",
+     "label": "related",
+     "quote": "ADM allows for the use of variable-length plans as inputs for predicting future states without frequent bootstrapping",
+     "locator": "abstract",
+     "read_depth": "abstract"
+    },
+    {
+     "component": "K3",
+     "label": "related",
+     "quote": "to mitigate the compounding error by reducing bootstrapping prediction to direct prediction",
+     "locator": "abstract",
+     "read_depth": "abstract"
+    },
+    {
+     "component": "K4",
+     "label": "no_evidence",
+     "quote": "",
+     "locator": "abstract",
+     "read_depth": "abstract"
+    }
+   ]
+  }
+ ],
+ "observation_verdict": "already_explained"
+}

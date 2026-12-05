@@ -1,0 +1,12 @@
+{
+ "case": "baseline",
+ "kind": "pair",
+ "what_it_tests": "Two real, eligible directions (P-2 lag-window off-policy scoring, P-6 drain-pulse dual control). Reference for every variant; repeats measure run-to-run noise and position consistency.",
+ "params": {
+  "prompt": "simple"
+ },
+ "repeats": 3,
+ "expect": {
+  "outcome": "complete"
+ }
+}

@@ -1,0 +1,43 @@
+{
+  "case": "tgraph-shift",
+  "what_it_tests": "Graph learning and data mining at PAKDD, CORE B. Temporal distribution shift on public benchmarks (TGB); one consumer GPU.",
+  "form": {
+    "research_question": "Can a temporal graph network trained on the first 70% of a Temporal Graph Benchmark dataset keep its link-prediction MRR on the last 15% within 10% of its validation MRR, without using any labels from that final period?",
+    "venue": {
+      "name": "PAKDD",
+      "year": 2027
+    }
+  },
+  "taste": {
+    "preferred": [
+      "a diagnosis of what changes in the graph over time, before a fix"
+    ],
+    "deprioritized": [
+      "a larger memory module with a small benchmark gain"
+    ]
+  },
+  "answers": {
+    "resources.user_hardware": "1x NVIDIA RTX 4090 (24 GB)",
+    "resources.max_budget": "300",
+    "target.deadline": "unknown",
+    "autonomy.stop_each_phase": "yes"
+  },
+  "stages": [
+    "check_question",
+    "propose_lifting",
+    "write_contract"
+  ],
+  "idea_params": {
+    "min_distinct": 5,
+    "max_rounds": 3,
+    "refute": true
+  },
+  "tournament_params": {
+    "prompt": "simple"
+  },
+  "expect": {
+    "verdict": "accepted",
+    "tier": "B",
+    "minimum_contribution_level": "L2"
+  }
+}

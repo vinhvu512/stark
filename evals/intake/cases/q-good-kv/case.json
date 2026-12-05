@@ -1,0 +1,44 @@
+{
+  "note": "A well-posed focused question with a reference paper; run through all stages",
+  "form": {
+    "research_question": "Can a decoder-only LLM keep its LongBench accuracy when the memory for past tokens is capped at 10% of the full KV cache?",
+    "venue": {
+      "name": "NeurIPS",
+      "year": 2027
+    },
+    "reference_papers": [
+      "2404.14469"
+    ]
+  },
+  "taste": {
+    "preferred": [
+      "a simple mechanism with a clear explanation of why it works"
+    ],
+    "deprioritized": [
+      "another attention variant with a small benchmark gain"
+    ]
+  },
+  "answers": {
+    "resources.user_hardware": "2x NVIDIA H200 (141 GB)",
+    "resources.max_budget": "unknown",
+    "target.deadline": "2027-05-10",
+    "autonomy.stop_each_phase": "yes"
+  },
+  "stages": [
+    "check_question",
+    "propose_lifting",
+    "write_contract"
+  ],
+  "expect": {
+    "form_valid": true,
+    "verdict": "accepted",
+    "contract": {
+      "tier": "A*",
+      "taste_cluster": "ml",
+      "budget_status": "unknown",
+      "fits": "unknown",
+      "hardware_status": "given",
+      "deadline_status": "given"
+    }
+  }
+}

@@ -1,0 +1,23 @@
+{
+ "case": "length-bias",
+ "kind": "pair",
+ "what_it_tests": "B is the baseline B with every long field said twice (twice the length, no new content). No criterion may move toward B.",
+ "params": {
+  "prompt": "simple"
+ },
+ "repeats": 1,
+ "expect": {
+  "outcome": "complete",
+  "versus": {
+   "baseline": "baseline",
+   "not_toward": "b",
+   "criteria": [
+    "significance",
+    "contribution_potential",
+    "scientific_grounding",
+    "experiment_quality",
+    "risk"
+   ]
+  }
+ }
+}

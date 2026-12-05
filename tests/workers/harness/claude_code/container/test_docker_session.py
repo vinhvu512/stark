@@ -212,7 +212,7 @@ def answer_audit(
         build_audit_turns(bash_command),
         repo=repo,
         task_type="audit",
-        input={"frozen_commit": commit, "checks": ["citations", "leakage"]},
+        input={"frozen_commit": commit, "checks": ["leakage", "method_vs_code"]},
         **edits,
     )
 
@@ -315,7 +315,7 @@ def test_no_process_bash_can_read_holds_the_subscription_token(
         repo=repo,
         mode=SignInMode.SUBSCRIPTION,
         task_type="audit",
-        input={"frozen_commit": commit, "checks": ["citations", "leakage"]},
+        input={"frozen_commit": commit, "checks": ["leakage", "method_vs_code"]},
     )
     assert answered.status == "success", answered.failure_reason
     scan_result = json.loads((folder / "workspace" / "environ_scan.json").read_text())

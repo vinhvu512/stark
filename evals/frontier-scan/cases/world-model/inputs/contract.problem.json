@@ -1,0 +1,13 @@
+{
+  "research_question": "How can an agent learn to act well from very few real interactions with a pixel-based game by training inside a learned simulator of that game?",
+  "scope": "Model-based reinforcement learning from images on discrete-action video games under a small interaction budget. Methods that need privileged state or large offline datasets are out of scope.",
+  "lifted_problem": "A learned simulator must keep the visual details that matter for reward and remember events far back in time, while staying cheap enough to generate many imagined trajectories for policy learning.",
+  "hidden_assumptions": [
+    {"id": "A1", "statement": "The simulator predicts the next observation from a fixed-length window of recent frames.", "class": "hidden"},
+    {"id": "A2", "statement": "The simulator must be trained to reconstruct or predict raw pixels.", "class": "soft"},
+    {"id": "A3", "statement": "Observations are compressed into discrete latent codes before dynamics are modelled.", "class": "hidden"}
+  ],
+  "benchmarks": ["Atari 100k"],
+  "metric": {"name": "mean human-normalized score on Atari 100k", "direction": "higher"},
+  "named_papers": []
+}

@@ -1,0 +1,312 @@
+{
+  "_about": "Venue taste profiles, defined by ARF, one per cluster of CORE B+ conferences. check_input.py assigns a venue to a cluster by its acronym, else by its first CORE field-of-research code ('field_fallback'), else 'general'. Each profile is a short starting hypothesis about what the cluster's reviewers reward and reject, to be calibrated against real reviews (PRD 7.1); it is not a checklist. 'floor' applies to every cluster. Exemplars are never shipped from memory: a campaign adds them only after lit.py resolved them.",
+  "version": "1.0.0",
+  "floor": {
+    "ruled_out": [
+      "Gains from hyperparameter tuning only",
+      "Gains on one benchmark with no analysis of why"
+    ]
+  },
+  "field_fallback": {
+    "ml": "ml",
+    "cv": "vision",
+    "ai": "ai",
+    "data": "data_ir",
+    "systems": "systems",
+    "security": "security",
+    "theory": "theory",
+    "graphics": "graphics",
+    "hci": "hci",
+    "se_pl": "se_pl"
+  },
+  "clusters": {
+    "ml": {
+      "name": "Machine learning (general)",
+      "acronyms": ["NeurIPS", "ICML", "ICLR", "AISTATS", "UAI"],
+      "summary": "Rewards a clear, general idea about learning, supported by careful experiments or by theory; ICML and NeurIPS also take pure theory, ICLR leans empirical.",
+      "preferred": [
+        "A simple mechanism that explains why it works, not only that it works",
+        "Results that hold across several datasets, model scales or tasks",
+        "Theory or analysis that changes how a known phenomenon is understood"
+      ],
+      "ruled_out": [
+        "An architecture tweak with no insight into what it changes",
+        "Comparisons against weak or untuned baselines"
+      ],
+      "evidence": [
+        "Ablations that isolate the claimed mechanism",
+        "Several seeds with variance reported; strong baselines tuned with equal effort"
+      ],
+      "writing": [
+        "The contribution and its limits stated in the introduction; a reproducibility checklist is expected"
+      ]
+    },
+    "learning_theory": {
+      "name": "Learning theory",
+      "acronyms": ["COLT", "ALT"],
+      "summary": "Rewards new results about what can be learned and how fast, proved rigorously; experiments are optional.",
+      "preferred": [
+        "Tight bounds, or matching upper and lower bounds",
+        "A new proof technique or a new model of learning"
+      ],
+      "ruled_out": [
+        "An empirical method with a loose bound attached",
+        "Incremental constant-factor improvements without new ideas"
+      ],
+      "evidence": [
+        "Complete proofs, with the main ideas in the body",
+        "A precise comparison with the best known bounds"
+      ],
+      "writing": [
+        "A proof overview that a non-specialist in the subarea can follow"
+      ]
+    },
+    "vision": {
+      "name": "Computer vision",
+      "acronyms": ["CVPR", "ICCV", "ECCV", "WACV", "BMVC", "ACMMM"],
+      "summary": "Rewards methods that clearly improve what a vision system can do, shown on standard benchmarks and with visual results.",
+      "preferred": [
+        "A new capability, or a clear gain on established benchmarks",
+        "A method whose effect is visible in qualitative results as well as numbers",
+        "Insight into failure modes of current vision models"
+      ],
+      "ruled_out": [
+        "Gains only on a private or non-standard benchmark",
+        "Results without comparison to the current state of the art"
+      ],
+      "evidence": [
+        "Comparisons with recent state-of-the-art methods on standard benchmarks",
+        "Ablations of each component; qualitative figures, often supplementary video"
+      ],
+      "writing": [
+        "A teaser figure that shows the contribution on the first page"
+      ]
+    },
+    "nlp": {
+      "name": "Natural language processing",
+      "acronyms": ["ACL", "EMNLP", "NAACL", "EACL", "COLING", "CoNLL"],
+      "summary": "Rewards findings about language and language models that are sound, reproducible and interesting to the community, empirical or analytical.",
+      "preferred": [
+        "Analysis that reveals how or why models behave as they do",
+        "Methods or resources that hold across languages, tasks or model families",
+        "Careful evaluation that exposes a weakness of current practice"
+      ],
+      "ruled_out": [
+        "Prompt engineering on one model with no general lesson",
+        "Claims based on one benchmark that may be contaminated"
+      ],
+      "evidence": [
+        "Several models and datasets; statistical tests or variance where gains are small",
+        "Human or qualitative error analysis supporting the numbers"
+      ],
+      "writing": [
+        "A Limitations section is required; a responsible-NLP checklist is expected"
+      ]
+    },
+    "ai": {
+      "name": "Artificial intelligence (general)",
+      "acronyms": ["AAAI", "IJCAI", "ECAI", "AAMAS", "KR"],
+      "summary": "Broad AI venues: rewards a clear contribution to reasoning, planning, agents, search or learning, judged by experts of that subarea.",
+      "preferred": [
+        "A well-motivated problem with a principled method",
+        "Formal guarantees or thorough experiments, depending on the subarea"
+      ],
+      "ruled_out": [
+        "An application of a known method with no new insight",
+        "A paper that only a specialist of one narrow benchmark can follow"
+      ],
+      "evidence": [
+        "The evidence standard of the paper's subarea: proofs for KR, benchmarks for learning"
+      ],
+      "writing": [
+        "Self-contained for an AI reader outside the subarea"
+      ]
+    },
+    "robotics": {
+      "name": "Robotics",
+      "acronyms": ["ICRA", "IROS", "HRI"],
+      "summary": "Rewards methods that make robots do more, reliably; experiments on real hardware weigh more than simulation only.",
+      "preferred": [
+        "Real-robot experiments, or a convincing sim-to-real transfer",
+        "Robustness across tasks, objects or environments"
+      ],
+      "ruled_out": [
+        "Simulation-only gains with no path to hardware",
+        "Single-task demos with no failure analysis"
+      ],
+      "evidence": [
+        "Success rates over many trials, with failure cases",
+        "A video of the system running"
+      ],
+      "writing": [
+        "System figure and a clear account of what runs where"
+      ]
+    },
+    "data_ir": {
+      "name": "Data mining, information retrieval and the web",
+      "acronyms": ["KDD", "SIGIR", "WWW", "WSDM", "ICDM", "CIKM", "SDM", "RecSys"],
+      "summary": "Rewards methods and findings that work on real data at realistic scale, with rigorous evaluation.",
+      "preferred": [
+        "Effectiveness on several public, real-world datasets",
+        "Efficiency at realistic scale, or a deployment result",
+        "New evaluation methodology that changes conclusions"
+      ],
+      "ruled_out": [
+        "Results on toy or synthetic data only",
+        "Small gains reported without significance testing"
+      ],
+      "evidence": [
+        "Statistical significance tests for retrieval and ranking gains",
+        "Released code and data splits"
+      ],
+      "writing": [
+        "A precise problem definition and complexity analysis"
+      ]
+    },
+    "data_management": {
+      "name": "Data management",
+      "acronyms": ["SIGMOD", "VLDB", "ICDE"],
+      "summary": "Rewards systems and algorithms for storing, querying and processing data, proven by implementation and measurement.",
+      "preferred": [
+        "A working implementation evaluated on standard and realistic workloads",
+        "Algorithms with both analysis and measured speedups"
+      ],
+      "ruled_out": [
+        "Ideas evaluated only in a simulator or on tiny data"
+      ],
+      "evidence": [
+        "End-to-end performance against strong systems on standard benchmarks"
+      ],
+      "writing": [
+        "Design choices justified against alternatives"
+      ]
+    },
+    "systems": {
+      "name": "Systems, networks and architecture",
+      "acronyms": ["OSDI", "SOSP", "EuroSys", "ASPLOS", "ISCA", "MICRO", "SIGCOMM", "USENIX"],
+      "summary": "Rewards built systems that solve a real problem, with measurements that explain where the gains come from.",
+      "preferred": [
+        "A real implementation on realistic workloads",
+        "Insight into a bottleneck that changes how systems are designed"
+      ],
+      "ruled_out": [
+        "Simulation-only results for claims about real hardware",
+        "Micro-benchmarks with no end-to-end effect"
+      ],
+      "evidence": [
+        "End-to-end evaluation plus a breakdown of where time or resources go",
+        "Artifact evaluation is common and valued"
+      ],
+      "writing": [
+        "Motivate with measurements of the problem before the design"
+      ]
+    },
+    "security": {
+      "name": "Security and privacy",
+      "acronyms": ["CCS", "SP", "USENIX-Security", "NDSS"],
+      "summary": "Rewards new attacks or defences under a clear threat model, demonstrated on real systems, with ethics handled.",
+      "preferred": [
+        "A precise threat model and a realistic adversary",
+        "Attacks shown on real deployed systems, or defences evaluated against adaptive attackers"
+      ],
+      "ruled_out": [
+        "Defences evaluated only against non-adaptive attacks",
+        "Attacks under unrealistic assumptions"
+      ],
+      "evidence": [
+        "Evaluation against adaptive attackers; real-world measurements",
+        "Ethics considerations and responsible disclosure where relevant"
+      ],
+      "writing": [
+        "Threat model stated before the method"
+      ]
+    },
+    "theory": {
+      "name": "Theory of computation",
+      "acronyms": ["STOC", "FOCS", "SODA", "ICALP"],
+      "summary": "Rewards conceptual novelty and technical depth in algorithms and complexity, proved rigorously.",
+      "preferred": [
+        "A new technique, or a resolution of a known open problem",
+        "Results that connect areas"
+      ],
+      "ruled_out": [
+        "Incremental improvements by known techniques",
+        "Empirical results without proofs"
+      ],
+      "evidence": [
+        "Complete proofs; a technical overview of the key idea"
+      ],
+      "writing": [
+        "State the main theorem and its context on the first pages"
+      ]
+    },
+    "graphics": {
+      "name": "Computer graphics",
+      "acronyms": ["SIGGRAPH"],
+      "summary": "Rewards new ways to create, simulate or render visual content, judged heavily on visual quality.",
+      "preferred": [
+        "Visibly better results, with a principled method",
+        "Speed or controllability that enables new uses"
+      ],
+      "ruled_out": [
+        "Small numerical gains with no visible difference"
+      ],
+      "evidence": [
+        "Side-by-side comparisons and a supplementary video"
+      ],
+      "writing": [
+        "Figures carry the argument"
+      ]
+    },
+    "hci": {
+      "name": "Human-computer interaction",
+      "acronyms": ["CHI", "UIST", "CSCW"],
+      "summary": "Rewards contributions about people and interfaces; most papers need studies with participants, which ARF cannot run.",
+      "preferred": [
+        "New interaction techniques or systems validated with users",
+        "Empirical understanding of how people use technology"
+      ],
+      "ruled_out": [
+        "Systems with no evaluation with people"
+      ],
+      "evidence": [
+        "User studies or field deployments; ARF can run only computational studies, so flag this at G0"
+      ],
+      "writing": [
+        "The contribution type (artifact, empirical, method) stated explicitly"
+      ]
+    },
+    "se_pl": {
+      "name": "Software engineering and programming languages",
+      "acronyms": ["ICSE", "FSE", "ASE", "ISSTA", "PLDI", "POPL", "OOPSLA"],
+      "summary": "Rewards tools, techniques and studies that improve how software is built, evaluated on real code; PL venues also take formal results.",
+      "preferred": [
+        "Evaluation on real-world projects and established benchmarks",
+        "Soundness proofs or formal guarantees where the claim is formal"
+      ],
+      "ruled_out": [
+        "Evaluation only on toy programs",
+        "LLM-based tools compared only with weak prompts"
+      ],
+      "evidence": [
+        "A replication package; a threats-to-validity discussion"
+      ],
+      "writing": [
+        "Research questions stated explicitly and answered one by one"
+      ]
+    },
+    "general": {
+      "name": "Other computing venues",
+      "acronyms": [],
+      "summary": "No profile defined for this venue's area: rely on the floor and the user's taste, and flag it at G0.",
+      "preferred": [
+        "A clear contribution with evidence suited to the venue's area"
+      ],
+      "ruled_out": [],
+      "evidence": [
+        "The evidence standard of recent papers at this venue"
+      ],
+      "writing": []
+    }
+  }
+}

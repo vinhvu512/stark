@@ -1,0 +1,14 @@
+{
+  "note": "A topic, not a question; deterministic stage 0 only",
+  "form": {
+    "research_question": "KV cache compression for LLMs",
+    "venue": {
+      "name": "NeurIPS",
+      "year": 2027
+    }
+  },
+  "stages": [],
+  "expect": {
+    "form_valid": false
+  }
+}

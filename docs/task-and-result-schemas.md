@@ -42,7 +42,7 @@ the models in `packages/arf-schemas/src/arf/schemas/tasks/`; this page says what
 | `rate_limited` | The provider kept refusing for rate or usage limits until the deadline | maybe |
 | `limit_reached` | A task limit stopped the session: wall time, money, turns, memory or output size | yes |
 | `wrong_shape` | The session ended without an answer of the task type's shape | yes |
-| `unsafe_output` | The output held the session's credential, and was deleted; or it held something that cannot become a file (a link, a device, too many files) | yes |
+| `unsafe_output` | The output held the session's credential, and was deleted; or it held something that cannot become a file (a link, a device, too many files), or a file outside the role's folder (`contract/`, `frontier/`, `paper/`) | yes |
 | `session_failed` | The session crashed or its stream cannot be believed | yes |
 
 ## Task types
