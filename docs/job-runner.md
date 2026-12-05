@@ -12,7 +12,8 @@ What it does not do:
 - **No queue.** The Scheduler decides when a job may start. A start that finds too few free GPUs raises
   `NoFreeGpuError` instead of waiting. Starts of GPU jobs must not run at the same time: two at once can
   both see a GPU free and bind it, so the Scheduler starts them one after another.
-- **No scores.** A report lists the files a job left and their hashes; scoring is the evaluator's job.
+- **Scoring blocks.** `score_job` runs the configured evaluator on a finished job and waits for it; see
+  [Evaluator](./evaluator.md). There is no scoring queue.
 - **No disk quota.** Jobs share the server's disk, and nothing deletes old jobs yet.
 - **No cost accounting.** A report holds `gpu_hours`, but nothing adds it to a campaign's `Cost` yet.
 
@@ -34,8 +35,11 @@ The job's files live in `<storage_root>/jobs/<job id>/`:
 | `wall_limit_killed` | the runner, once | marks a job the runner killed one grace period past its wall limit |
 | `log.txt` | the end, once | the container's stdout, then its stderr, as Docker's log driver kept them: the last `log_bytes` or so |
 | `report.json` | the end, once | the `JobReport` |
+| `scoring/<attempt>/` | each scoring attempt, once | `out/`, mounted at `/scores`, and `log.txt`, the evaluator's log |
+| `scores-<evaluator hash>.json` | a scoring, once | the `JobScores` that evaluator gave |
 
-Every state file is written once: it is written to a temporary file and linked into place, and the first
+Evaluator snapshots go in `<storage_root>/evaluators/<tree digest>/`, read-only, one per evaluator
+version. Every state file is written once: it is written to a temporary file and linked into place, and the first
 writer wins. Two controllers polling the same job therefore return the same report.
 
 Inside the container:
@@ -138,6 +142,16 @@ accidental change, not tampering by people on that account.
 | `finalize_timeout_seconds` | 1800 | time allowed to copy the log and to hash each folder when a job ends; the hashing on the server stops at it too |
 | `hash_max_files`, `hash_max_bytes` | 10 000, 200 GiB | caps on hashing, for each of `checkpoints/` and `outputs/`; files past them are counted in the report, not hashed. Once `hash_max_files` are hashed, or `hash_max_files` + 1000 entries skipped, the rest are only counted |
 | `docker_path`, `python_path` | `/usr/bin/docker`, `/usr/bin/python3` | programs on the server |
+| `evaluator` | none | the evaluator `score_job` runs; without it, scoring raises `ScoringError` |
+| `evaluator.folder`, `.image`, `.command` | required | the evaluator folder (must not overlap `storage_root` or `data_root`), its image by digest, its command |
+| `evaluator.gpu_count`, `.max_wall_seconds` | 0, 3600 | GPUs and wall time for one scoring |
+| `evaluator.max_files`, `.max_bytes` | 100 000, 200 GiB | caps on the evaluator folder; a folder past them cannot be hashed |
+| `evaluator.hash_timeout_seconds` | 3600 | time allowed to hash and copy the folder |
+
+`read_evaluator_hash` returns the hash of the configured evaluator, `score_job` scores a succeeded job, and
+`read_job_scores` returns every `JobScores` stored for a job. An evaluator container carries the labels
+`arf.kind=evaluator`, `arf.root`, `arf.job_id`, `arf.attempt` and `arf.gpus`. Its GPUs count as busy for
+`start_job`, so `start_job` and `score_job` must not overlap.
 
 ## Tests
 

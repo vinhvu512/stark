@@ -16,6 +16,7 @@ shapes are `arf.schemas.campaign_events` and `arf.schemas.ledger`.
 | `tasks/<task_id>/task.json`, `result.json` | each answered task and its result | the writer, from a result |
 | `contract/` | the Research Contract | an `intake` result |
 | `state/campaign.json`, `directions/<id>/state.json` | the campaign's state and each direction's state: a readable copy of the transitions in the event log ([state machine](./state-machine.md)) | a transition step of `arf.control.state_machine` |
+| `state/evaluator-lock.json` | the evaluator hash every score is checked against | the G0 step `build_evaluator_lock_step`, once |
 | `state/`, `gates/`, `archive/`, `directions/<id>/protocol*`, `directions/<id>/state*`, and a file named `directions` or `directions/<id>` | controller state | controller steps only |
 | anything else | files a result proposes, such as `paper/` | a `success` result |
 
@@ -71,7 +72,14 @@ HEAD writes nothing and returns `was_saved=False`. So a crashed step can be save
 to repeat, such as the same pause reason twice, must differ: name its trigger in `parent_id`.
 
 **One result per task:** each attempt is a new task with a new `task_id`. A different result for a task that
-already has one raises `ResultConflictError`; the same result again is a no-op.
+already has one raises `ResultConflictError`; the same result again is a no-op, even after the evaluator
+lock changed what its flags would be.
+
+**Scores:** `save_result(…, stored_scores=…)` takes the job runner's stored `JobScores` by run id. An
+accepted result whose scores carry no locked hash, another evaluator's hash, or a score the job runner
+never stored gets a `score_flagged` event in the same commit, a child of its `result_accepted`. The
+evaluator lock is written once: a step rewriting it raises `StepRefusedError`. See
+[Evaluator](./evaluator.md).
 
 ### Where a result goes
 
@@ -115,14 +123,16 @@ Which event each state change writes is in
 `open_campaign_repo` first proves read-only that the folder is a campaign; a folder that is not one is left
 untouched (`NotACampaignError`). Then it takes the writer lock (`RepoLockedError` while another writer, or
 a git it left running, holds it), recreates a missing quarantine folder, removes stale git locks, rebuilds an
-unreadable index, resets to HEAD and checks HEAD's invariants (`CorruptRepoError`). If anything was
+unreadable index, resets to HEAD and checks HEAD's invariants (`CorruptRepoError`), among them that an
+evaluator lock at HEAD is the one a G0 `evaluator_lock` event wrote. If anything was
 discarded, it commits a `resume` event naming the HEAD it resumed from and up to 20 discarded paths. Right
 after a crash the lock can stay held for a moment: a killed git finishes a system call such as an fsync
 before it dies, so a controller that restarts should retry on `RepoLockedError`.
 
 `find_repo_problems(git, campaign_id=…)` in `arf.control.repo.consistency` checks the whole history: each
 commit's invariants, logs that only grow, one step per commit, no step saved twice, and outputs whose bytes
-match their hash at the commit that added them. It reports every problem it finds, but stops at the first
+match their hash at the commit that added them, and score flags that a lock requires but are missing or
+name no score. It reports every problem it finds, but stops at the first
 commit whose logs cannot be read. Its cost grows with history, so open checks HEAD only.
 
 The state files are checked by the state machine, not here, so `arf.control.repo` imports nothing from

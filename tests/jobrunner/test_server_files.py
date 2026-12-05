@@ -5,6 +5,7 @@ import os
 import sys
 import tarfile
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -159,3 +160,114 @@ def test_list_jobs_names_an_unreadable_job_folder(tmp_path: Path) -> None:
 
 def test_list_jobs_of_an_empty_root_is_empty(tmp_path: Path) -> None:
     assert json.loads(post("list-jobs", str(tmp_path), "c1")) == {"jobs": [], "unreadable": []}
+
+
+def build_evaluator_folder(tmp_path: Path) -> Path:
+    folder = tmp_path / "evaluator"
+    (folder / "data").mkdir(parents=True)
+    (folder / "evaluate.py").write_text("print('score')\n")
+    (folder / "run.sh").write_text("#!/bin/sh\n")
+    (folder / "run.sh").chmod(0o755)
+    (folder / "data" / "test.csv").write_text("x,y\n1,2\n")
+    return folder
+
+
+def post_snapshot(source: Path, snapshots: Path) -> dict[str, Any]:
+    answer = post("snapshot-evaluator", str(source), str(snapshots), "1000", str(2**30), "60")
+    return json.loads(answer)
+
+
+def test_snapshot_copies_the_evaluator_read_only_under_its_tree_digest(tmp_path: Path) -> None:
+    source = build_evaluator_folder(tmp_path)
+
+    tree = post_snapshot(source, tmp_path / "evaluators")
+
+    snapshot = Path(str(tree["snapshot"]))
+    assert snapshot.name == tree["tree_sha256"]
+    assert (snapshot / "data" / "test.csv").read_text() == "x,y\n1,2\n"
+    assert oct((snapshot / "evaluate.py").stat().st_mode & 0o777) == "0o444"
+    assert oct((snapshot / "run.sh").stat().st_mode & 0o777) == "0o555"
+    assert oct(snapshot.stat().st_mode & 0o777) == "0o555"
+    executables = {entry["path"]: entry["is_executable"] for entry in tree["files"]}
+    assert executables == {"evaluate.py": False, "run.sh": True, "data/test.csv": False}
+
+
+def test_snapshot_is_reused_for_the_same_version_and_new_for_an_edit(tmp_path: Path) -> None:
+    source = build_evaluator_folder(tmp_path)
+    snapshots = tmp_path / "evaluators"
+    first = post_snapshot(source, snapshots)
+
+    assert post_snapshot(source, snapshots)["snapshot"] == first["snapshot"]
+    (source / "evaluate.py").write_text("print('other score')\n")
+    edited = post_snapshot(source, snapshots)
+
+    assert edited["tree_sha256"] != first["tree_sha256"]
+    assert sorted(path.name for path in snapshots.iterdir()) == sorted(
+        [str(first["tree_sha256"]), str(edited["tree_sha256"])]
+    )
+
+
+def test_a_reused_snapshot_is_hashed_again(tmp_path: Path) -> None:
+    source = build_evaluator_folder(tmp_path)
+    first = post_snapshot(source, tmp_path / "evaluators")
+    tampered = Path(str(first["snapshot"])) / "evaluate.py"
+    tampered.chmod(0o644)
+    tampered.write_text("print('forged')\n")
+
+    again = post_snapshot(source, tmp_path / "evaluators")
+
+    assert again["snapshot"] == first["snapshot"]
+    assert again["tree_sha256"] != first["tree_sha256"]
+
+
+def test_snapshot_refuses_links_and_leaves_no_copy(tmp_path: Path) -> None:
+    source = build_evaluator_folder(tmp_path)
+    (source / "data" / "answers.csv").symlink_to(source / "data" / "test.csv")
+
+    tree = post_snapshot(source, tmp_path / "evaluators")
+
+    assert tree["snapshot"] is None
+    assert tree["skipped"] == ["data/answers.csv"]
+    assert list((tmp_path / "evaluators").iterdir()) == []
+
+
+def test_snapshot_removes_stale_copies(tmp_path: Path) -> None:
+    snapshots = tmp_path / "evaluators"
+    stale = snapshots / ".tmp-stale"
+    (stale / "sub").mkdir(parents=True)
+    os.utime(stale, (0, 0))
+
+    post_snapshot(build_evaluator_folder(tmp_path), snapshots)
+
+    assert not stale.exists()
+
+
+def test_capped_read_refuses_links_special_and_big_files(tmp_path: Path) -> None:
+    scores = tmp_path / "scores.json"
+    scores.write_bytes(b'{"scores": []}')
+    assert post("read-capped-file", str(scores), "100") == b'{"scores": []}'
+    (tmp_path / "link.json").symlink_to(scores)
+    os.mkfifo(tmp_path / "fifo.json")
+    for name, cap in (("link.json", "100"), ("fifo.json", "100"), ("scores.json", "5")):
+        with pytest.raises(ServerCommandError) as raised:
+            post("read-capped-file", str(tmp_path / name), cap)
+        assert raised.value.exit_code == server_files.REFUSED_FILE_EXIT_CODE
+
+
+def test_attempt_folders_are_made_once(tmp_path: Path) -> None:
+    attempt = tmp_path / "job-1" / "scoring" / "attempt-1"
+
+    post("make-attempt-folder", str(attempt))
+
+    assert (attempt / "out").is_dir()
+    with pytest.raises(ServerCommandError):
+        post("make-attempt-folder", str(attempt))
+
+
+def test_job_scores_leave_out_files_a_save_left_half_written(tmp_path: Path) -> None:
+    scores_name = f"scores-{'a' * 64}.json"
+    (tmp_path / scores_name).write_text('{"job_id": "job-1"}')
+    (tmp_path / f"{scores_name}.tmp-deadbeef").write_text('{"partial')
+    (tmp_path / "scores-notes.json").write_text("{}")
+
+    assert json.loads(post("read-job-scores", str(tmp_path))) == ['{"job_id": "job-1"}']

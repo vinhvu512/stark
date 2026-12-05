@@ -184,3 +184,21 @@ def test_a_transition_needs_a_reason(event_type: str) -> None:
 def test_a_transition_is_refused_on_other_event_types() -> None:
     with pytest.raises(SchemaViolation, match="transition"):
         check_event(event_type="config_reload", transition=APPROVED)
+
+
+def test_a_score_flag_names_its_task_and_runs() -> None:
+    flag = check_event(event_type="score_flagged", task_id="t-1", evidence=EVIDENCE)
+
+    assert flag.evidence[0].kind == "run"
+
+
+def test_a_score_flag_needs_a_reason_a_task_and_run_evidence() -> None:
+    with pytest.raises(SchemaViolation, match="reason"):
+        check_event(event_type="score_flagged", task_id="t-1", evidence=EVIDENCE, reason=...)
+    with pytest.raises(SchemaViolation, match="task_id"):
+        check_event(event_type="score_flagged", evidence=EVIDENCE)
+    with pytest.raises(SchemaViolation, match="evidence"):
+        check_event(event_type="score_flagged", task_id="t-1")
+    paper = [{"kind": "file", "path": "paper/a.tex"}]
+    with pytest.raises(SchemaViolation, match="evidence"):
+        check_event(event_type="score_flagged", task_id="t-1", evidence=paper)

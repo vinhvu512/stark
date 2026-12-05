@@ -133,7 +133,7 @@ def build_sample_review(
 def save_review(repo: CampaignRepo, session_folder: Path, review: tuple[Task, TaskResult]) -> None:
     session_folder.mkdir(parents=True, exist_ok=True)
     task, task_result = review
-    repo.writer.save_result(task, task_result, session_folder)
+    repo.writer.save_result(task, task_result, session_folder, stored_scores={})
 
 
 def save_trigger(

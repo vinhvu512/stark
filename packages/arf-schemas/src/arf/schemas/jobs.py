@@ -163,6 +163,33 @@ class JobReport(SchemaModel):
         return self
 
 
+class RunScore(SchemaModel):
+    """One metric the evaluator measured for a run."""
+
+    metric: NonEmptyText
+    score: float
+
+
+class JobScores(SchemaModel):
+    """What the evaluator measured for one job; `job_id` is the `run_id` of each `Measurement`.
+
+    `evaluator_hash` is the fingerprint of the evaluator that ran, and `scored_files_sha256` the
+    digest of the report's checkpoints and outputs it read, so a score names the bytes it scored.
+    """
+
+    job_id: JobId
+    campaign_id: Identifier
+    evaluator_hash: Sha256
+    scored_files_sha256: Sha256
+    scores: Annotated[tuple[RunScore, ...], Field(min_length=1)]
+    scored_at: AwareDatetime
+
+    @model_validator(mode="after")
+    def assert_metrics_unique(self) -> Self:
+        assert_unique((run_score.metric for run_score in self.scores), field_name="scores")
+        return self
+
+
 class CampaignJobs(SchemaModel):
     """Every job of a campaign; a job folder whose files could not be read is named apart."""
 

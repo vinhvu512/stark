@@ -199,7 +199,7 @@ Limits to keep in mind:
 | Venue (§7.3) | data in `configs/` and `arf.environment`; format checks in `arf.workers.venue` |
 | Integrity audit scripts (§5.2) | `arf.workers.audit` |
 | Job runner, checkpoint storage (§5.3) | `arf.jobrunner`, behind `arf.schemas.job_runner`; jobs and reports in `arf.schemas.jobs`; see [job runner](./job-runner.md) |
-| Evaluator, holdout benchmark (§6) | `arf.evaluator` |
+| Evaluator, holdout benchmark (§6) | `arf.evaluator`: the hash and the output contract; the job runner runs the evaluator as its own container and imports only that pure code; see [evaluator](./evaluator.md) |
 
 A stage is split on purpose. Its step order is code and lives in the control plane (SD §1, principle 1);
 the work inside each step is a task type on the worker side. One folder per stage would be easier to
@@ -270,7 +270,7 @@ Proposed files must sit in the role's folder: `contract/` for intake, `frontier/
 | FR-N6 kill criteria | kill-review task in `arf.workers.tasks`; verdict applied by `arf.control.state_machine` |
 | FR-N7 Novelty Ledger | `arf.control.ledger` |
 | FR-R2 reviewer calibration | calibration sets in `arf.evaluator`; the calibration run in `evals/` |
-| FR-X2 protocol lock | `arf.evaluator` (hash), `arf.control.repo` (locked protocol, hash check), `arf.workers.sandbox` (mounts) |
+| FR-X2 protocol lock | `arf.evaluator` (hash), `arf.jobrunner` (snapshot, scoring), `arf.control.repo` (lock in `state/evaluator-lock.json`, hash check), `arf.workers.sandbox` (mounts) |
 | FR-X3 equal tuning budget, FR-R3 stop revising | `arf.control.stages` |
 | FR-X4 ablations, FR-O6 resource estimation | `arf.workers.tasks` |
 | FR-X5 append-only logs, FR-O1 state in git | `arf.control.repo` |
@@ -304,8 +304,6 @@ needs code in two planes at once, or needs the control plane to call an LLM, rev
 - Whether a worker waits for a long training job, or ends at submission and a new task picks up the score.
 - How a worker reaches the job runner, given SD §7.1 lets worker containers reach only package
   registries. An in-container client would become a small package of its own.
-- Whether the evaluator runs as a library inside the job runner or as a separate process. As a separate
-  process, `arf.jobrunner` stops importing `arf.evaluator` and calls it through a message in `arf.schemas`.
 - Where `arf.environment` keeps its data, and what updates it outside a campaign: the weekly Frontier Map
   refresh and daily arXiv watch (PRD FR-E1, §15.2) run across campaigns, while the SD's controller runs one
   campaign. The SD defines no store for this data yet.

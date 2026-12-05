@@ -4,7 +4,7 @@ Everything is read again from HEAD on every call, so a restart continues where a
 """
 
 import dataclasses
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from types import MappingProxyType
@@ -53,6 +53,7 @@ from arf.control.state_machine.triggers import (
 )
 from arf.schemas.campaign_events import CampaignEvent, CampaignEventType
 from arf.schemas.config import CampaignConfig
+from arf.schemas.jobs import JobScores
 from arf.schemas.tasks.catalog import Task, TaskResult
 from arf.schemas.violations import to_log_line
 
@@ -103,11 +104,21 @@ class ResultSaver:
         self._writer = writer
         self._task_id = task_id
 
-    def save_result(self, task: Task, task_result: TaskResult, session_folder: Path) -> SavedStep:
-        """Save the attempt's result; raise ValueError for a task other than the attempt's."""
+    def save_result(
+        self,
+        task: Task,
+        task_result: TaskResult,
+        session_folder: Path,
+        *,
+        stored_scores: Mapping[str, Sequence[JobScores]],
+    ) -> SavedStep:
+        """Save the attempt's result, its scores checked against `stored_scores` by run id;
+        raise ValueError for a task other than the attempt's."""
         if task.task_id != self._task_id:
             raise ValueError(f"this saver saves {self._task_id!r}, not {task.task_id!r}")
-        return self._writer.save_result(task, task_result, session_folder)
+        return self._writer.save_result(
+            task, task_result, session_folder, stored_scores=stored_scores
+        )
 
 
 class TaskLauncher(Protocol):

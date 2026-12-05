@@ -321,7 +321,7 @@ def save_writing_result(repo: CampaignRepo, folder: Path, repo_path: str) -> str
     task, task_result = read_sample("writing", files=proposed)
     workspace = {f"workspace/files/{METHOD_PATH}": content, f"workspace/files/{repo_path}": b"x"}
     return repo.writer.save_result(
-        task, task_result, build_session_folder(folder, workspace)
+        task, task_result, build_session_folder(folder, workspace), stored_scores={}
     ).commit
 
 
@@ -365,7 +365,7 @@ def save_kill_review_citing(repo: CampaignRepo, folder: Path, cited_path: str) -
     sample_output = json.loads((SAMPLES / "kill_review" / "result.json").read_bytes())["output"]
     output = {**sample_output, "evidence": [{"kind": "file", "path": cited_path}]}
     task, task_result = read_sample("kill_review", output=output)
-    repo.writer.save_result(task, task_result, build_session_folder(folder, {}))
+    repo.writer.save_result(task, task_result, build_session_folder(folder, {}), stored_scores={})
     return repo.writer.read_saved_state().events[-1]
 
 

@@ -152,7 +152,7 @@ class FakeLauncher:
         task, task_result = self.build_attempt(slot)
         session_folder = self.session_root / task_id
         session_folder.mkdir(parents=True, exist_ok=True)
-        saver.save_result(task, task_result, session_folder)
+        saver.save_result(task, task_result, session_folder, stored_scores={})
         if task_id in self.stop_after:
             raise StopRequestedError(task_id)
 

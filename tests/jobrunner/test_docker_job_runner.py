@@ -1,6 +1,8 @@
 import datetime
 import json
 import os
+import shutil
+import subprocess
 import sys
 from collections.abc import Callable, Sequence
 from pathlib import Path
@@ -8,15 +10,18 @@ from typing import Any
 
 import pytest
 
-from arf.jobrunner.docker_command import build_container_name
+from arf.jobrunner.docker_command import build_container_name, build_evaluator_container_name
 from arf.jobrunner.docker_job_runner import DockerJobRunner
 from arf.jobrunner.job_folder import build_job_folder
+from arf.jobrunner.job_server import JobServer
 from arf.jobrunner.server_shell import CommandOutput, ServerCommandError, ServerShell
-from arf.jobrunner.settings import JobRunnerSettings
+from arf.jobrunner.settings import EvaluatorSettings, JobRunnerSettings
 from arf.schemas.job_runner import (
     JobConflictError,
+    JobRunner,
     JobStartError,
     NoFreeGpuError,
+    ScoringError,
     ServerUnreachableError,
     UnknownJobError,
     UnreadableJobError,
@@ -49,6 +54,7 @@ class FakeDocker:
         self.calls: list[list[str]] = []
         self.run_outcome = "started"
         self.is_removed_before_logs = False
+        self.evaluator_runs = 0
 
     def add_container(self, name: str, labels: dict[str, str], status: str = "running") -> None:
         self.containers[name] = {
@@ -132,6 +138,11 @@ class FakeDocker:
                 "docker", 125, f'Conflict. The container name "/{name}" is already in use'
             )
         self.add_container(name, labels, "created" if self.run_outcome == "created" else "running")
+        self.containers[name]["Mounts"] = {
+            mount.split(",")[2].removeprefix("dst="): mount.split(",")[1].removeprefix("src=")
+            for mount in (item.removeprefix("--mount=") for item in arguments)
+            if mount.startswith("type=bind")
+        }
         if self.run_outcome == "vanishes":
             del self.containers[name]
         if self.run_outcome == "unreachable":
@@ -147,7 +158,18 @@ class FakeDocker:
         return b"step 1\n"
 
     def _wait(self, arguments: list[str]) -> bytes:
-        return str(self._get(arguments[-1])["State"]["ExitCode"]).encode()
+        container = self._get(arguments[-1])
+        is_evaluator = container["Config"]["Labels"].get("arf.kind") == "evaluator"
+        if is_evaluator and container["State"]["Status"] == "running":
+            self.end(arguments[-1], self._evaluate(container["Mounts"]))
+        return str(container["State"]["ExitCode"]).encode()
+
+    def _evaluate(self, mounts: dict[str, str]) -> int:
+        """Run the snapshot's evaluator on the mounted folders, as the container would."""
+        self.evaluator_runs += 1
+        script = [sys.executable, "-I", f"{mounts['/evaluator']}/evaluate.py"]
+        argv = [*script, mounts["/checkpoints"], mounts["/scores"]]
+        return subprocess.run(argv, capture_output=True, check=False).returncode
 
     def _end_by_signal(self, name: str, exit_code: int) -> bytes:
         container = self._get(name)
@@ -754,3 +776,207 @@ def test_campaign_listing_counts_a_job_started_after_the_docker_listing_as_runni
     assert [status.state for status in runner.read_campaign_jobs("campaign-1").statuses] == [
         JobState.RUNNING
     ]
+
+
+SAMPLE_EVALUATOR = Path(__file__).parents[1] / "evaluator" / "sample_evaluator"
+
+
+@pytest.fixture
+def evaluator_folder(tmp_path: Path) -> Path:
+    return Path(shutil.copytree(SAMPLE_EVALUATOR, tmp_path / "evaluator"))
+
+
+@pytest.fixture
+def scorer(settings: JobRunnerSettings, shell: FakeShell, evaluator_folder: Path) -> JobRunner:
+    evaluator = EvaluatorSettings(
+        folder=str(evaluator_folder), image=IMAGE, command=("python3", "evaluate.py")
+    )
+    scoring_settings = settings.model_copy(update={"evaluator": evaluator})
+    return DockerJobRunner(scoring_settings, shell=shell)
+
+
+def finish_job(
+    runner: JobRunner,
+    docker: FakeDocker,
+    settings: JobRunnerSettings,
+    code: Path,
+    *,
+    job_id: str = "job-1",
+    exit_code: int = 0,
+) -> None:
+    runner.start_job(to_spec(job_id=job_id, gpu_count=0), code_folder=code)
+    checkpoints = job_path(settings, job_id) / "checkpoints"
+    (checkpoints / "model.json").write_text(json.dumps({"weights": [2.5]}))
+    docker.end(name_of(settings, job_id), exit_code)
+    runner.read_job_status(job_id)
+
+
+def edit_one_line(evaluator_folder: Path) -> None:
+    code = evaluator_folder / "evaluate.py"
+    code.write_text(code.read_text().replace("** 2", "** 4"))
+
+
+def test_a_finished_job_is_scored_with_the_current_evaluator_hash(
+    scorer: JobRunner, docker: FakeDocker, settings: JobRunnerSettings, code: Path
+) -> None:
+    finish_job(scorer, docker, settings, code)
+
+    job_scores = scorer.score_job("job-1")
+
+    assert job_scores.evaluator_hash == scorer.read_evaluator_hash()
+    assert [(item.metric, item.score) for item in job_scores.scores] == [("mse", 3.5 / 3)]
+    assert scorer.read_job_scores("job-1") == (job_scores,)
+    assert not any(name.startswith("arf-eval") for name in docker.containers)
+
+
+def test_scoring_again_returns_the_stored_scores(
+    scorer: JobRunner, docker: FakeDocker, settings: JobRunnerSettings, code: Path
+) -> None:
+    finish_job(scorer, docker, settings, code)
+    first = scorer.score_job("job-1")
+
+    assert scorer.score_job("job-1") == first
+    assert docker.evaluator_runs == 1
+
+
+def test_one_edited_line_changes_the_hash_and_scores_the_job_again(
+    scorer: JobRunner,
+    docker: FakeDocker,
+    settings: JobRunnerSettings,
+    code: Path,
+    evaluator_folder: Path,
+) -> None:
+    finish_job(scorer, docker, settings, code)
+    first = scorer.score_job("job-1")
+    edit_one_line(evaluator_folder)
+
+    second = scorer.score_job("job-1")
+
+    assert second.evaluator_hash != first.evaluator_hash
+    assert second.scores != first.scores
+    assert len(scorer.read_job_scores("job-1")) == 2
+
+
+def test_a_running_scoring_container_is_joined_not_replaced(
+    scorer: JobRunner, docker: FakeDocker, settings: JobRunnerSettings, code: Path
+) -> None:
+    finish_job(scorer, docker, settings, code)
+    shell_runs = docker.count("run")
+    snapshot_hash = scorer.read_evaluator_hash()
+    name = build_evaluator_container_name(settings, "job-1", snapshot_hash)
+    attempt = f"{snapshot_hash[:12]}-{'0' * 32}"
+    attempt_folder = job_path(settings) / "scoring" / attempt
+    (attempt_folder / "out").mkdir(parents=True)
+    labels = {"arf.kind": "evaluator", "arf.root": settings.root_tag, "arf.job_id": "job-1"}
+    docker.add_container(name, {**labels, "arf.attempt": attempt, "arf.gpus": ""})
+    docker.containers[name]["Mounts"] = {
+        "/evaluator": str(next((Path(settings.storage_root) / "evaluators").iterdir())),
+        "/checkpoints": str(job_path(settings) / "checkpoints"),
+        "/scores": str(attempt_folder / "out"),
+    }
+
+    job_scores = scorer.score_job("job-1")
+
+    assert docker.count("run") == shell_runs
+    assert job_scores.evaluator_hash == snapshot_hash
+    assert (attempt_folder / "log.txt").exists()
+
+
+def test_a_running_evaluator_holds_its_gpu(
+    scorer: JobRunner, docker: FakeDocker, code: Path
+) -> None:
+    docker.add_container("arf-eval-other", {"arf.kind": "evaluator", "arf.gpus": "0"})
+
+    with pytest.raises(NoFreeGpuError):
+        scorer.start_job(to_spec(), code_folder=code)
+
+
+def test_a_failing_evaluator_stores_no_scores(
+    scorer: JobRunner,
+    docker: FakeDocker,
+    settings: JobRunnerSettings,
+    code: Path,
+    evaluator_folder: Path,
+) -> None:
+    finish_job(scorer, docker, settings, code)
+    (evaluator_folder / "config.json").write_text("{}")
+
+    with pytest.raises(ScoringError, match="exited with 1"):
+        scorer.score_job("job-1")
+
+    assert scorer.read_job_scores("job-1") == ()
+    assert list((job_path(settings) / "scoring").glob("*/log.txt"))
+    assert not any(name.startswith("arf-eval") for name in docker.containers)
+
+
+def test_a_failed_or_running_job_is_not_scored(
+    scorer: JobRunner, docker: FakeDocker, settings: JobRunnerSettings, code: Path
+) -> None:
+    scorer.start_job(to_spec(gpu_count=0), code_folder=code)
+    with pytest.raises(ScoringError, match="still running"):
+        scorer.score_job("job-1")
+    finish_job(scorer, docker, settings, code, job_id="job-2", exit_code=1)
+
+    with pytest.raises(ScoringError, match="only a success"):
+        scorer.score_job("job-2")
+
+
+def test_a_job_that_left_a_link_is_not_scored(
+    scorer: JobRunner, docker: FakeDocker, settings: JobRunnerSettings, code: Path
+) -> None:
+    scorer.start_job(to_spec(gpu_count=0), code_folder=code)
+    (job_path(settings) / "outputs" / "answers.csv").symlink_to("/evaluator/data/test.csv")
+    docker.end(name_of(settings), 0)
+    scorer.read_job_status("job-1")
+
+    with pytest.raises(ScoringError, match="links"):
+        scorer.score_job("job-1")
+    assert docker.evaluator_runs == 0
+
+
+def test_a_job_whose_files_changed_after_its_report_is_not_scored(
+    scorer: JobRunner, docker: FakeDocker, settings: JobRunnerSettings, code: Path
+) -> None:
+    finish_job(scorer, docker, settings, code)
+    (job_path(settings) / "checkpoints" / "model.json").write_text('{"weights": [2.0]}')
+
+    with pytest.raises(ScoringError, match="changed after its report"):
+        scorer.score_job("job-1")
+
+
+def test_an_evaluator_with_a_link_is_refused(scorer: JobRunner, evaluator_folder: Path) -> None:
+    (evaluator_folder / "answers.csv").symlink_to(evaluator_folder / "data" / "test.csv")
+
+    with pytest.raises(ScoringError, match="past its caps or that cannot be read"):
+        scorer.read_evaluator_hash()
+
+
+def test_scoring_without_an_evaluator_is_refused(runner: DockerJobRunner) -> None:
+    with pytest.raises(ScoringError, match="no evaluator"):
+        runner.read_evaluator_hash()
+
+
+def test_a_lost_server_call_while_saving_keeps_the_container_for_the_retry(
+    scorer: JobRunner,
+    docker: FakeDocker,
+    settings: JobRunnerSettings,
+    code: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    finish_job(scorer, docker, settings, code)
+    real_find_capped_file = JobServer.find_capped_file
+
+    def find_capped_file_after_lost_ssh(server: JobServer, path: str, max_bytes: int) -> bytes:
+        raise ServerUnreachableError(f"ssh dropped reading {path} ({max_bytes})")
+
+    monkeypatch.setattr(JobServer, "find_capped_file", find_capped_file_after_lost_ssh)
+    with pytest.raises(ServerUnreachableError):
+        scorer.score_job("job-1")
+    assert any(name.startswith("arf-eval") for name in docker.containers)
+    monkeypatch.setattr(JobServer, "find_capped_file", real_find_capped_file)
+
+    job_scores = scorer.score_job("job-1")
+
+    assert docker.evaluator_runs == 1
+    assert scorer.read_job_scores("job-1") == (job_scores,)
+    assert not any(name.startswith("arf-eval") for name in docker.containers)

@@ -7,11 +7,12 @@ from pathlib import Path
 from typing import cast
 
 from arf.jobrunner import server_files
-from arf.jobrunner.docker_command import JOB_KIND, LABEL_PREFIX
+from arf.jobrunner.docker_command import EVALUATOR_KIND, JOB_KIND, LABEL_PREFIX
 from arf.jobrunner.job_end import ContainerFacts, StoredTree, to_container_facts, to_stored_tree
 from arf.jobrunner.job_folder import JobFolder, to_code_folder, to_storage_path
 from arf.jobrunner.server_shell import ServerCommandError, ServerShell, is_missing_container
-from arf.jobrunner.settings import JobRunnerSettings
+from arf.jobrunner.settings import EvaluatorSettings, JobRunnerSettings
+from arf.schemas.job_runner import ScoringError
 
 HELPER_SOURCE = Path(server_files.__file__).read_text(encoding="utf-8")
 MISSING_IMAGE_TEXT = "no such image"
@@ -20,6 +21,7 @@ REMOVAL_IN_PROGRESS_TEXT = "is already in progress"
 WAIT_TIMEOUT_SECONDS = 120
 # The slowest link a code upload is given time for.
 UPLOAD_BYTES_PER_SECOND = 256 * 2**10
+EVALUATORS_FOLDER = "evaluators"
 
 
 class JobServer:
@@ -86,6 +88,43 @@ class JobServer:
         tree = cast(dict[str, object], json.loads(hashed))
         return to_stored_tree(tree, folder_path=to_storage_path(root, folder_path))
 
+    def save_evaluator_snapshot(self, evaluator: EvaluatorSettings) -> dict[str, object]:
+        """Hash the evaluator and copy it to a read-only snapshot unless one holds that version.
+
+        Returns the helper's answer: the snapshot's path, files and tree digest.
+        """
+        snapshots = f"{self.settings.storage_root}/{EVALUATORS_FOLDER}"
+        answer = self.post_server_operation(
+            "snapshot-evaluator",
+            evaluator.folder,
+            snapshots,
+            str(evaluator.max_files),
+            str(evaluator.max_bytes),
+            str(evaluator.hash_timeout_seconds),
+            timeout=evaluator.hash_timeout_seconds + 60,
+        )
+        return cast(dict[str, object], json.loads(answer))
+
+    def save_attempt_folder(self, path: str) -> None:
+        self.post_server_operation("make-attempt-folder", path)
+
+    def find_capped_file(self, path: str, max_bytes: int) -> bytes | None:
+        """The file, or None when missing; raise ScoringError for a link, a special or big file."""
+        try:
+            return self.post_server_operation("read-capped-file", path, str(max_bytes))
+        except ServerCommandError as error:
+            if error.exit_code == server_files.MISSING_FILE_EXIT_CODE:
+                return None
+            if error.exit_code == server_files.REFUSED_FILE_EXIT_CODE:
+                raise ScoringError(
+                    f"{path}: a link, not a regular file or over {max_bytes} bytes"
+                ) from None
+            raise
+
+    def read_job_scores(self, job_folder_path: str) -> list[str]:
+        answer = self.post_server_operation("read-job-scores", job_folder_path)
+        return cast(list[str], json.loads(answer))
+
     def read_campaign_folders(self, campaign_id: str) -> dict[str, object]:
         listing = self.post_server_operation("list-jobs", self.settings.storage_root, campaign_id)
         return cast(dict[str, object], json.loads(listing))
@@ -116,15 +155,24 @@ class JobServer:
         return [facts for facts in containers if facts is not None]
 
     def read_busy_gpus(self) -> set[int]:
-        """GPUs bound to any job on this daemon, whatever its storage root: the GPU is shared."""
-        listing = self.post_docker(
+        """GPUs bound to any job or evaluator on this daemon, whatever its storage root."""
+        listings = [self._read_gpu_labels(kind) for kind in (JOB_KIND, EVALUATOR_KIND)]
+        return {
+            int(index)
+            for listing in listings
+            for line in listing.split()
+            for index in line.split(",")
+            if index
+        }
+
+    def _read_gpu_labels(self, kind: str) -> str:
+        return self.post_docker(
             "ps",
             "--filter",
-            f"label={LABEL_PREFIX}kind={JOB_KIND}",
+            f"label={LABEL_PREFIX}kind={kind}",
             "--format",
             f'{{{{.Label "{LABEL_PREFIX}gpus"}}}}',
         ).decode()
-        return {int(index) for line in listing.split() for index in line.split(",") if index}
 
     def has_image(self, image: str) -> bool:
         try:
@@ -155,6 +203,15 @@ class JobServer:
     def kill_container(self, name: str) -> None:
         self._post_ignoring_missing(("kill", name), timeout=60)
         self._post_ignoring_missing(("wait", name), timeout=WAIT_TIMEOUT_SECONDS)
+
+    def wait_container(self, name: str, *, timeout: float) -> int | None:
+        """Wait for the container to end and return its exit code; None when it does not exist."""
+        try:
+            return int(self.post_docker("wait", name, timeout=timeout).decode().strip())
+        except ServerCommandError as error:
+            if is_missing_container(error):
+                return None
+            raise
 
     def remove_container(self, name: str) -> None:
         self._post_ignoring_missing(("rm", "--volumes", name), timeout=60)

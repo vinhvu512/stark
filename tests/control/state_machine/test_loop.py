@@ -289,7 +289,7 @@ def test_the_result_saver_saves_only_the_attempt_it_was_made_for(tmp_path: Path)
         head = repo.git.read_head()
         saver = ResultSaver(repo.writer, task_id="intake-v1-s1-a1")
         with pytest.raises(ValueError, match="not 'intake-v1-s1-a2'"):
-            saver.save_result(task, task_result, tmp_path)
+            saver.save_result(task, task_result, tmp_path, stored_scores={})
         assert repo.git.read_head() == head
 
 

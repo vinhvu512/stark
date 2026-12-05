@@ -8,16 +8,20 @@ import hashlib
 import io
 import json
 import os
+import re
 import shutil
 import signal
 import stat
 import sys
 import tarfile
+import time
 import uuid
 from collections.abc import Callable, Iterator, Sequence
 from typing import cast
 
 MISSING_FILE_EXIT_CODE = 3
+REFUSED_FILE_EXIT_CODE = 4
+SCORES_NAME = re.compile(r"scores-[0-9a-f]{64}\.json")
 MAX_LISTED_SKIPPED = 1000
 HASH_CHUNK_BYTES = 2**20
 
@@ -166,6 +170,128 @@ def save_code_folder(target: str, tar_bytes: bytes) -> None:
             raise
 
 
+def build_evaluator_tree(folder: str, *, max_files: int, max_bytes: int) -> dict[str, object]:
+    """The hash tree of an evaluator folder, each file with its execute bit, and the tree's digest.
+
+    The digest covers the sorted `[path, sha256, is_executable]` entries; it names snapshots.
+    """
+    tree = build_hash_tree(folder, max_files=max_files, max_bytes=max_bytes)
+    files = cast(list[dict[str, object]], tree["files"])
+    for entry in files:
+        mode = os.lstat(os.path.join(folder, cast(str, entry["path"]))).st_mode
+        entry["is_executable"] = bool(mode & stat.S_IXUSR)
+    entries = sorted([entry["path"], entry["sha256"], entry["is_executable"]] for entry in files)
+    encoded = json.dumps(entries, separators=(",", ":")).encode()
+    return {**tree, "tree_sha256": hashlib.sha256(encoded).hexdigest()}
+
+
+def save_evaluator_snapshot(
+    source: str, snapshots: str, *, max_files: int, max_bytes: int, stale_seconds: int
+) -> dict[str, object]:
+    """Copy `source` to `snapshots/<tree digest>`, read-only, and return the snapshot's tree.
+
+    A snapshot already named after the source's digest is hashed again and used as it is. A tree
+    with skipped files is returned with `snapshot` None and nothing published. Links and special
+    files in `source` raise ValueError.
+    """
+    os.makedirs(snapshots, mode=0o700, exist_ok=True)
+    _remove_stale_copies(snapshots, stale_seconds)
+    in_place = build_evaluator_tree(source, max_files=max_files, max_bytes=max_bytes)
+    if in_place["skipped"] or in_place["unlisted"]:
+        return {**in_place, "snapshot": None}
+    target = os.path.join(snapshots, cast(str, in_place["tree_sha256"]))
+    if os.path.isdir(target):
+        _save_read_only_modes(target)
+        return {
+            **build_evaluator_tree(target, max_files=max_files, max_bytes=max_bytes),
+            "snapshot": target,
+        }
+    staged = os.path.join(snapshots, f".tmp-{uuid.uuid4().hex}")
+    try:
+        _copy_plain_tree(source, staged)
+    except ValueError:
+        shutil.rmtree(staged, ignore_errors=True)
+        raise
+    copied = build_evaluator_tree(staged, max_files=max_files, max_bytes=max_bytes)
+    target = os.path.join(snapshots, cast(str, copied["tree_sha256"]))
+    try:
+        os.rename(staged, target)
+    except OSError:
+        shutil.rmtree(staged)
+        if not os.path.isdir(target):
+            raise
+    _save_read_only_modes(target)
+    return {**copied, "snapshot": target}
+
+
+def _copy_plain_tree(source: str, target: str) -> None:
+    """Copy folders and regular files with their execute bits; anything else raises ValueError."""
+    os.mkdir(target, 0o700)
+    for root, folder_names, file_names in os.walk(source):
+        relative_root = os.path.relpath(root, source)
+        for name in sorted(folder_names + file_names):
+            _copy_plain_entry(os.path.join(root, name), os.path.join(target, relative_root, name))
+
+
+def _copy_plain_entry(source_path: str, target_path: str) -> None:
+    mode = os.lstat(source_path).st_mode
+    if stat.S_ISDIR(mode):
+        os.mkdir(target_path, 0o700)
+        return
+    if not stat.S_ISREG(mode):
+        raise ValueError(f"evaluator holds a link or special file: {source_path}")
+    shutil.copyfile(source_path, target_path, follow_symlinks=False)
+    os.chmod(target_path, 0o700 if mode & stat.S_IXUSR else 0o600)
+
+
+def _save_read_only_modes(folder: str) -> None:
+    """Files 0444, or 0555 when executable, and folders 0555; deepest entries first."""
+    for root, folder_names, file_names in os.walk(folder, topdown=False):
+        for name in file_names + folder_names:
+            _save_read_only_mode(os.path.join(root, name))
+    os.chmod(folder, 0o555)
+
+
+def _save_read_only_mode(path: str) -> None:
+    """A link is left alone: chmod would change its target, and the re-hash refuses it anyway."""
+    mode = os.lstat(path).st_mode
+    if stat.S_ISLNK(mode):
+        return
+    is_open_to_run = stat.S_ISDIR(mode) or bool(mode & stat.S_IXUSR)
+    os.chmod(path, 0o555 if is_open_to_run else 0o444)
+
+
+def _remove_stale_copies(snapshots: str, stale_seconds: int) -> None:
+    """Remove copies a killed snapshot left; a copy still being made is younger than the limit."""
+    now = time.time()
+    for entry in os.scandir(snapshots):
+        if entry.name.startswith(".tmp-") and now - _find_mtime(entry) > stale_seconds:
+            shutil.rmtree(entry.path, ignore_errors=True)
+
+
+def _find_mtime(entry: os.DirEntry[str]) -> float:
+    """The entry's change time, or 0 when another call already removed it."""
+    try:
+        return entry.stat(follow_symlinks=False).st_mtime
+    except FileNotFoundError:
+        return 0.0
+
+
+def save_attempt_folder(path: str) -> None:
+    """Create a new scoring attempt folder and its `out/`; one already there raises."""
+    os.makedirs(os.path.dirname(path), mode=0o700, exist_ok=True)
+    os.mkdir(path, 0o700)
+    os.mkdir(os.path.join(path, "out"), 0o700)
+
+
+def read_job_scores(job_folder: str) -> list[str]:
+    """The content of every `scores-<hash>.json` in the job folder, sorted by name.
+
+    Temporary files a write-once save left are not scores and are skipped."""
+    names = sorted(name for name in os.listdir(job_folder) if SCORES_NAME.fullmatch(name))
+    return [_read_text(os.path.join(job_folder, name)) for name in names]
+
+
 def read_campaign_folders(storage_root: str, campaign_id: str) -> dict[str, object]:
     """The state files of every job of the campaign; a folder that cannot be read is named apart."""
     jobs: list[object] = []
@@ -231,6 +357,10 @@ def post_operation(arguments: Sequence[str]) -> int:
         "make-job-folder": lambda args: _print_done(save_job_folder(args[0], int(args[1], 8))),
         "save-code": lambda args: _print_done(save_code_folder(args[0], sys.stdin.buffer.read())),
         "list-jobs": lambda args: _print_json(read_campaign_folders(args[0], args[1])),
+        "snapshot-evaluator": _post_evaluator_snapshot,
+        "make-attempt-folder": lambda args: _print_done(save_attempt_folder(args[0])),
+        "read-capped-file": _post_capped_file,
+        "read-job-scores": lambda args: _print_json(read_job_scores(args[0])),
     }
     handler = handlers.get(operation)
     if handler is None:
@@ -250,6 +380,37 @@ def _post_read_file(operands: Sequence[str]) -> int:
     except FileNotFoundError:
         return MISSING_FILE_EXIT_CODE
     return 0
+
+
+def _post_capped_file(operands: Sequence[str]) -> int:
+    """Print a regular file of at most `max_bytes`, never following a link."""
+    path, max_bytes = operands
+    try:
+        # O_NONBLOCK: opening a FIFO would otherwise wait for a writer.
+        descriptor = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    except FileNotFoundError:
+        return MISSING_FILE_EXIT_CODE
+    except OSError:
+        return REFUSED_FILE_EXIT_CODE
+    with os.fdopen(descriptor, "rb") as stream:
+        file_stat = os.fstat(stream.fileno())
+        if not stat.S_ISREG(file_stat.st_mode) or file_stat.st_size > int(max_bytes):
+            return REFUSED_FILE_EXIT_CODE
+        sys.stdout.buffer.write(stream.read(int(max_bytes) + 1))
+    return 0
+
+
+def _post_evaluator_snapshot(operands: Sequence[str]) -> int:
+    source, snapshots, max_files, max_bytes, time_limit = operands
+    signal.alarm(int(time_limit))
+    tree = save_evaluator_snapshot(
+        source,
+        snapshots,
+        max_files=int(max_files),
+        max_bytes=int(max_bytes),
+        stale_seconds=int(time_limit),
+    )
+    return _print_json(tree)
 
 
 def _post_hash_tree(operands: Sequence[str]) -> int:
