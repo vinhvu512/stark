@@ -1,0 +1,286 @@
+import json
+from dataclasses import dataclass
+from pathlib import Path
+
+import pytest
+
+from arf.control.repo.campaign import open_campaign_repo
+from arf.control.repo.consistency import find_repo_problems
+from arf.control.repo.git import GitRepo
+from arf.control.repo.layout import LEDGER_FILE
+from arf.control.repo.logs import to_ledger_entries
+from arf.control.repo.step import Step
+from arf.control.repo.writer import RepoWriter, SavedStep
+from arf.control.state_machine.campaign import IllegalTransitionError
+from arf.control.state_machine.loop import (
+    ResultSaver,
+    TransitionNotSavedError,
+    TriggerScopeError,
+    save_next_transition,
+)
+from arf.control.state_machine.open_steps import OpenStep, StepKind
+from arf.control.state_machine.snapshot import CampaignSnapshot, read_state_files
+from arf.control.state_machine.triggers import (
+    AuditOutcome,
+    Gate,
+    GateDecision,
+    LeaderFailed,
+    ResourcesAllocated,
+    Trigger,
+)
+from arf.schemas.campaign_events import CampaignEvent, CampaignEventType
+from arf.schemas.campaign_state import CampaignStage, DirectionStage, Transition
+from arf.schemas.ledger import KillVerdictRecorded
+from arf.schemas.tasks.task import TaskType
+from arf.schemas.tasks.validation import to_result
+
+from .fake_campaign import (
+    CAMPAIGN_ID,
+    CampaignPolicy,
+    FakeJudge,
+    FakeLauncher,
+    FinishedCampaign,
+    build_task,
+    fixed_now,
+    save_new_campaign,
+    save_new_fake_campaign,
+)
+
+Campaign = CampaignStage
+Direction = DirectionStage
+Event = CampaignEventType
+REFUSED_STEP = "portfolio-v1-d002-proposed-v1"
+CONFIRM_STEP = "portfolio-v1-d001-confirm-v1"
+
+
+@pytest.fixture(scope="module")
+def rerun_campaign(tmp_path_factory: pytest.TempPathFactory) -> FinishedCampaign:
+    """One direction wins, the audit asks for new runs once, then the paper is submitted."""
+    policy = CampaignPolicy(audit_outcomes=(AuditOutcome.RERUN,))
+    return save_new_fake_campaign(tmp_path_factory.mktemp("rerun") / "camp-1", policy)
+
+
+@pytest.fixture(scope="module")
+def stopped_campaign(tmp_path_factory: pytest.TempPathFactory) -> FinishedCampaign:
+    """No direction leads, so the only one is paused, reviewed and killed."""
+    policy = CampaignPolicy(leader_id="none")
+    return save_new_fake_campaign(tmp_path_factory.mktemp("stopped") / "camp-1", policy)
+
+
+def to_moves(events: tuple[CampaignEvent, ...]) -> list[tuple[str | None, Transition | None]]:
+    return [(event.direction_id, event.transition) for event in events if event.step is not None]
+
+
+def to_stage_moves(events: tuple[CampaignEvent, ...]) -> list[tuple[str, str]]:
+    return [
+        (str(event.transition.from_state), str(event.transition.to_state))
+        for event in events
+        if event.transition is not None and event.transition.from_state is not None
+    ]
+
+
+def read_head_state_files(path: Path) -> dict[str, bytes]:
+    git = GitRepo(path)
+    return read_state_files(git, git.read_head())
+
+
+def test_a_campaign_goes_from_intake_to_submitted_with_no_repo_problem(
+    rerun_campaign: FinishedCampaign,
+) -> None:
+    snapshot = rerun_campaign.snapshot
+    assert snapshot.campaign.stage is Campaign.SUBMITTED
+    assert [(state.direction_id, state.stage) for state in snapshot.directions] == [
+        ("d001", Direction.WON)
+    ]
+    assert dict(snapshot.campaign.visits)[Campaign.WRITING] == 2
+    assert find_repo_problems(GitRepo(rerun_campaign.path), campaign_id=CAMPAIGN_ID) == ()
+
+
+def test_an_audit_rerun_confirms_the_winner_again_and_returns_to_writing(
+    rerun_campaign: FinishedCampaign,
+) -> None:
+    moves = to_stage_moves(rerun_campaign.events)
+    rerun_index = moves.index(("audit", "portfolio"))
+    assert moves[rerun_index:] == [
+        ("audit", "portfolio"),
+        ("won", "confirm"),
+        ("portfolio", "writing"),
+        ("confirm", "won"),
+        ("writing", "audit"),
+        ("audit", "awaiting_g2"),
+        ("awaiting_g2", "submitted"),
+    ]
+    confirm_task_ids = [
+        task_id for task_id in rerun_campaign.asked_task_ids if "-confirm-" in task_id
+    ]
+    assert confirm_task_ids == [f"{CONFIRM_STEP}-s1-a1", "portfolio-v2-d001-confirm-v2-s1-a1"]
+
+
+def test_a_campaign_whose_directions_are_all_killed_stops(
+    stopped_campaign: FinishedCampaign,
+) -> None:
+    snapshot = stopped_campaign.snapshot
+    assert snapshot.campaign.stage is Campaign.STOPPED
+    assert [state.stage for state in snapshot.directions] == [Direction.KILLED]
+    review_task_id = "d001-paused-v1-review-s1-a1"
+    accepted = next(event for event in stopped_campaign.events if event.task_id == review_task_id)
+    kill = next(event for event in stopped_campaign.events if event.event_type is Event.KILL)
+    assert (kill.parent_id, kill.step) == (accepted.event_id, "d001-paused-v1-review")
+    ledger = to_ledger_entries((stopped_campaign.path / LEDGER_FILE).read_bytes())
+    assert isinstance(ledger[-1], KillVerdictRecorded)
+    assert find_repo_problems(GitRepo(stopped_campaign.path), campaign_id=CAMPAIGN_ID) == ()
+
+
+def test_two_fresh_repos_driven_alike_end_with_the_same_state_and_moves(
+    stopped_campaign: FinishedCampaign, tmp_path: Path
+) -> None:
+    again = save_new_fake_campaign(tmp_path / "camp-1", CampaignPolicy(leader_id="none"))
+    assert read_head_state_files(again.path) == read_head_state_files(stopped_campaign.path)
+    assert [event.event_type for event in again.events] == [
+        event.event_type for event in stopped_campaign.events
+    ]
+    assert to_moves(again.events) == to_moves(stopped_campaign.events)
+    assert again.asked_task_ids == stopped_campaign.asked_task_ids
+    assert again.transition_count == stopped_campaign.transition_count == 8
+
+
+def test_a_refused_direction_trigger_is_recorded_once_and_the_campaign_still_finishes(
+    tmp_path: Path,
+) -> None:
+    policy = CampaignPolicy(idea_count=2, misfired_ids=frozenset({"d002"}))
+    finished = save_new_fake_campaign(tmp_path / "camp-1", policy)
+    refusals = [event for event in finished.events if event.step == REFUSED_STEP]
+    assert len(refusals) == 1
+    assert (refusals[0].event_type, refusals[0].direction_id, refusals[0].transition) == (
+        Event.DECISION,
+        None,
+        None,
+    )
+    assert (refusals[0].reason or "").startswith("ConfirmationHeld refused: proposed does not")
+    assert finished.asked_task_ids.count(f"{REFUSED_STEP}-s1-a1") == 1
+    assert finished.snapshot.campaign.stage is Campaign.SUBMITTED
+    assert [state.stage for state in finished.snapshot.directions] == [
+        Direction.WON,
+        Direction.PROPOSED,
+    ]
+
+
+def test_a_confirm_slot_that_fails_every_retry_pauses_the_direction(tmp_path: Path) -> None:
+    attempt_ids = [f"{CONFIRM_STEP}-s1-a{attempt}" for attempt in (1, 2, 3)]
+    policy = CampaignPolicy()
+    save_new_campaign(tmp_path / "camp-1", policy.idea_count)
+    launcher = FakeLauncher(
+        policy, tmp_path / "sessions", statuses=dict.fromkeys(attempt_ids, "timeout")
+    )
+    with open_campaign_repo(tmp_path / "camp-1", now=fixed_now) as repo:
+        while save_next_transition(repo, launcher, FakeJudge(policy)):
+            pass
+        events = repo.writer.read_saved_state().events
+    assert [task_id for task_id in launcher.asked_task_ids if "confirm" in task_id] == attempt_ids
+    pause = events[-1]
+    assert (pause.event_type, pause.step, pause.transition and pause.transition.paused_at) == (
+        Event.PAUSE,
+        CONFIRM_STEP,
+        Direction.CONFIRM,
+    )
+    assert pause.reason == f"slot 1 of {CONFIRM_STEP} failed 3 attempts"
+
+
+@dataclass(frozen=True)
+class FixedJudge(FakeJudge):
+    """Gives `trigger` for every step, whatever the step is about."""
+
+    trigger: Trigger
+
+    def build_trigger(
+        self,
+        open_step: OpenStep,
+        snapshot: CampaignSnapshot,
+        events: tuple[CampaignEvent, ...],
+    ) -> Trigger | None:
+        return self.trigger
+
+
+@pytest.mark.parametrize(
+    ("trigger", "error"),
+    [
+        (GateDecision(reason="go", gate=Gate.G2, is_approved=True), IllegalTransitionError),
+        (ResourcesAllocated(reason="slots", direction_id="d001"), TriggerScopeError),
+    ],
+)
+def test_a_refused_trigger_of_a_campaign_step_is_raised_and_writes_nothing(
+    tmp_path: Path, trigger: Trigger, error: type[Exception]
+) -> None:
+    policy = CampaignPolicy()
+    save_new_campaign(tmp_path / "camp-1", policy.idea_count)
+    launcher = FakeLauncher(policy, tmp_path / "sessions")
+    with open_campaign_repo(tmp_path / "camp-1", now=fixed_now) as repo:
+        head = repo.git.read_head()
+        with pytest.raises(error):
+            save_next_transition(repo, launcher, FixedJudge(policy, trigger))
+        assert repo.git.read_head() == head
+
+
+def test_a_transition_the_writer_reports_as_already_saved_is_an_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def save_nothing(writer: RepoWriter, step: Step) -> SavedStep:
+        return SavedStep(writer.read_saved_state().head, was_saved=False)
+
+    policy = CampaignPolicy()
+    save_new_campaign(tmp_path / "camp-1", policy.idea_count)
+    with open_campaign_repo(tmp_path / "camp-1", now=fixed_now) as repo:
+        monkeypatch.setattr(RepoWriter, "save_step", save_nothing)
+        with pytest.raises(TransitionNotSavedError, match="intake-v1"):
+            save_next_transition(repo, FakeLauncher(policy, tmp_path), FakeJudge(policy))
+
+
+def test_the_result_saver_saves_only_the_attempt_it_was_made_for(tmp_path: Path) -> None:
+    save_new_campaign(tmp_path / "camp-1", 1)
+    other_task_id = "intake-v1-s1-a2"
+    task = build_task(TaskType.IDEA_GENERATION, other_task_id, None)
+    result_fields = FakeLauncher(CampaignPolicy(), tmp_path).build_result_fields(
+        TaskType.IDEA_GENERATION, other_task_id, None
+    )
+    task_result = to_result(json.dumps(result_fields), task=task)
+    with open_campaign_repo(tmp_path / "camp-1", now=fixed_now) as repo:
+        head = repo.git.read_head()
+        saver = ResultSaver(repo.writer, task_id="intake-v1-s1-a1")
+        with pytest.raises(ValueError, match="not 'intake-v1-s1-a2'"):
+            saver.save_result(task, task_result, tmp_path)
+        assert repo.git.read_head() == head
+
+
+@dataclass(frozen=True)
+class ResumingJudge(FakeJudge):
+    """At Portfolio, wakes every paused direction once no direction is live."""
+
+    def build_trigger(
+        self,
+        open_step: OpenStep,
+        snapshot: CampaignSnapshot,
+        events: tuple[CampaignEvent, ...],
+    ) -> Trigger | None:
+        if open_step.scope.kind is not StepKind.CAMPAIGN:
+            return super().build_trigger(open_step, snapshot, events)
+        paused_ids = frozenset(
+            state.direction_id for state in snapshot.directions if state.stage is Direction.PAUSED
+        )
+        return LeaderFailed(reason="the leader failed", direction_ids=paused_ids)
+
+
+def test_the_campaign_step_resumes_kept_directions_when_none_is_live(tmp_path: Path) -> None:
+    policy = CampaignPolicy(leader_id="none", kept_ids=frozenset({"d001"}))
+    finished = save_new_fake_campaign(tmp_path / "camp-1", policy)
+    assert [state.stage for state in finished.snapshot.directions] == [Direction.PAUSED]
+    launcher = FakeLauncher(policy, tmp_path / "sessions")
+    with open_campaign_repo(tmp_path / "camp-1", now=fixed_now) as repo:
+        assert save_next_transition(repo, launcher, ResumingJudge(policy))
+        resume = repo.writer.read_saved_state().events[-1]
+    assert (resume.event_type, resume.direction_id, resume.step) == (
+        Event.RESUME,
+        "d001",
+        "portfolio-v1",
+    )
+    assert resume.transition is not None
+    assert resume.transition.to_state is Direction.PROBE

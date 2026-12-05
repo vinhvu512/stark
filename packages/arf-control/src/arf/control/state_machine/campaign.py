@@ -1,9 +1,10 @@
 """The campaign state machine of SD §4.1: one table row per transition, checked against triggers."""
 
+import dataclasses
 from collections.abc import Mapping
 from enum import StrEnum
 from types import MappingProxyType
-from typing import assert_never
+from typing import assert_never, cast
 
 from arf.control.state_machine.triggers import (
     AuditFinding,
@@ -27,9 +28,27 @@ class IllegalTransitionError(ValueError):
 
     def __init__(self, stage: StrEnum, trigger: object, *, detail: str = "") -> None:
         suffix = f": {detail}" if detail else ""
-        super().__init__(f"{stage} does not accept {trigger!r}{suffix}")
+        super().__init__(f"{stage} does not accept {to_stable_text(trigger)}{suffix}")
         self.stage = stage
         self.trigger = trigger
+
+
+def to_stable_text(trigger: object) -> str:
+    """Return the trigger's repr with set fields sorted, so it reads the same in every run."""
+    if not dataclasses.is_dataclass(trigger) or isinstance(trigger, type):
+        return repr(trigger)
+    field_texts = (
+        f"{field.name}={_to_member_text(getattr(trigger, field.name))}"
+        for field in dataclasses.fields(trigger)
+    )
+    return f"{type(trigger).__name__}({', '.join(field_texts)})"
+
+
+def _to_member_text(member: object) -> str:
+    if not isinstance(member, frozenset):
+        return repr(member)
+    set_members: frozenset[object] = cast("frozenset[object]", member)
+    return repr(sorted(set_members, key=str))
 
 
 class CampaignCause(StrEnum):

@@ -2,7 +2,11 @@ import itertools
 
 import pytest
 
-from arf.control.state_machine.campaign import IllegalTransitionError, build_campaign_transition
+from arf.control.state_machine.campaign import (
+    IllegalTransitionError,
+    build_campaign_transition,
+    to_stable_text,
+)
 from arf.control.state_machine.campaign_rules import build_snapshot_transition
 from arf.control.state_machine.snapshot import CampaignSnapshot
 from arf.control.state_machine.triggers import (
@@ -16,6 +20,7 @@ from arf.control.state_machine.triggers import (
     ExploreExhausted,
     Gate,
     GateDecision,
+    LeaderFailed,
     ShortlistApproved,
     ShortlistDry,
     ShortlistReady,
@@ -162,3 +167,10 @@ def sorted_visits(
     from_stage: CampaignStage, to_stage: CampaignStage
 ) -> tuple[tuple[CampaignStage, int], ...]:
     return tuple(sorted({from_stage: 1, to_stage: 1}.items()))
+
+
+def test_the_stable_text_of_a_trigger_lists_set_members_in_sorted_order() -> None:
+    trigger = LeaderFailed(reason="r", direction_ids=frozenset({"d003", "d001", "d002"}))
+    assert to_stable_text(trigger) == (
+        "LeaderFailed(reason='r', direction_ids=['d001', 'd002', 'd003'])"
+    )
