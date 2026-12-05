@@ -319,7 +319,7 @@ def save_writing_result(repo: CampaignRepo, folder: Path, repo_path: str) -> str
     task, task_result = read_sample("writing", files=proposed)
     workspace = {f"workspace/files/{METHOD_PATH}": content, f"workspace/files/{repo_path}": b"x"}
     return repo.writer.save_result(
-        task, task_result, build_session_folder(folder, workspace)
+        task, task_result, build_session_folder(folder, workspace), stored_scores={}
     ).commit
 
 
