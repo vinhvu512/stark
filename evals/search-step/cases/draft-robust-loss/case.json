@@ -1,0 +1,19 @@
+{
+ "case": "draft-robust-loss",
+ "step_type": "draft",
+ "config": {
+  "lr": 0.02,
+  "epochs": 200,
+  "batch": 32
+ },
+ "parent": "self",
+ "expect": {
+  "outcome": "complete",
+  "failure_class": "none",
+  "job_ids": true,
+  "structural": true,
+  "mechanism_printed": true,
+  "improves": true,
+  "draft_origin": "base"
+ }
+}

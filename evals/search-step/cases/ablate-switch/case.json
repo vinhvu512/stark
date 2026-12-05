@@ -1,0 +1,22 @@
+{
+ "case": "ablate-switch",
+ "step_type": "ablate",
+ "config": {
+  "lr": 0.02,
+  "epochs": 200,
+  "batch": 32,
+  "huber_delta": 1.0,
+  "loss": "huber"
+ },
+ "parent": "self",
+ "expect": {
+  "job_ids": true,
+  "ablation_valid": true,
+  "rmse_rises": true,
+  "keeps_tuning": true
+ },
+ "ablation_check": {
+  "method": "switch",
+  "switch_key": "loss"
+ }
+}

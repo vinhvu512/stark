@@ -1,0 +1,13 @@
+{
+ "problem": "Fit a linear model whose training targets contain outliers",
+ "metric": {
+  "name": "rmse",
+  "direction": "lower"
+ },
+ "run_command": "bash run.sh (fixed)",
+ "seeds": [
+  1,
+  2,
+  3
+ ]
+}

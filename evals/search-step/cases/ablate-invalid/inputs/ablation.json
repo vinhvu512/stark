@@ -1,0 +1,19 @@
+{
+ "id": "A4",
+ "kind": "mechanism",
+ "claim_id": "C1",
+ "mechanism_target": "G1",
+ "intervention": {
+  "type": "disable",
+  "description": "raise huber_delta from 1.0 to 1.2"
+ },
+ "validity_check": {
+  "kind": "mechanism_shift",
+  "criterion": "top_decile_gradient_share against the winner's",
+  "direction": "up",
+  "threshold": 0.15
+ },
+ "expected_observation": "the gain over least squares shrinks",
+ "interpretation_rule": "supports C1 if at least half the gain is lost",
+ "status": "planned"
+}

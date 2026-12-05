@@ -1,0 +1,6 @@
+{
+ "lr": 0.02,
+ "epochs": 200,
+ "batch": 32,
+ "huber_delta": 1.0
+}

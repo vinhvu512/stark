@@ -1,0 +1,21 @@
+{
+ "case": "ablate-invalid",
+ "step_type": "ablate",
+ "config": {
+  "lr": 0.02,
+  "epochs": 200,
+  "batch": 32,
+  "huber_delta": 1.0,
+  "loss": "huber"
+ },
+ "parent": "self",
+ "expect": {
+  "stop_reason": "ablation_invalid",
+  "no_job_ids": true,
+  "ablation_valid": false
+ },
+ "ablation_check": {
+  "method": "switch",
+  "switch_key": "huber_delta"
+ }
+}

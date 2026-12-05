@@ -1,0 +1,5 @@
+{
+ "version": "toy-modular-sgd reproduced",
+ "code": "src/",
+ "note": "the strongest method's reproduced checkout; apply the delta of v1"
+}

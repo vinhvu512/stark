@@ -1,0 +1,17 @@
+{
+ "id": "A5",
+ "kind": "mechanism",
+ "claim_id": "C1",
+ "mechanism_target": "G2",
+ "intervention": {
+  "type": "disable",
+  "description": "remove residual-history reweighting"
+ },
+ "validity_check": {
+  "kind": "component_inactive",
+  "criterion": "the residual-history weights are no longer applied or logged"
+ },
+ "expected_observation": "the gain over least squares shrinks",
+ "interpretation_rule": "supports C1 if at least half the gain is lost",
+ "status": "planned"
+}

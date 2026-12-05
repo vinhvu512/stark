@@ -1,0 +1,19 @@
+{
+ "id": "A3",
+ "kind": "mechanism",
+ "claim_id": "C1",
+ "mechanism_target": "G1",
+ "intervention": {
+  "type": "disable",
+  "description": "switch the loss to squared error"
+ },
+ "validity_check": {
+  "kind": "mechanism_shift",
+  "criterion": "top_decile_gradient_share against the winner's",
+  "direction": "up",
+  "threshold": 0.05
+ },
+ "expected_observation": "the gain over least squares shrinks",
+ "interpretation_rule": "supports C1 if at least half the gain is lost",
+ "status": "planned"
+}

@@ -1,0 +1,23 @@
+[
+ {
+  "step_id": "v2",
+  "step_type": "improve",
+  "component_kind": "objective",
+  "change": "Huber with an adaptive delta",
+  "outcome": "not_improved"
+ },
+ {
+  "step_id": "v3",
+  "step_type": "improve",
+  "component_kind": "objective",
+  "change": "Tukey biweight loss",
+  "outcome": "not_improved"
+ },
+ {
+  "step_id": "v4",
+  "step_type": "improve",
+  "component_kind": "objective",
+  "change": "Cauchy loss",
+  "outcome": "not_improved"
+ }
+]

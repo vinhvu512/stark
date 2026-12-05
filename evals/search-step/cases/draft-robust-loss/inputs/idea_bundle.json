@@ -1,0 +1,13 @@
+{
+ "idea_id": "toy-robust-loss",
+ "delta_statement": "Replace squared error with a loss whose gradient is bounded",
+ "hypothesis": {
+  "claim": "Outliers dominate the squared-error gradient; bounding it restores the fit",
+  "mechanism_prediction": "top_decile_gradient_share falls below the parent's share"
+ },
+ "cheapest_refuting_experiment": {
+  "design": "Same data, epochs and seeds as least squares; replace the loss only",
+  "decision_rule": "refuted if mean RMSE or the share does not fall on 2 of 3 seeds"
+ },
+ "ablation_that_isolates_mechanism": "The same code with squared error again"
+}
