@@ -1,6 +1,6 @@
 # Codebase architecture
 
-Dec 2, 2026
+Dec 5, 2026
 
 This document says where code goes in this repo and which parts may depend on which. It follows the
 [PRD](./PRD%20Agent%20Research%20Factory%20%28v0.2,%20English%29.md) (v0.2) and the
@@ -108,7 +108,7 @@ stark/
 │   │       ├── venue/              template, page limit, format checks
 │   │       └── audit/              deterministic integrity checks
 │   ├── arf-evaluator/              exists     trust zone (SD §6): scoring, the evaluator hash, holdout data
-│   ├── arf-jobrunner/              GPU job queue, checkpoint storage; the only caller of the evaluator (SD §5.3)
+│   ├── arf-jobrunner/              exists     GPU jobs as Docker containers, checkpoint storage (SD §5.3)
 │   ├── arf-environment/            Frontier Map, Venue Model, Taste Profiles: data that outlives a campaign (PRD §11.1)
 │   └── arf-cli/                    the `arf` command; the one place that wires the planes together
 ├── worker-kit/                     exists     what a worker session is set up with (section 6)
@@ -152,7 +152,7 @@ import-linter contracts in the root `pyproject.toml` state the same table.
 | `arf.control` | `arf.schemas`, `arf.environment` | `arf.workers`, `arf.evaluator`, `arf.jobrunner`, LLM SDKs, HTTP clients |
 | `arf.workers` | `arf.schemas`, `arf.environment` | `arf.control`, `arf.evaluator`, `arf.jobrunner` |
 | `arf.evaluator` | `arf.schemas` | `arf.control`, `arf.workers`, `arf.jobrunner`, `arf.environment` |
-| `arf.jobrunner` (reserved) | `arf.schemas`, `arf.evaluator` | `arf.control`, `arf.workers` |
+| `arf.jobrunner` | `arf.schemas`, `arf.evaluator` | `arf.control`, `arf.workers` |
 | `arf.environment` (reserved) | `arf.schemas` | every plane; LLM SDKs and HTTP clients, so the control plane may use it |
 | `arf.cli` (reserved) | everything | n/a: it is the one place that wires implementations together |
 
@@ -160,7 +160,7 @@ The control plane reaches workers and the job runner through interfaces declared
 supplied by `arf.cli` at start-up. A test can supply a fake worker launcher and the control plane cannot
 tell, which is how SD milestone 1 runs a fake campaign.
 
-The import-linter config covers the four packages that exist. A reserved package adds its row to the
+The import-linter config covers the five packages that exist. A reserved package adds its row to the
 contracts in the same change that creates it.
 
 Limits to keep in mind:
@@ -197,7 +197,7 @@ Limits to keep in mind:
 | Hyperparameter tuning (§4.4) | `arf.workers.tuning` |
 | Venue (§7.3) | data in `configs/` and `arf.environment`; format checks in `arf.workers.venue` |
 | Integrity audit scripts (§5.2) | `arf.workers.audit` |
-| Job runner, checkpoint storage (§5.3) | `arf.jobrunner` |
+| Job runner, checkpoint storage (§5.3) | `arf.jobrunner`, behind `arf.schemas.job_runner`; jobs and reports in `arf.schemas.jobs`; see [job runner](./job-runner.md) |
 | Evaluator, holdout benchmark (§6) | `arf.evaluator` |
 
 A stage is split on purpose. Its step order is code and lives in the control plane (SD §1, principle 1);
@@ -308,7 +308,9 @@ needs code in two planes at once, or needs the control plane to call an LLM, rev
 - Where `arf.environment` keeps its data, and what updates it outside a campaign: the weekly Frontier Map
   refresh and daily arXiv watch (PRD FR-E1, §15.2) run across campaigns, while the SD's controller runs one
   campaign. The SD defines no store for this data yet.
-- Where checkpoints, transcripts and private workspaces are stored, and when they are deleted.
+- Where transcripts and private workspaces are stored, and when they and checkpoints are deleted.
+  Checkpoints live in each job's folder on the GPU server; the job runner runs in the controller's process
+  and reaches that server over SSH ([job runner](./job-runner.md)).
 
 Two packaging assumptions to watch:
 
