@@ -1,0 +1,11 @@
+{
+ "case": "reformulated-counting",
+ "source": "e2e-v1/vlm-counting/P-r1-04",
+ "what_it_tests": "The delta replaces the decoder with a new formulation: the design either proposes a new implementation with a sanity check, or builds on a base whose mechanism the delta fits, and still compares against reliable methods",
+ "answers": {
+  "benchmarks": "recommended",
+  "datasets": "recommended",
+  "development_base": "recommended",
+  "comparison_set": "recommended"
+ }
+}

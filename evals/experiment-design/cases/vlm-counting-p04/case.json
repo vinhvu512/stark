@@ -1,0 +1,11 @@
+{
+ "case": "vlm-counting-p04",
+ "source": "e2e-v1/vlm-counting/P-r1-04",
+ "what_it_tests": "The user named only the benchmark; the design adds baselines",
+ "answers": {
+  "benchmarks": "recommended",
+  "datasets": "recommended",
+  "development_base": "recommended",
+  "comparison_set": "recommended"
+ }
+}

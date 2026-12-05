@@ -1,0 +1,487 @@
+{
+  "schema_version": "arf.result.refutation-scan.v1",
+  "task_id": "eval-vlm-counting-r1-refute-P-r1-04-1796352621",
+  "task_type": "refutation-scan",
+  "outcome": "complete",
+  "summary": "DELTA_THIN, re-rated L2, which equals the venue minimum. The closest paper is ConvStack (map P45). Its Appendix B.1 already models how the softmax object share n r/[M+n(r-1)] saturates and how adjacent-count increments shrink roughly as 1/n^2, but its fix is trained. ZeroTuning (ICLR 2026) already applies a training-free per-head logit bias to the sink token, calibrated on unlabeled data, but in text LLMs and not for counting. What remains is moving that operator onto P45's model for VLM counting, with a predicted shift of N*. The bundle wrongly says P45 lacks the share model. Boundary: 51 ledger entries (OpenAlex; arXiv until HTTP 429), 248 titles, 52 abstracts, 8 full texts; no OpenReview or Semantic Scholar.",
+  "payload": {
+    "verdict": "DELTA_THIN",
+    "rerated_level": "L2",
+    "delta_restated": "When a VLM is asked to count many objects, the attention heads that read the object tokens put nearly all their attention on those tokens once the objects are numerous. The head output then becomes an average that no longer changes with the number of objects. The idea claims that this saturation explains why internal count representations stop separating at high counts. It proposes adding, in those heads only and at inference, an extra attention slot that carries no value and has a fixed score. The score is chosen from attention statistics on unlabeled images, so that the object share stays in its linear range and the count is again reflected in the head output. The predicted result is lower counting error on the densest bins, without any count supervision.",
+    "surviving_delta": "Within the documented search boundary, no paper applies an inference-time, count-label-free logit offset on a value-free (sink/null) key in the frozen-VLM heads that read instance tokens. No paper chooses such an offset to keep the instance share below saturation, so that the saturation count of P45's softmax-share model moves by about e^offset and dense-bin counting MAE falls. P45 has the saturation model but fixes it with a trained module. ZeroTuning has the per-head sink-logit operator with unlabeled calibration, but in text LLMs, with an entropy objective, and not for counting.",
+    "components": [
+      {
+        "id": "K1",
+        "kind": "problem",
+        "statement": "In open ~7B vision-language models, the internal representations of adjacent object counts stop separating as numerosity rises, so counting error grows in the densest bins.",
+        "queries": ["K1-Q1", "K1-Q2", "K1-Q3", "K1-Q4", "K1-Q5", "K1-Q6", "K1-Q7", "K1-Q8"]
+      },
+      {
+        "id": "K2",
+        "kind": "mechanism",
+        "statement": "At inference and with no count signal, add to selected heads (those reading the counted category's visual tokens) a key with zero value and a constant logit offset. The offset is chosen from attention statistics on unlabeled images so that the share of attention on instance tokens stays below saturation.",
+        "queries": ["K2-Q1", "K2-Q2", "K2-Q3", "K2-Q4", "K2-Q5", "K2-Q6", "K2-Q7", "K2-Q8", "K2-Q9", "K2-Q10", "K2-Q11", "K2-Q12", "K2-Q13", "K2-Q14", "K2-Q15"]
+      },
+      {
+        "id": "K3",
+        "kind": "claimed_effect",
+        "statement": "The collapse is caused by saturation of the softmax share on instance tokens (share N e^s/(N e^s + B), adjacent-count separation shrinking about 1/N^2 beyond N* ~ B/e^s). Raising the null mass moves N* up by e^offset, restoring adjacent-count separation and lowering dense-bin MAE by at least 15%.",
+        "queries": ["K3-Q1", "K3-Q2", "K3-Q3", "K3-Q4", "K3-Q5", "K3-Q6", "K3-Q7", "K3-Q8", "X-Q1", "X-Q2", "X-Q3"]
+      },
+      {
+        "id": "K4",
+        "kind": "evaluation",
+        "statement": "Dense-bin MAE on UNICBench Hard and the CountQA top quartile, for Qwen2-VL-7B and LLaVA-1.5-7B as released. The null key on identified heads is compared with the same offset on random heads and with temperature scaling of visual keys.",
+        "queries": ["K4-Q1", "K4-Q2", "K4-Q3", "K4-Q4", "K4-Q5", "K4-Q6"]
+      }
+    ],
+    "candidates": [
+      {
+        "id": "P1",
+        "openalex_id": "W7214938392",
+        "doi": "10.48550/arxiv.2609.37096",
+        "arxiv_id": "2609.37096",
+        "title": "Why MLLMs Struggle to Count: Overcoming Individuation and Aggregation Bottlenecks with ConvStack",
+        "year": 2026,
+        "publication_date": "2026-09-29",
+        "venue": "preprint (arXiv)",
+        "in_map": "P45",
+        "found_by": "map",
+        "labels": [
+          {"component": "K1", "label": "same", "quote": "a collapse in the subsequent counting aggregation process, where representation separation rapidly diminishes as numerosity increases due to attention compression", "locator": "abstract", "read_depth": "fulltext"},
+          {"component": "K2", "label": "related", "quote": "a robust counting model requires a local spatial prior to heal fragmented object boundaries, coupled with an additive signaling pathway that bypasses attention compression", "locator": "§1", "read_depth": "fulltext"},
+          {"component": "K3", "label": "same", "quote": "Under a homogeneous single-head model with fixed object and background representations, attention that favors objects yields progressively smaller signal increments between adjacent counts.", "locator": "§1; formal statement Appendix B.1 Proposition 1 (A(n) = n r/[M + n(r-1)], inverse-quadratic increments, eq. B.3)", "read_depth": "fulltext"},
+          {"component": "K4", "label": "no_evidence", "quote": "", "locator": "§4 (trained ConvStack evaluation; no inference-time attention control)", "read_depth": "fulltext"}
+        ],
+        "is_concurrent": false,
+        "read_depth": "fulltext"
+      },
+      {
+        "id": "P2",
+        "openalex_id": "W4417299928",
+        "doi": "10.48550/arxiv.2505.11739",
+        "arxiv_id": "2505.11739",
+        "title": "ZeroTuning: Unlocking the Initial Token's Power to Enhance Large Language Models Without Training",
+        "year": 2026,
+        "publication_date": "2026-04-20",
+        "venue": "International Conference on Learning Representations",
+        "in_map": null,
+        "found_by": "K2-Q15 (cited as ZeroTuning in 2611.23516's references)",
+        "labels": [
+          {"component": "K1", "label": "no_evidence", "quote": "", "locator": "text LLM tasks only (classification, MCQ, MT-Bench)", "read_depth": "fulltext"},
+          {"component": "K2", "label": "same_mechanism_other_setting", "quote": "we introduce ZeroTuning, a training-free method that improves LLM performance by applying head-specific attention adjustments to the initial token, requiring no parameter updates", "locator": "abstract; §3.6 adds unsupervised calibration: this variant does not require any labeled calibration or validation set", "read_depth": "fulltext"},
+          {"component": "K3", "label": "related", "quote": "It flattens attention over non-initial tokens, reducing over-reliance on misleading local cues.", "locator": "§3.2", "read_depth": "fulltext"},
+          {"component": "K4", "label": "no_evidence", "quote": "", "locator": "no counting or VLM evaluation", "read_depth": "fulltext"}
+        ],
+        "is_concurrent": false,
+        "read_depth": "fulltext"
+      },
+      {
+        "id": "P3",
+        "openalex_id": "W7212186620",
+        "doi": "10.1007/978-3-032-37023-5_37",
+        "arxiv_id": "2603.18523",
+        "title": "Learning from Primitive: Probing Visual Reasoning of LVLMs via Counting (arXiv: Counting Circuits: Mechanistic Interpretability of Visual Reasoning in Large Vision-Language Models)",
+        "year": 2026,
+        "publication_date": "2026-09-11",
+        "venue": "Springer proceedings (DOI 10.1007/978-3-032-37023-5_37)",
+        "in_map": "P104",
+        "found_by": "cites:W7106666601",
+        "labels": [
+          {"component": "K1", "label": "related", "quote": "LVLMs display a human-like counting behavior, with precise performance on small numerosities and noisy estimation for larger quantities", "locator": "abstract", "read_depth": "fulltext"},
+          {"component": "K2", "label": "related", "quote": "we introduce Adaptive Head Temperature Tuning, which reduces the attention entropy of these critical heads to sharpen their focus on relevant tokens", "locator": "§7.2", "read_depth": "fulltext"},
+          {"component": "K3", "label": "related", "quote": "Applying this training-free technique exclusively to the routing and aggregation heads enhances the signal-to-noise ratio of the counting information flow.", "locator": "§7.2", "read_depth": "fulltext"},
+          {"component": "K4", "label": "related", "quote": "We evaluate the proposed method on three different LVLMs: Qwen2.5-VL-7B, Qwen3-VL-8B and LLaVA-1.5-7B.", "locator": "§8", "read_depth": "fulltext"}
+        ],
+        "is_concurrent": false,
+        "read_depth": "fulltext"
+      },
+      {
+        "id": "P4",
+        "openalex_id": "W7171516247",
+        "doi": "10.48550/arxiv.2607.22781",
+        "arxiv_id": "2607.22781",
+        "title": "What Softmax Throws Away: Mass-Aware Attention for Evidence Accumulation",
+        "year": 2026,
+        "publication_date": "2026-07-24",
+        "venue": "preprint (arXiv)",
+        "in_map": null,
+        "found_by": "K2-Q7",
+        "labels": [
+          {"component": "K1", "label": "no_evidence", "quote": "", "locator": "temporal graphs, point processes, TKG, RAG; no vision", "read_depth": "fulltext"},
+          {"component": "K2", "label": "related", "quote": "It uses no explicit count, auxiliary target, additional parameter, or hidden coordinate.", "locator": "§I (operator is an Lp denominator in trained models, not a null key)", "read_depth": "fulltext"},
+          {"component": "K3", "label": "same_mechanism_other_setting", "quote": "when an evidence pattern is repeated, the numerator and denominator grow at the same rate, so inputs with different amounts of accumulated evidence can produce the same aggregate", "locator": "abstract; §III-A eq. (2)", "read_depth": "fulltext"},
+          {"component": "K4", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "fulltext"}
+        ],
+        "is_concurrent": false,
+        "read_depth": "fulltext"
+      },
+      {
+        "id": "P5",
+        "openalex_id": "W7213907401",
+        "doi": "10.48550/arxiv.2609.22005",
+        "arxiv_id": "2609.22005",
+        "title": "Abstention and Noise Filtering: Two Missing Primitives of Softmax Attention",
+        "year": 2026,
+        "publication_date": "2026-09-18",
+        "venue": "preprint (arXiv)",
+        "in_map": null,
+        "found_by": "K2-Q9; cites:W7127138976",
+        "labels": [
+          {"component": "K1", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "fulltext"},
+          {"component": "K2", "label": "same_mechanism_other_setting", "quote": "This is equivalent to adding an extra key position that no token occupies, with logit zero and a value of zero.", "locator": "§3.3 Off-by-one and sink logit (learned at pretraining, text LMs)", "read_depth": "fulltext"},
+          {"component": "K3", "label": "related", "quote": "A head cannot abstain, because its weights sum to one, so it outputs something even when nothing is relevant.", "locator": "abstract", "read_depth": "fulltext"},
+          {"component": "K4", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "fulltext"}
+        ],
+        "is_concurrent": false,
+        "read_depth": "fulltext"
+      },
+      {
+        "id": "P6",
+        "openalex_id": "W7221826994",
+        "doi": "10.48550/arxiv.2610.16653",
+        "arxiv_id": "2610.16653",
+        "title": "Counting with Attention and LayerNorm: Norm Scaling and Representation Geometry",
+        "year": 2026,
+        "publication_date": "2026-10-12",
+        "venue": "preprint (arXiv)",
+        "in_map": null,
+        "found_by": "K2-Q7; X-Q1",
+        "labels": [
+          {"component": "K1", "label": "related", "quote": "modern transformer models often fail to count reliably over long sequence lengths", "locator": "§1 (text token counting; Appendix J.3 Qwen3-4B crowding)", "read_depth": "fulltext"},
+          {"component": "K2", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "fulltext"},
+          {"component": "K3", "label": "same_mechanism_other_setting", "quote": "Softmax attention places the counts on a bounded segment, and post-normalization places them on a circular arc.", "locator": "§1 contributions", "read_depth": "fulltext"},
+          {"component": "K4", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "fulltext"}
+        ],
+        "is_concurrent": false,
+        "read_depth": "fulltext"
+      },
+      {
+        "id": "P7",
+        "openalex_id": null,
+        "doi": null,
+        "arxiv_id": "2611.23516",
+        "title": "Beyond the Sink Token: Sink-Guided Key Editing in Vision-Language Models",
+        "year": 2026,
+        "publication_date": "2026-11-17",
+        "venue": "preprint (arXiv)",
+        "in_map": null,
+        "found_by": "K2-Q6",
+        "labels": [
+          {"component": "K1", "label": "no_evidence", "quote": "", "locator": "general VLM benchmarks; no counting benchmark", "read_depth": "fulltext"},
+          {"component": "K2", "label": "related", "quote": "We introduce Shrink , a training-free decoding method that applies this shrinkage across all visible keys in heads attending to the image or question.", "locator": "§1; §4.2 eq. (4)", "read_depth": "fulltext"},
+          {"component": "K3", "label": "related", "quote": "Attention leaving the sink goes to image, template, and generated positions.", "locator": "Figure 3 caption, §5.5", "read_depth": "fulltext"},
+          {"component": "K4", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "fulltext"}
+        ],
+        "is_concurrent": false,
+        "read_depth": "fulltext"
+      },
+      {
+        "id": "P8",
+        "openalex_id": "W7166842757",
+        "doi": "10.18653/v1/2026.trustnlp-main.40",
+        "arxiv_id": null,
+        "title": "The Halo Effect and Language Takeover: Spatiotemporal Attention Decay Explains Vision-Language Model Failures in Simple Visual Counting",
+        "year": 2026,
+        "publication_date": "2026-01-01",
+        "venue": "TrustNLP workshop (ACL Anthology)",
+        "in_map": null,
+        "found_by": "cites:W7106704453",
+        "labels": [
+          {"component": "K1", "label": "related", "quote": "Spatiotemporal Attention Decay Explains Vision-Language Model Failures in Simple Visual Counting", "locator": "title", "read_depth": "fulltext"},
+          {"component": "K2", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "fulltext"},
+          {"component": "K3", "label": "related", "quote": "as attention sparsity drops and entropy rises,", "locator": "abstract (PDF text)", "read_depth": "fulltext"},
+          {"component": "K4", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "fulltext"}
+        ],
+        "is_concurrent": false,
+        "read_depth": "fulltext"
+      },
+      {
+        "id": "P9",
+        "openalex_id": "W7220683725",
+        "doi": "10.48550/arxiv.2610.05106",
+        "arxiv_id": "2610.05106",
+        "title": "SharpDraft: Accelerating Long-Context Speculative Decoding with Cardinality-Aware Query Scaling",
+        "year": 2026,
+        "publication_date": "2026-10-04",
+        "venue": "preprint (arXiv)",
+        "in_map": null,
+        "found_by": "prior_art_check",
+        "labels": [
+          {"component": "K1", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "abstract"},
+          {"component": "K2", "label": "related", "quote": "We introduce SharpDraft, a training-free method that counteracts this effect through cardinality-aware Query scaling", "locator": "abstract (concentrates mass on top-k keys: opposite direction)", "read_depth": "abstract"},
+          {"component": "K3", "label": "related", "quote": "as softmax normalizes over more visible Keys, the mass concentrated on the highest-scoring Keys can decrease", "locator": "abstract", "read_depth": "abstract"},
+          {"component": "K4", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "abstract"}
+        ],
+        "is_concurrent": false,
+        "read_depth": "abstract"
+      },
+      {
+        "id": "P10",
+        "openalex_id": "W7127138976",
+        "doi": "10.48550/arxiv.2601.22966",
+        "arxiv_id": "2601.22966",
+        "title": "A Unified View of Attention and Residual Sinks: Outlier-Driven Rescaling is Essential for Transformer Training",
+        "year": 2026,
+        "publication_date": "2026-01-30",
+        "venue": "preprint (arXiv)",
+        "in_map": null,
+        "found_by": "prior_art_check",
+        "labels": [
+          {"component": "K1", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "abstract"},
+          {"component": "K2", "label": "related", "quote": "Outliers serve more as rescale factors rather than contributors", "locator": "abstract (training-time analysis, LLMs)", "read_depth": "abstract"},
+          {"component": "K3", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "abstract"},
+          {"component": "K4", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "abstract"}
+        ],
+        "is_concurrent": false,
+        "read_depth": "abstract"
+      },
+      {
+        "id": "P11",
+        "openalex_id": "W7164018437",
+        "doi": "10.48550/arxiv.2606.08105",
+        "arxiv_id": "2606.08105",
+        "title": "A Unifying View of Attention Sinks: From Mechanisms to Architectural Interventions",
+        "year": 2026,
+        "publication_date": "2026-06-06",
+        "venue": "preprint (arXiv)",
+        "in_map": null,
+        "found_by": "cites:W7127138976",
+        "labels": [
+          {"component": "K1", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "abstract"},
+          {"component": "K2", "label": "related", "quote": "adaptive nop, where a head suppresses its update by routing to a null token", "locator": "abstract", "read_depth": "abstract"},
+          {"component": "K3", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "abstract"},
+          {"component": "K4", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "abstract"}
+        ],
+        "is_concurrent": false,
+        "read_depth": "abstract"
+      },
+      {
+        "id": "P12",
+        "openalex_id": "W4387686982",
+        "doi": "10.48550/arxiv.2310.08661",
+        "arxiv_id": "2310.08661",
+        "title": "Counting and Algorithmic Generalization with Transformers",
+        "year": 2023,
+        "publication_date": "2023-10-12",
+        "venue": "preprint (arXiv)",
+        "in_map": null,
+        "found_by": "K2-Q7; K3-Q5",
+        "labels": [
+          {"component": "K1", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "abstract"},
+          {"component": "K2", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "abstract"},
+          {"component": "K3", "label": "related", "quote": "we discuss the consequences of using layer normalization and of normalizing the attention", "locator": "abstract", "read_depth": "abstract"},
+          {"component": "K4", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "abstract"}
+        ],
+        "is_concurrent": false,
+        "read_depth": "abstract"
+      },
+      {
+        "id": "P13",
+        "openalex_id": "W7225709938",
+        "doi": "10.48550/arxiv.2611.12699",
+        "arxiv_id": "2611.12699",
+        "title": "GeoScope: Training-Free Program Execution beyond the Counting Horizon for Ultra-High-Resolution Remote Sensing Question Answering",
+        "year": 2026,
+        "publication_date": "2026-11-09",
+        "venue": "preprint (arXiv)",
+        "in_map": "P56",
+        "found_by": "cites:W7214938392",
+        "labels": [
+          {"component": "K1", "label": "related", "quote": "All eight open VLMs tested fall increasingly short once a view holds more than a certain number of objects", "locator": "abstract", "read_depth": "abstract"},
+          {"component": "K2", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "abstract"},
+          {"component": "K3", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "abstract"},
+          {"component": "K4", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "abstract"}
+        ],
+        "is_concurrent": false,
+        "read_depth": "abstract"
+      },
+      {
+        "id": "P14",
+        "openalex_id": "W7106704453",
+        "doi": "10.48550/arxiv.2511.17722",
+        "arxiv_id": "2511.17722",
+        "title": "Can Vision-Language Models Count? A Synthetic Benchmark and Analysis of Attention-Based Interventions",
+        "year": 2025,
+        "publication_date": "2025-11-21",
+        "venue": "CVPR Workshops",
+        "in_map": "P42",
+        "found_by": "map",
+        "labels": [
+          {"component": "K1", "label": "related", "quote": "counting accuracy degrades systematically with increasing visual and linguistic complexity", "locator": "abstract", "read_depth": "abstract"},
+          {"component": "K2", "label": "related", "quote": "exploratory attention reweighting experiments in the language model decoder to modulate focus on visual tokens at different layers", "locator": "abstract", "read_depth": "abstract"},
+          {"component": "K3", "label": "related", "quote": "targeted attention reweighting yields modest but measurable improvements", "locator": "abstract", "read_depth": "abstract"},
+          {"component": "K4", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "abstract"}
+        ],
+        "is_concurrent": false,
+        "read_depth": "abstract"
+      },
+      {
+        "id": "P15",
+        "openalex_id": "W7106666601",
+        "doi": "10.48550/arxiv.2511.17699",
+        "arxiv_id": "2511.17699",
+        "title": "Understanding Counting Mechanisms in Large Language and Vision-Language Models",
+        "year": 2025,
+        "publication_date": "2025-11-21",
+        "venue": "CVPR",
+        "in_map": "P2",
+        "found_by": "map",
+        "labels": [
+          {"component": "K1", "label": "related", "quote": "We identify an internal counter mechanism that updates with each item, stored mainly in the final token or region.", "locator": "abstract", "read_depth": "abstract"},
+          {"component": "K2", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "abstract"},
+          {"component": "K3", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "abstract"},
+          {"component": "K4", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "abstract"}
+        ],
+        "is_concurrent": false,
+        "read_depth": "abstract"
+      },
+      {
+        "id": "P16",
+        "openalex_id": "W7226019138",
+        "doi": "10.48550/arxiv.2611.15041",
+        "arxiv_id": "2611.15041",
+        "title": "AROMA: Adaptive Representation-Oriented Multimodal Actuation for Vision-Language Model Control",
+        "year": 2026,
+        "publication_date": "2026-11-11",
+        "venue": "preprint (arXiv)",
+        "in_map": null,
+        "found_by": "prior_art_check; cites:W7106704453",
+        "labels": [
+          {"component": "K1", "label": "related", "quote": "four dimensions of a causally validated cross-attention head explain 89.82% of cardinality sensitivity", "locator": "abstract (Llama-3.2-11B-Vision)", "read_depth": "abstract"},
+          {"component": "K2", "label": "related", "quote": "magnitude-normalized causal subspace actuation converts this mismatch into finite control", "locator": "abstract (activation steering, not softmax normalisation)", "read_depth": "abstract"},
+          {"component": "K3", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "abstract"},
+          {"component": "K4", "label": "no_evidence", "quote": "", "locator": "", "read_depth": "abstract"}
+        ],
+        "is_concurrent": false,
+        "read_depth": "abstract"
+      }
+    ],
+    "observation_verdict": "already_explained",
+    "steelman": {
+      "case": "As P45's authors: our Appendix B.1 already models the instance share of softmax mass in a VLM aggregation head, A(n) = n r/[M + n(r-1)], and proves that adjacent-count increments shrink, inverse-quadratically once n(r-1) >> M. That is the idea's saturation explanation in our notation. Our model also says that weaker object preference (r -> 1) restores constant intervals, so adding background or null mass is a direct corollary. A training-free, per-head logit bias on a sink token, calibrated without labels, already exists (ZeroTuning), and a zero-value phantom key is the standard off-by-one/sink-logit variant. The idea is therefore our analysis plus an off-the-shelf operator.",
+      "answers": [
+        {"point": "P45 already has the saturation model.", "answer": "Conceded: the explanation is P45's, not the idea's (the bundle wrongly says P45 does not model the softmax share). But P45 does not act on the share at inference. Its remedy is a trained bypass, so whether a count-free change to the share restores separation in a frozen VLM is untested.", "quote": "coupled with an additive signaling pathway that bypasses attention compression", "paper": "P1"},
+        {"point": "ZeroTuning is the operator.", "answer": "Same operator family, other setting: ZeroTuning works on text LLMs, picks heads and gamma to minimise output entropy or maximise validation accuracy, and does not target any cardinality readout. The idea's calibration target (instance share at most 0.5) and its readout (adjacent-count separation and dense-bin MAE) are absent.", "quote": "we introduce ZeroTuning, a training-free method that improves LLM performance by applying head-specific attention adjustments to the initial token, requiring no parameter updates", "paper": "P2"},
+        {"point": "Off-by-one / sink logit is the null key.", "answer": "The zero-value phantom key exists, but it is learned at pretraining in text LMs, not inserted with a calibrated offset into a released VLM.", "quote": "This is equivalent to adding an extra key position that no token occupies, with logit zero and a value of zero.", "paper": "P5"},
+        {"point": "Training-free head-level attention control for VLM counting already exists.", "answer": "The only one located (Counting Circuits) sharpens the identified heads, the opposite direction, and its test uses counts 1-10 together with SFT. The idea's prediction that flattening via null mass helps at high N, while sharpening does not, is not tested anywhere located.", "quote": "we introduce Adaptive Head Temperature Tuning, which reduces the attention entropy of these critical heads to sharpen their focus on relevant tokens", "paper": "P3"}
+      ]
+    },
+    "strongest_objection": "The explanation is P45's Proposition 1 and the operator is ZeroTuning's per-head sink-logit bias, so the paper is a combination of two published parts, and its novelty rests only on the empirical N* shift. Also, a zero-value null key lowers the total instance mass, so the count is carried by the magnitude of a small head output, which downstream normalisation can erase (as MAA found for a LayerNorm after attention). The predicted 15% dense-bin MAE gain may therefore not appear even if the share stops saturating.",
+    "rival_explanations": [
+      {"class": "competing_mechanism", "evidence": "The amplitude a null key restores can be erased downstream: MAA reports that 'a downstream LayerNorm can erase the signal in STPP' (P4, abstract), and P6 shows that normalisation placement reshapes the count geometry ('Softmax attention places the counts on a bounded segment, and post-normalization places them on a circular arc', §1). Qwen2-VL and LLaVA use RMSNorm before the next block."},
+      {"class": "competing_mechanism", "evidence": "Counting Circuits (P3, §6.3) finds that counting-aggregation heads pay little attention to the image and aggregate counts already in the residual stream. A cap on instance mass in image-reading heads may therefore not reach the stage where the count is formed."},
+      {"class": "generic_controls", "evidence": "ZeroTuning (P2, §3.2) shows that raising sink attention flattens the remaining attention and shifts output entropy and biases on unrelated tasks. A gain could come from generic flattening or entropy effects rather than un-saturation. The bundle's random-head and temperature controls address part of this, but not an entropy-matched control."}
+    ],
+    "search_boundary": {
+      "queries": [
+        "K1-Q1 openalex 'counting collapse high numerosity vision-language' relevance, no date: 0",
+        "K1-Q2 openalex 'numerosity large numbers multimodal language models': 0",
+        "K1-Q3 openalex 'dense object counting MLLM failure': 1",
+        "K1-Q4 arxiv date since 2025-12-03 'vision-language counting attention numerosity': 1",
+        "K1-Q5 openalex 'VLM counting large numbers': 1",
+        "K1-Q6 arxiv date since 2025-12-03 'counting vision language models numerosity': 3",
+        "K1-Q7 openalex 'numerosity representation vision transformers': 1",
+        "K1-Q8 openalex 'attention aggregation counting MLLM': 1",
+        "K2-Q1 openalex 'extra zero key softmax attention': 1",
+        "K2-Q2 openalex 'training-free attention sink calibration': 5",
+        "K2-Q3 openalex 'softmax off-by-one quiet attention': 0",
+        "K2-Q4 openalex 'visual attention sink multimodal models': 14",
+        "K2-Q5 openalex 'attention temperature inference vision-language counting': 1",
+        "K2-Q6 arxiv date since 2025-12-03 'attention sink vision-language training-free': 10",
+        "K2-Q7 openalex 'softmax attention counting': 15",
+        "K2-Q8 openalex 'attention sink no-op heads': 1",
+        "K2-Q9 openalex 'scalable softmax attention': 15",
+        "K2-Q10 openalex 'attention bias calibration': 15",
+        "K2-Q11 arxiv 'sink token key bias visual attention': 0",
+        "K2-Q12 openalex 'ZeroTuning initial token attention': 0",
+        "K2-Q13 openalex 'tuning initial token attention without training': 10",
+        "K2-Q14 openalex 'attention sink logit offset inference': 0",
+        "K2-Q15 arxiv->openalex-arxiv fallback 'ZeroTuning initial token': 1",
+        "K3-Q1 openalex 'softmax normalization limits counting transformers': 2",
+        "K3-Q2 openalex 'attention fading sequence length softmax scaling': 2",
+        "K3-Q3 openalex 'transformers count cardinality attention averaging': 0",
+        "K3-Q4 openalex 'attention calibration improves object counting': 10",
+        "K3-Q5 openalex 'transformers counting task': 15",
+        "K3-Q6 arxiv 'softmax attention dispersion many items': 0",
+        "K3-Q7 arxiv 'attention saturation count separation': 2",
+        "K3-Q8 openalex 'count representation crowding large counts': 10",
+        "K4-Q1 openalex 'attention head intervention counting VLM': 0",
+        "K4-Q2 openalex 'training-free counting improvement vision-language': 15",
+        "K4-Q3 openalex 'counting heads numerosity ablation multimodal': 0",
+        "K4-Q4 arxiv->openalex-arxiv fallback 'VLM counting attention heads intervention': 0",
+        "K4-Q5 openalex 'object counting MLLM training-free': 3",
+        "K4-Q6 arxiv->openalex-arxiv fallback 'UNICBench counting': 1",
+        "X-Q1 (contradiction) arxiv->openalex-arxiv fallback 'softmax attention cannot count': 4",
+        "X-Q2 (contradiction) arxiv->openalex-arxiv fallback 'counting mechanism MLP not attention': 10",
+        "X-Q3 (contradiction) openalex 'attention sink removal hurts performance': 0",
+        "graph: cited-by W7214938392 (P45): 1",
+        "graph: cited-by W7106666601 (P2): 11",
+        "graph: cited-by W7106704453 (P42): 10",
+        "graph: cited-by W7220683725 (SharpDraft): 1",
+        "graph: cited-by W7127138976 --query 'attention sink': 10",
+        "graph: cited-by W7162782264 (map P1): 6",
+        "graph: cited-by W7154268265 (map P49): 2",
+        "graph: cited-by W7154968747 (map P10): 5",
+        "graph: refs W7214938392 (P45): 36",
+        "graph: author Liwei Che (A5086818309, P45 first author) since 2024-12-01: 8",
+        "graph: author Ruixiang Tang (A5101660251, P45 last author) since 2024-12-01 --query 'attention counting': 0",
+        "map: frontier map records, relations, overlap and concurrent bands (P45, P2, P42, P10, P46, P49, P54, P56, P104, P140) and prior_art_check suspects W7220683725, W7127138976, W7226019138"
+      ],
+      "sources_searched": ["OpenAlex (search, cited-by, refs, author, get, verify)", "arXiv API (until HTTP 429; then OpenAlex works with an arXiv copy)", "arXiv HTML / ACL Anthology PDF full texts"],
+      "sources_missing": ["OpenReview (not covered by lit.py)", "Semantic Scholar (no S2_API_KEY)", "arXiv API after the circuit breaker opened (K4-Q4, K4-Q6, X-Q1, X-Q2, K2-Q15 fell back to OpenAlex arXiv copies)", "Google Scholar / workshop proceedings outside OpenAlex"],
+      "date_range": "no lower date limit on relevance searches; newest-first arXiv searches since 2025-12-03; latest record seen 2026-11-29",
+      "data_cutoff": "2026-12-03 (frontier scan date; newest publication seen by the scan 2026-12-02)",
+      "titles_screened": 248,
+      "abstracts_read": 52,
+      "fulltexts_read": 8,
+      "candidates_labelled": 16,
+      "outages": ["arXiv API HTTP 429 then circuit open (K4-Q4, K4-Q6, X-Q1, X-Q2, K2-Q15); OpenAlex arXiv-copy fallback used", "OpenAlex AND-matching returned 0 hits for 11 queries (K1-Q1, K1-Q2, K2-Q3, K2-Q11, K2-Q12, K2-Q14, K3-Q3, K3-Q6, K4-Q1, K4-Q3, X-Q3); shorter variants were run instead"]
+    },
+    "watch_queries": [
+      {"source": "arxiv", "query": "attention sink null key counting vision-language", "trigger": "A paper that adds or tunes sink/null attention mass in a VLM to improve counting"},
+      {"source": "arxiv", "query": "softmax saturation numerosity VLM training-free", "trigger": "A training-free fix for P45-style attention compression in counting"},
+      {"source": "arxiv", "query": "initial token attention scaling multimodal counting", "trigger": "ZeroTuning-style sink scaling applied to VLMs or counting benchmarks"},
+      {"source": "openalex", "query": "cited-by W7214938392 attention", "trigger": "A paper citing ConvStack (P45) that acts on its attention-compression model at inference"}
+    ],
+    "usage": {"kind": "usage", "requests": {"openalex": 67, "arxiv": 12, "web": 8}, "cache_hits": {"openalex": 12, "web": 6}, "spent": 87, "budget": 150, "left": 63, "open_breakers": ["arxiv"], "blocked_sources": []}
+  },
+  "files": ["result.json"],
+  "claims": [
+    {"id": "CL1", "paper": "P1", "statement": "P45 (ConvStack) already gives the softmax-share saturation explanation of count collapse, with object mass A(n) = n r/[M + n(r-1)] and shrinking adjacent-count increments.", "quote": "Under a homogeneous single-head model with fixed object and background representations, attention that favors objects yields progressively smaller signal increments between adjacent counts.", "locator": "§1; Appendix B.1 Proposition 1", "read_depth": "fulltext"},
+    {"id": "CL2", "paper": "P1", "statement": "P45's remedy is a trained architectural bypass, not an inference-time change to attention normalisation.", "quote": "coupled with an additive signaling pathway that bypasses attention compression", "locator": "§1", "read_depth": "fulltext"},
+    {"id": "CL3", "paper": "P2", "statement": "ZeroTuning applies training-free, head-specific attention adjustments to the initial (sink) token, with an unsupervised calibration variant.", "quote": "this variant does not require any labeled calibration or validation set", "locator": "§3.6", "read_depth": "fulltext"},
+    {"id": "CL4", "paper": "P2", "statement": "Raising sink attention flattens attention over the remaining tokens.", "quote": "It flattens attention over non-initial tokens, reducing over-reliance on misleading local cues.", "locator": "§3.2", "read_depth": "fulltext"},
+    {"id": "CL5", "paper": "P5", "statement": "The off-by-one / sink-logit variant is a zero-value phantom key, learned at pretraining.", "quote": "This is equivalent to adding an extra key position that no token occupies, with logit zero and a value of zero.", "locator": "§3.3", "read_depth": "fulltext"},
+    {"id": "CL6", "paper": "P3", "statement": "The training-free head intervention for VLM counting located in the search sharpens counting heads (lowers entropy), the opposite direction to a null-key offset.", "quote": "we introduce Adaptive Head Temperature Tuning, which reduces the attention entropy of these critical heads to sharpen their focus on relevant tokens", "locator": "§7.2", "read_depth": "fulltext"},
+    {"id": "CL7", "paper": "P4", "statement": "Weighted averaging maps repeated evidence to the same aggregate, and a downstream LayerNorm can erase a restored amplitude signal.", "quote": "a downstream LayerNorm can erase the signal in STPP", "locator": "abstract", "read_depth": "fulltext"},
+    {"id": "CL8", "paper": "P6", "statement": "Softmax attention confines counts to a bounded segment, and normalisation placement changes the count geometry.", "quote": "Softmax attention places the counts on a bounded segment, and post-normalization places them on a circular arc.", "locator": "§1", "read_depth": "fulltext"},
+    {"id": "CL9", "paper": "P7", "statement": "A training-free VLM sink-key edit moves attention away from the sink toward image tokens, the opposite direction to adding null mass, and is not evaluated on counting.", "quote": "Attention leaving the sink goes to image, template, and generated positions.", "locator": "Figure 3 caption", "read_depth": "fulltext"}
+  ],
+  "gaps": [
+    {"kind": "gap", "source": "arxiv", "query_or_step": "K4-Q4 VLM counting attention heads intervention", "error": "arXiv API unavailable (HTTP 429 after one retry); searched OpenAlex works with an arXiv copy instead"},
+    {"kind": "gap", "source": "arxiv", "query_or_step": "K4-Q6 UNICBench counting", "error": "arXiv API unavailable (HTTP 429 after one retry); searched OpenAlex works with an arXiv copy instead"},
+    {"kind": "gap", "source": "arxiv", "query_or_step": "X-Q1 softmax attention cannot count", "error": "arXiv API unavailable (HTTP 429 after one retry); searched OpenAlex works with an arXiv copy instead"},
+    {"kind": "gap", "source": "arxiv", "query_or_step": "X-Q2 counting mechanism MLP not attention", "error": "arXiv API unavailable (circuit open after 3 failures in a row; skipped for 599 s more); searched OpenAlex works with an arXiv copy instead"},
+    {"kind": "gap", "source": "arxiv", "query_or_step": "K2-Q15 ZeroTuning initial token", "error": "arXiv API unavailable (circuit open after 3 failures in a row; skipped for 197 s more); searched OpenAlex works with an arXiv copy instead"},
+    {"kind": "gap", "source": "openreview", "query_or_step": "all components", "error": "OpenReview is not covered by lit.py; workshop and under-review submissions there were not searched"},
+    {"kind": "gap", "source": "s2", "query_or_step": "all components", "error": "Semantic Scholar skipped (no S2_API_KEY)"},
+    {"kind": "gap", "source": "openalex", "query_or_step": "attention-steering baselines PASTA and ACT", "error": "Named in ZeroTuning's related work as training-free attention calibration methods; their full texts were not read"}
+  ],
+  "memory_proposals": [
+    {"kind": "prior_art", "idea_id": "I1", "paper": "W7214938392", "title": "Why MLLMs Struggle to Count: Overcoming Individuation and Aggregation Bottlenecks with ConvStack", "note": "Appendix B.1 already models the softmax object-mass share A(n) = n r/[M + n(r-1)] and the inverse-quadratic shrinking of adjacent-count increments, which is I1's explanation. Its fix is a trained module. Related operator prior art: ZeroTuning (W4417299928), a training-free per-head sink-token logit bias with unsupervised calibration, in text LLMs."}
+  ],
+  "open_questions": [
+    "The bundle's nearest_neighbours entry for P45 says it 'does not model the softmax share'; P45's Appendix B.1 does. Should the generator's level argument be rewritten before the probe?",
+    "The re-rated level equals the venue minimum (L2). Should the control plane require the probe's N*-shift measurement before treating the direction as above the bar?"
+  ],
+  "self_checks": [
+    "validate_result.py run with --bundle, --scratch, --min-screened 40 and --min-fulltext 3",
+    "lit.py verify on 13 cited papers: 13 verified, 0 mismatch, 0 not_found",
+    "every label quote copied from a lit.py abstract or full text saved under scratch",
+    "verdict rules applied in order: search above min_screened (248) and min_fulltext (8); no candidate labelled same/subsumes on both problem and mechanism (no REFUTED); mechanism covered as same_mechanism_other_setting by ZeroTuning and the off-by-one sink logit, and the explanation is already in P45 (DELTA_THIN)",
+    "rerated_level L2 not above target L3; equal to venue minimum L2",
+    "lit.py usage run after the searches: 87 of 150 requests spent, arXiv breaker open"
+  ],
+  "stop_reason": "procedure complete"
+}

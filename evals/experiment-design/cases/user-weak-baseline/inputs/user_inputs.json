@@ -1,0 +1,10 @@
+{
+ "benchmarks": [
+  "CountBench"
+ ],
+ "datasets": [],
+ "baselines": [
+  "Qwen2-VL-7B as released, with no counting method"
+ ],
+ "code": []
+}

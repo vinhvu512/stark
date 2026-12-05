@@ -1,0 +1,45 @@
+{
+  "user_hardware": {
+    "gpus": "1x NVIDIA RTX 4090 (24 GB)",
+    "status": "given"
+  },
+  "max_budget": {
+    "usd": 300,
+    "covers": "LLM API and rented GPUs, in total for the project",
+    "status": "given"
+  },
+  "estimate": {
+    "idea_run": {
+      "gpu_hours": "40 to 300",
+      "min_gpu": "1x 24 GB GPU (RTX 4090 class): a 7B to 8B model in bf16 takes about 15 to 17 GB, leaving room for high-resolution visual tokens and cached activations at batch size 1 to 4; any count-free training must use LoRA or 4-bit weights to fit",
+      "tokens": "20M to 60M LLM tokens (agent coding, analysis and writing for one idea)",
+      "api_usd": "about 0 marginal if run on the user's Claude Max account; at API list prices this is likely to cost more than the 300 USD budget, so it must run on the subscription",
+      "wall_clock_h": "40 to 300 GPU-hours on 1 GPU, i.e. about 2 to 13 days of GPU time plus 2 to 5 days of agent work",
+      "basis": "Inference compute (resources.md, 2 x parameters x tokens processed): one forward pass of a 7B model on an image with about 1,000 to 3,000 visual tokens is 1.4e13 to 4.2e13 FLOPs, about 0.3 to 1 s on an RTX 4090 at 0.3 to 0.4 utilisation. An LP2 idea needs stage-wise readouts and interventions: about 2 to 3 models x about 8,000 benchmark images (CountBench, CountQA about 1,500, UNICBench image part about 5,500 QA, from their abstracts) x 10 to 20 conditions (stages, interventions, ablations) x 3 seeds, i.e. 0.5M to 3M forward passes, plus small readout fits and optionally a LoRA run on non-counting data. Range is a factor of about 3 either way, as normal at intake; re-estimated once the idea's protocol is set. Fit: Hardware fits: one RTX 4090 covers one idea_run (2 to 13 days of GPU time). Budget fits if LLM work runs on the Claude Max account and no GPU is rented: the 300 USD then stays unspent or covers a short rental. Whether there is time for one idea_run, two idea_rounds and one more round after a killed idea depends on the deadline, which is unknown; a date for the paper settles it."
+    },
+    "idea_round": {
+      "tokens": "10M to 30M LLM tokens (frontier scan in the first round, at least 5 ideas, refutation and scoring)",
+      "api_usd": "about 0 marginal on the Claude Max account (usage limits, not dollars, are the constraint)",
+      "wall_clock_h": "6 to 24",
+      "basis": "Analogy with the intake stages of this campaign, which each used a few hundred thousand tokens for a handful of lit.py calls; a round runs tens of literature-heavy tasks, so one to two orders of magnitude more. No GPU."
+    }
+  },
+  "fits": "unknown",
+  "options_if_not": [
+    {
+      "option": "smaller version",
+      "what": "One 7B model instead of two or three, and the two densest benchmarks only, cutting the idea_run to about 15 to 100 GPU-hours",
+      "gives_up": "Generality of the explanation across model families; L3 needs at least 2 benchmarks, which this keeps, but the claim becomes about one model."
+    },
+    {
+      "option": "other framing",
+      "what": "LP1 (get exact counts by any count-free inference-time procedure), which needs fewer stage-wise measurements",
+      "gives_up": "The explanation of why the model miscounts that the user prefers; reachable level drops to L2."
+    },
+    {
+      "option": "rented compute within the budget",
+      "what": "Rent GPU hours for the heaviest sweeps with part of the 300 USD",
+      "gives_up": "Budget headroom for any LLM API use outside the subscription."
+    }
+  ]
+}

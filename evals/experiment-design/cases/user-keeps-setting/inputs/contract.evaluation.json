@@ -1,0 +1,40 @@
+{
+ "mode": "arf_explores",
+ "benchmark_scope": [
+  {
+   "name": "CountBench",
+   "source": "arxiv:2302.12066",
+   "why": "The benchmark the question names ('CountBench-style'); natural images with counts up to ten, so its hardest bin (the largest counts) is the low-density anchor where MAE below 1.0 is a modest target. Hardest density bin (proposed, IA5): counts 9 and 10. Bins are by ground-truth count, fixed before any run, and approved at G0."
+  },
+  {
+   "name": "CountQA",
+   "source": "arxiv:2508.06585",
+   "why": "Real-world images with high object density, clutter and occlusion, where MLLM accuracy declines as counts rise; its densest count bin tests the question's 'overlapping objects' at the density the question is about. Hardest density bin (proposed, IA5): the top quintile of ground-truth counts. Bins are by ground-truth count, fixed before any run, and approved at G0."
+  },
+  {
+   "name": "UNICBench (image part)",
+   "source": "arxiv:2603.00595",
+   "why": "Standard counting benchmark for MLLMs with difficulty tags, stratified reporting and deterministic numeric parsing; its hardest image partition gives a second, independently defined 'hardest bin'. Hardest density bin (proposed, IA5): the image questions in its hardest difficulty partition. Bins are by ground-truth count, fixed before any run, and approved at G0."
+  }
+ ],
+ "evaluator": {
+  "name": "Hardest-bin counting MAE",
+  "metric": "mean over the images of the hardest density bin of |predicted count - ground-truth count|, with the integer parsed from the model's answer and an unparseable answer scored as a count of 0",
+  "direction": "lower",
+  "source": "The research question sets the metric and threshold ('mean absolute error below 1.0'); MAE is the standard counting error of class-agnostic counting on FSC-147 (arxiv:2104.08391), and the error is zero for a perfect count, so lower is better by definition. Numeric parsing follows UNICBench's deterministic parsing (arxiv:2603.00595)."
+ },
+ "holdout_policy": "At least one evaluator is held out: the campaign never tunes prompts, readouts, interventions or any hyperparameter on it and reports it once per idea. The proposed kind is one of the dense natural-image benchmarks (the hardest partition of UNICBench, or the high-density robustness level of HoloCount, arxiv:2607.06420) kept unseen during development; the exact choice is deferred to the idea's protocol.",
+ "success_criterion": "The research question is answered yes if a 7B open vision-language model with no counting-specific data added by ARF reaches MAE below 1.0 on the hardest density bin of the approved benchmarks, including the holdout, averaged over the seed budget. The lifted problem is answered if a measurement locates the stage where instance information is lost as density rises and an intervention at that stage lowers hardest-bin MAE by at least the minimum effect against the unmodified model on at least two benchmarks; if the loss is located in a stage no count-free intervention can restore, that located negative answer is a valid outcome.",
+ "preregistration": {
+  "primary_metric": "mean absolute error of the predicted count on the hardest density bin",
+  "direction": "lower",
+  "seed_budget": 3,
+  "minimum_effect": "An absolute reduction of at least 0.25 in hardest-bin MAE against the unmodified model, and larger than twice the standard deviation over the 3 seeds. Reason: no paper read at intake reports seed noise of MAE per density bin, so this is an intake assumption (IA3) to be recalibrated once the unmodified models' variance is measured; 0.25 is a quarter of the question's own threshold of 1.0."
+ },
+ "deferred": [
+  "baselines",
+  "datasets_and_splits",
+  "ablations",
+  "experimental_protocol"
+ ]
+}

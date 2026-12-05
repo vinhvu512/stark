@@ -1,0 +1,138 @@
+{
+  "research_question": "Can an LLM web agent detect and undo its own wrong actions well enough to raise its WebArena task success rate by at least 5 points, without any demonstrations of recovery?",
+  "scope": "In: LLM-driven web agents acting in self-hostable, stateful web environments (WebArena first), single task attempts, inference-time error detection with no recovery demonstrations and no step-level error labels; at least one open-weight and one commercial API backbone (user answer 'both'). Out: training or prompting on demonstrations of recovery or on labelled wrong steps; imitation from teacher-corrected trajectories; multi-attempt retry across episodes as the reported setting; studying how to undo safely (undo is a simple fixed procedure, not a research object); real, non-sandboxed websites; human-in-the-loop correction.",
+  "lifted_problem": "During a single task attempt in a web environment, with no ground-truth feedback and no labelled errors, determine that the agent's trajectory has gone wrong and from which step, accurately enough that acting on that signal raises task success.",
+  "hidden_assumptions": [
+    {
+      "id": "A1",
+      "statement": "No demonstrations of recovery, or labels of which steps were wrong, are available.",
+      "class": "hard",
+      "source": "\"without any demonstrations of recovery\" (research question, intake form)",
+      "if_false": "A step-level error classifier could be trained directly, as teacher-reviewed rollback data allows (arXiv 2606.12485); that is a different problem."
+    },
+    {
+      "id": "A2",
+      "statement": "The acting model's own judgment of its actions is a usable error signal without external feedback.",
+      "class": "hidden",
+      "source": "field practice, challenged by arxiv:2310.01798: \"LLMs struggle to self-correct their responses without external feedback\" (abstract)",
+      "if_false": "Detection must be grounded in something the model did not generate, such as the observed page change or a mismatch with its own prediction."
+    },
+    {
+      "id": "A3",
+      "statement": "Whether a step was wrong can be judged from the current observation, at the time the step is taken.",
+      "class": "hidden",
+      "source": "field practice: arxiv:2606.12485 localizes \"the first harmful deviation only when local progress breaks\" (abstract); arxiv:2404.06474 judges completed attempts",
+      "if_false": "If errors only become visible several steps later, detection needs look-back over the history to find the step responsible, a credit-assignment problem."
+    },
+    {
+      "id": "A4",
+      "statement": "Error signals are evaluated at the level of whole attempts (did the task succeed), not at the step where the error happened.",
+      "class": "hidden",
+      "source": "field practice: arxiv:2404.06474 reports \"between 74.4 and 92.9% agreement with oracle evaluation metrics\" (abstract), i.e. agreement on trajectory outcomes",
+      "if_false": "A step-level measure of detection (when and where errors are caught) could be built from WebArena trajectories and would show which detector actually helps."
+    },
+    {
+      "id": "A5",
+      "statement": "False alarms are cheap: undoing a step that was in fact correct costs nothing.",
+      "class": "hidden",
+      "source": "field practice: arxiv:2512.12692: existing approaches \"lack mechanisms for safe backtracking, making them prone to unintended side effects\" (abstract)",
+      "if_false": "The detector's threshold must trade precision against the cost of an unneeded undo, so calibration becomes part of the problem."
+    }
+  ],
+  "benchmarks": [
+    "WebArena"
+  ],
+  "metric": {
+    "name": "end-to-end task success rate (%)",
+    "direction": "higher"
+  },
+  "named_papers": [],
+  "lifting_chain": [
+    {
+      "level": 0,
+      "statement": "The accepted question: can an LLM web agent detect and undo its own wrong actions well enough to raise its WebArena task success rate by at least 5 points, without any demonstrations of recovery?",
+      "why_up": "The question has two parts, detecting and undoing; undoing is useless unless the agent first knows something went wrong."
+    },
+    {
+      "level": 1,
+      "statement": "Claim to test: in-episode self-detection plus undo of wrong actions raises WebArena task success by 5 points or more, with no recovery supervision.",
+      "why_up": "The gain depends on noticing errors when nobody tells the agent the task has failed."
+    },
+    {
+      "level": 2,
+      "statement": "Finish multi-step web tasks despite the agent's own mistakes, without examples of how mistakes are fixed.",
+      "why_up": "Every family for this problem except blind retry needs a signal that the trajectory has gone wrong."
+    },
+    {
+      "level": 3,
+      "statement": "During a single episode, with no ground-truth success signal, tell that the agent's trajectory has gone wrong and from which step, reliably enough that acting on the signal helps more than it hurts.",
+      "why_up": "Stop here: this is the hard part. LLMs struggle to judge their own outputs without external feedback (arxiv:2310.01798), and existing evaluators judge whole attempts (arxiv:2404.06474). Lifting further would turn into general uncertainty estimation."
+    }
+  ],
+  "intake_papers": [
+    {
+      "id": "arxiv:2404.06474",
+      "openalex_id": "W4394776438",
+      "title": "Autonomous Evaluation and Refinement of Digital Agents",
+      "year": 2024,
+      "found_by": "gap_check",
+      "note": "Close: automatic evaluators judge whole attempts and guide agents without extra supervision (29% relative WebArena gain); source of A3 and A4, and the 'separate evaluator' family."
+    },
+    {
+      "id": "arxiv:2603.05294",
+      "openalex_id": "W7134070363",
+      "title": "STRUCTUREDAGENT: Planning with AND/OR Trees for Long-Horizon Web Tasks",
+      "year": 2026,
+      "found_by": "gap_check",
+      "note": "Close: error recovery by plan-node repair inside a planner (~53% vs ~46% on 630 WebArena tasks); basis for the task count and the effect-size reference."
+    },
+    {
+      "id": "arxiv:2512.12692",
+      "openalex_id": "W4417449948",
+      "title": "WebOperator: Action-Aware Tree Search for Autonomous Agents in Web Environment",
+      "year": 2025,
+      "found_by": "gap_check",
+      "note": "Close: safe backtracking in tree search, 54.6% on WebArena with gpt-4o; source of A5; reports WebVoyager, a second-benchmark candidate."
+    },
+    {
+      "id": "arxiv:2602.13559",
+      "openalex_id": "W7129619555",
+      "title": "OpAgent: Operator Agent for Web Navigation",
+      "year": 2026,
+      "found_by": "gap_check",
+      "note": "Close: a Reflector module for self-correction inside an online-RL system; recovery is not isolated."
+    },
+    {
+      "id": "arxiv:2606.12485",
+      "openalex_id": "W7164534302",
+      "title": "Speculative Rollback Correction for Quality-Diverse Web Agent Imitation",
+      "year": 2026,
+      "found_by": "gap_check",
+      "note": "Close: rollback with teacher-localized deviations for imitation, the demonstrations the question rules out; source of A1 and A3."
+    },
+    {
+      "id": "arxiv:2310.01798",
+      "openalex_id": "W4387355948",
+      "title": "Large Language Models Cannot Self-Correct Reasoning Yet",
+      "year": 2024,
+      "found_by": "lifting",
+      "note": "ICLR 2024: intrinsic self-correction without external feedback fails in reasoning; source of A2 and the hard part of LP2."
+    },
+    {
+      "id": "arxiv:2307.13854",
+      "openalex_id": null,
+      "title": "WebArena: A Realistic Web Environment for Building Autonomous Agents",
+      "year": 2023,
+      "found_by": "lifting",
+      "note": "The benchmark named in the question; defines the functional-correctness evaluator and end-to-end task success rate. Resolved from arXiv; its OpenAlex record is mismatched (gap)."
+    },
+    {
+      "id": "arxiv:2407.01476",
+      "openalex_id": null,
+      "title": "Tree Search for Language Model Agents",
+      "year": 2024,
+      "found_by": "lifting",
+      "note": "Search competitor family and the resource analogy: performance scales with test-time compute; reports VisualWebArena, a second-benchmark candidate."
+    }
+  ]
+}

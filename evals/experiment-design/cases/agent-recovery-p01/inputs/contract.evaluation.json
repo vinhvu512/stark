@@ -1,0 +1,33 @@
+{
+ "mode": "arf_explores",
+ "benchmark_scope": [
+  {
+   "name": "WebArena",
+   "why": "Named in the research question; a self-hostable environment of functional websites (e-commerce, forum, collaborative software development, content management) with long-horizon tasks scored on functional correctness (arxiv:2307.13854). Primary benchmark: the 5-point criterion is measured here."
+  },
+  {
+   "name": "Candidates for a second benchmark, proposed for approval at G0 (user allowed others): VisualWebArena (arxiv:2407.01476 reports it) and WebVoyager (arxiv:2512.12692 reports it)",
+   "why": "The user's preference for a mechanism that works across backbones, the floor's rule against gains on one benchmark, and the L3 stretch target all need evidence beyond WebArena. Not part of the success criterion; the final choice is approved at G0."
+  }
+ ],
+ "evaluator": {
+  "name": "WebArena functional-correctness evaluator (benchmark's own task checkers)",
+  "metric": "end-to-end task success rate (%)",
+  "direction": "higher",
+  "source": "arxiv:2307.13854 (WebArena): \"benchmark tasks focusing on evaluating the functional correctness of task completions\" and \"our best GPT-4-based agent only achieves an end-to-end task success rate of 14.41%\" (abstract); a success rate is higher-is-better by definition"
+ },
+ "holdout_policy": "A held-out set of WebArena tasks that no idea is developed, prompted or tuned on, used only for the reported number, plus the second benchmark approved at G0, never tuned on. The exact held-out tasks are fixed in the idea's protocol before execution.",
+ "success_criterion": "The question is answered yes if the agent with in-episode error detection and undo, using no recovery demonstrations or step labels, reaches an end-to-end WebArena task success rate at least 5 absolute percentage points above the same agent and backbone without it, averaged over the seed budget, on each backbone in scope. A gain below 5 points, or one that holds on only one backbone, answers it no (or only partly) and is reported as such.",
+ "preregistration": {
+  "primary_metric": "WebArena end-to-end task success rate (%)",
+  "direction": "higher",
+  "seed_budget": 3,
+  "minimum_effect": "5 absolute percentage points of task success rate, fixed by the research question (\"by at least 5 points\"); for reference, recent WebArena methods report gains of about 7 points (StructuredAgent about 53% vs about 46%, arxiv:2603.05294)."
+ },
+ "deferred": [
+  "baselines",
+  "datasets_and_splits",
+  "ablations",
+  "experimental_protocol"
+ ]
+}

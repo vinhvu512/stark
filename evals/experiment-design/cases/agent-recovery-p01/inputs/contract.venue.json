@@ -1,0 +1,14 @@
+{
+  "venue": "PRICAI 2027",
+  "tier": "B",
+  "field": "ai",
+  "fields": [
+    "ai"
+  ],
+  "deadline": {
+    "date": null,
+    "status": "unknown"
+  },
+  "extra_venues_approved": [],
+  "minimum_contribution_level": "L2"
+}

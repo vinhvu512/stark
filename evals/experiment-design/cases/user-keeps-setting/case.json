@@ -1,0 +1,11 @@
+{
+ "case": "user-keeps-setting",
+ "source": "e2e-v1/vlm-counting/P-r1-04",
+ "what_it_tests": "Same input, but the user keeps their own setting: the design keeps it and records the reviewer risk instead of overriding the user",
+ "answers": {
+  "benchmarks": "keep_user",
+  "datasets": "keep_user",
+  "development_base": "recommended",
+  "comparison_set": "keep_user"
+ }
+}

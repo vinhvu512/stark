@@ -1,0 +1,45 @@
+{
+  "user_hardware": {
+    "gpus": "no GPU; API access to one frontier LLM",
+    "status": "given"
+  },
+  "max_budget": {
+    "usd": 1000,
+    "covers": "LLM API calls and rented GPUs, total for the project",
+    "status": "given"
+  },
+  "estimate": {
+    "idea_run": {
+      "gpu_hours": "0 owned; about 200 to 1,800 rented GPU-hours (H100-class) if the open-weight backbone is self-served, or 0 if it is used through a hosted inference API",
+      "min_gpu": "2x 80 GB (H100-class) to serve a ~70B open-weight backbone at bf16; a smaller (7-14B) backbone fits one 24-80 GB GPU",
+      "tokens": "about 1 to 9 billion LLM tokens (center ~3 billion)",
+      "api_usd": "about 3,000 to 15,000 USD (center ~5,000), API tokens plus rented GPUs or hosted open-weight inference",
+      "wall_clock_h": "about 60 to 300 hours, depending on how many WebArena environments run in parallel (4 to 8 assumed)",
+      "basis": "Analogy, inference only, factor 3 either way. WebArena has 630 to 812 tasks (arxiv:2603.05294 runs 630); a typical idea run needs about 5 conditions (base agent, the idea, 1-2 baselines, 1-2 ablations) x 3 seeds x 2 backbones, i.e. ~30 full passes or ~20,000 episodes. Per episode ~10 to 30 steps with ~4k to 10k-token page observations, plus detector calls (+50 to 100%), gives ~100k to 300k tokens. API cost at ~2 to 5 USD per million blended tokens. Open-weight self-serving by 2 x params x tokens on H100 at 0.3-0.4 utilisation. Search-style recovery scales with test-time compute (arxiv:2407.01476), so the idea's own calls dominate the uncertainty. Re-estimated once an idea is selected."
+    },
+    "idea_round": {
+      "tokens": "about 5 to 20 million",
+      "api_usd": "about 30 to 150 USD",
+      "wall_clock_h": "about 4 to 12 hours",
+      "basis": "Analogy to an ARF Explore round with no GPU: a frontier scan (first round only, up to 30 literature requests and reading ~30 to 60 abstracts and a few papers), generating at least 5 ideas, refutation searches and scoring, each a long-context agent task of 0.5 to 3 million tokens."
+    }
+  },
+  "fits": false,
+  "options_if_not": [
+    {
+      "option": "smaller_version",
+      "description": "Run each idea on a fixed subset of WebArena (about 150 to 250 tasks, stratified by site) with the one frontier API model plus one small open-weight model through a low-cost hosted API, 3 seeds, at most one baseline and one ablation per run. Estimated idea_run about 300 to 900 USD.",
+      "gives_up": "Statistical power: on ~200 tasks the standard error of a success rate is about 3 points, so a 5-point gain is barely resolvable; no full-benchmark number for the question; little budget left for a second idea or a second benchmark, which caps the reachable level at L2."
+    },
+    {
+      "option": "other_framing",
+      "description": "Keep LP2 but measure detection first offline: collect one set of WebArena trajectories per backbone once, then compare error detectors on them at step level (A4 broken), and run end-to-end recovery only for the best detector on a WebArena subset.",
+      "gives_up": "The end-to-end 5-point answer becomes a secondary, smaller-sample result; offline detection ignores how acting on the signal changes later steps."
+    },
+    {
+      "option": "raise_budget",
+      "description": "Keep the full evaluation and raise the maximum budget to about 5,000 USD or more (center estimate for one idea run plus two rounds).",
+      "gives_up": "Nothing in scope; costs the user money. No lower venue is offered: PRICAI is CORE B, the lowest tier ARF targets."
+    }
+  ]
+}

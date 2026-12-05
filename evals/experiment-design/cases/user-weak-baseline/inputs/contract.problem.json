@@ -1,0 +1,178 @@
+{
+  "research_question": "Can a 7B open vision-language model count overlapping objects in natural images with a mean absolute error below 1.0 on the hardest density bin of CountBench-style data, without any counting-specific training data?",
+  "scope": "In: open-weight vision-language models of about 7B parameters (7B to 8B, as released, e.g. the Qwen2-VL and LLaVA-1.5 families), used as released even if their original pretraining included pointing or counting examples (user's answer to Q5: 'released models, ARF adds no counting data'); still natural images with overlapping instances of a named category; analysis of the models' internal stages (vision encoder, the handover of visual tokens to the language model, the conversion to a number); inference-time interventions, and training or calibration only on signals that are not counts (no count labels, no count-contrastive captions, no pointing or counting data added by ARF). Controlled synthetic stimuli are in scope as diagnostics, not as the primary evaluation. Out: closed or API-only models; models much larger or smaller than 7B as the subject of the claim; any training or fine-tuning by ARF on counting-specific data; dedicated supervised counters (density-map or detection counters) as the answer to the question (they may appear only as reference points); video counting; building a new counting benchmark as the contribution.",
+  "lifted_problem": "Find at which stage of an image-to-text model (visual encoding, the handover of visual tokens to the language model, or the conversion to a number) information that separates overlapping instances is lost as density rises, and show that restoring it at that stage lowers counting error without count supervision.",
+  "hidden_assumptions": [
+    {
+      "id": "A1",
+      "statement": "Count and occlusion are one difficulty axis, so binning by number of objects (\"density\") also bins by how much objects overlap.",
+      "class": "hidden",
+      "source": "\"existing counting benchmarks entangle numerosity with correlated visual factors\" (arxiv:2608.15425, abstract); CountQA groups \"high object density, clutter, and occlusion\" (arxiv:2508.06585, abstract)",
+      "if_false": "Overlap and count may fail at different stages; separating them could show that the hardest bin is hard because of overlap, which a different fix addresses."
+    },
+    {
+      "id": "A2",
+      "statement": "The vision encoder's patch features already keep overlapping instances apart, so the failure lies in the language model.",
+      "class": "hidden",
+      "source": "field practice: arxiv:2310.03744 and arxiv:2409.12191 reuse pretrained image encoders whose contrastive pretraining, per arxiv:2302.12066, fails \"to encapsulate compositional concepts such as counting\" (abstract); arxiv:2608.15425 reports numerosity signals \"emerge at early stages of the vision encoder\" on synthetic, non-overlapping stimuli (abstract)",
+      "if_false": "If instance identity is lost in the encoder, no prompting or reasoning on the language side can reach the threshold, and the fix must act on the visual side."
+    },
+    {
+      "id": "A3",
+      "statement": "The visual-token budget given to the language model is sufficient for any number of instances, since it depends on resolution, not content.",
+      "class": "hidden",
+      "source": "\"dynamically process images of varying resolutions into different numbers of visual tokens\" (arxiv:2409.12191, abstract); \"CLIP-ViT-L-336px with an MLP projection\" (arxiv:2310.03744, abstract)",
+      "if_false": "Error would follow instances per visual token, and re-allocating tokens toward crowded regions would lower it without count supervision."
+    },
+    {
+      "id": "A4",
+      "statement": "A model that outputs the right count has enumerated the instances; the final number is a sufficient measurement of counting.",
+      "class": "hidden",
+      "source": "field practice: arxiv:2508.06585 and arxiv:2603.00595 score the final number; arxiv:2610.27756 shows marks can be audited as \"on-target, duplicate, phantom, or omitted\" (abstract)",
+      "if_false": "Right answers from estimation or priors could be told apart from enumeration, and the explanation could be tested per instance, not only on totals."
+    },
+    {
+      "id": "A5",
+      "statement": "Prompting the model to enumerate step by step or by marking is the natural fix for the language-side failure.",
+      "class": "soft",
+      "source": "\"as an intervention the finger mostly fails: tags help 4 of 9 models on small-count photographs\" (arxiv:2610.27756, abstract)",
+      "if_false": "If marking fails because of where information is lost, the fix lies elsewhere; this ties the explanation to which interventions can work."
+    },
+    {
+      "id": "A6",
+      "statement": "The model may not be trained or fine-tuned on any counting-specific data by ARF; models are used as released, even if their original training included pointing or counting examples.",
+      "class": "hard",
+      "source": "\"without any counting-specific training data\" (intake_form.json, research_question); scope fixed by the user's answer to Q5: \"a: released models, ARF adds no counting data\" (human_notes.json)",
+      "if_false": "The question changes into supervised counting."
+    },
+    {
+      "id": "A7",
+      "statement": "The model is an open-weight vision-language model of about 7B parameters, whose internal states can be read and edited.",
+      "class": "hard",
+      "source": "\"Can a 7B open vision-language model count\" (intake_form.json, research_question)",
+      "if_false": "Without open weights the stage-wise analysis is impossible; with larger models it answers a scale question instead."
+    }
+  ],
+  "benchmarks": [
+    "CountBench",
+    "CountQA",
+    "UNICBench"
+  ],
+  "metric": {
+    "name": "mean absolute error of the predicted count on the hardest density bin",
+    "direction": "lower"
+  },
+  "named_papers": [],
+  "lifting_chain": [
+    {
+      "level": 0,
+      "statement": "The accepted question: whether an open 7B vision-language model, with no counting-specific training data, reaches mean absolute error below 1.0 on the densest bin of CountBench-style natural images with overlapping objects.",
+      "why_up": "Recent benchmarks show these models degrade as density rises; the question can only be settled convincingly once we know why."
+    },
+    {
+      "level": 1,
+      "statement": "Claim to be tested: counting error of general vision-language models grows with object density and occlusion, measured by mean absolute error per density bin.",
+      "why_up": "The claim describes the symptom; the need is to know where the count is lost."
+    },
+    {
+      "level": 2,
+      "statement": "Obtain exact counts of many mutually occluding instances from a general-purpose image-and-text model never supervised on counts.",
+      "why_up": "Many attacks exist, but which one can work depends on which stage of the model loses the information."
+    },
+    {
+      "level": 3,
+      "statement": "The hard part: an image-to-text model must keep one distinct trace per instance from pixels to the final number word, while overlapping instances share pixels and patches, visual tokens are compressed before the language model reads them, and the answer is one token. It is unknown at which of these steps instance identity is lost as density and overlap rise.",
+      "why_up": "Stop here: locating the loss, and showing it by an intervention that lowers the error, is a problem with several attacks and leads to a mechanism, not a patch."
+    }
+  ],
+  "intake_papers": [
+    {
+      "id": "arxiv:2508.06585",
+      "openalex_id": "W4416219507",
+      "title": "CountQA: How Well Do MLLMs Count in the Wild?",
+      "year": 2025,
+      "found_by": "gap_check",
+      "note": "Dense, occluded real-world counting benchmark; proposed benchmark in scope; source of A1 and A4."
+    },
+    {
+      "id": "arxiv:2603.00595",
+      "openalex_id": "W7133347502",
+      "title": "UNICBench: UNIfied Counting Benchmark for MLLM",
+      "year": 2026,
+      "found_by": "gap_check",
+      "note": "CVPR 2026 counting benchmark with difficulty partitions and deterministic parsing; proposed benchmark and hardest-bin source; A4."
+    },
+    {
+      "id": "arxiv:2607.06420",
+      "openalex_id": "W7167678382",
+      "title": "HoloCount: A Holistic Visual Counting Benchmark for MLLMs",
+      "year": 2026,
+      "found_by": "gap_check",
+      "note": "High-density robustness level is a candidate holdout evaluator."
+    },
+    {
+      "id": "arxiv:2610.27756",
+      "openalex_id": "W7223115265",
+      "title": "Give the Model a Finger: Developmentally Aligned Evaluation of Counting in Vision-Language Models",
+      "year": 2026,
+      "found_by": "gap_check",
+      "note": "Training-free marking loop mostly fails to improve VLM counting; source of A4 and A5; closest prior work on count-free interventions."
+    },
+    {
+      "id": "arxiv:2610.28356",
+      "openalex_id": "W7223129658",
+      "title": "CountVideoBench: A Benchmark to Evaluate Prediction Biases on the Object Counting task by Video-Language Models",
+      "year": 2026,
+      "found_by": "gap_check",
+      "note": "Counting biases of video-language models; same outcome in video, out of scope as a benchmark."
+    },
+    {
+      "id": "arxiv:2309.13097",
+      "openalex_id": "W4387074735",
+      "title": "Zero-Shot Object Counting with Language-Vision Models",
+      "year": 2023,
+      "found_by": "gap_check",
+      "note": "Zero-shot counting from a class name with dedicated counters; a reference point, not the question's setting."
+    },
+    {
+      "id": "arxiv:2302.12066",
+      "openalex_id": "W4390873321",
+      "title": "Teaching CLIP to Count to Ten",
+      "year": 2023,
+      "found_by": "lifting",
+      "note": "Introduces CountBench (counts up to ten) and a counting-contrastive loss, which is counting-specific supervision out of scope; source of A2."
+    },
+    {
+      "id": "arxiv:2310.03744",
+      "openalex_id": "W4402727764",
+      "title": "Improved Baselines with Visual Instruction Tuning",
+      "year": 2024,
+      "found_by": "lifting",
+      "note": "LLaVA-1.5: fixed-resolution CLIP encoder and MLP projection; a 7B open model family in scope; source of A2 and A3."
+    },
+    {
+      "id": "arxiv:2409.12191",
+      "openalex_id": "W4403853618",
+      "title": "Qwen2-VL: Enhancing Vision-Language Model's Perception of the World at Any Resolution",
+      "year": 2024,
+      "found_by": "lifting",
+      "note": "Visual-token count set by resolution; an open model family at about 7B in scope; source of A2, A3 and IA6."
+    },
+    {
+      "id": "arxiv:2608.15425",
+      "openalex_id": "W7203709002",
+      "title": "NumerosityVLM: A Cognitively Inspired Benchmark for Interpreting Numerosity Representations in Vision-Language Models",
+      "year": 2026,
+      "found_by": "lifting",
+      "note": "Synthetic controlled numerosity benchmark; finds numerosity linearly separable early in the vision encoder and model differences tied to the language model, on non-overlapping stimuli; source of A1 and A2, and the closest prior stage-wise analysis."
+    },
+    {
+      "id": "arxiv:2104.08391",
+      "openalex_id": "W3154356224",
+      "title": "Learning To Count Everything",
+      "year": 2021,
+      "found_by": "lifting",
+      "note": "FSC-147 class-agnostic counting, where MAE is the standard counting error; cited as the evaluator's metric convention."
+    }
+  ]
+}

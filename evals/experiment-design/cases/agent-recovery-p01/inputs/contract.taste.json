@@ -1,0 +1,53 @@
+{
+  "venue": {
+    "cluster": "ai",
+    "version": "1.0.0",
+    "name": "Artificial intelligence (general)",
+    "summary": "Broad AI venues: rewards a clear contribution to reasoning, planning, agents, search or learning, judged by experts of that subarea.",
+    "preferred": [
+      "A well-motivated problem with a principled method",
+      "Formal guarantees or thorough experiments, depending on the subarea"
+    ],
+    "ruled_out": [
+      "An application of a known method with no new insight",
+      "A paper that only a specialist of one narrow benchmark can follow"
+    ],
+    "evidence": [
+      "The evidence standard of the paper's subarea: proofs for KR, benchmarks for learning"
+    ],
+    "writing": [
+      "Self-contained for an AI reader outside the subarea"
+    ],
+    "floor": {
+      "ruled_out": [
+        "Gains from hyperparameter tuning only",
+        "Gains on one benchmark with no analysis of why"
+      ]
+    }
+  },
+  "user": {
+    "is_empty": false,
+    "deprioritized": [
+      "prompt engineering tuned to one benchmark"
+    ],
+    "preferred": [
+      "a simple mechanism that works across agent backbones"
+    ],
+    "contribution_models": [],
+    "writing_models": []
+  },
+  "ruled_out": [
+    "Gains from hyperparameter tuning only",
+    "Gains on one benchmark with no analysis of why",
+    "An application of a known method with no new insight",
+    "A paper that only a specialist of one narrow benchmark can follow",
+    "prompt engineering tuned to one benchmark"
+  ],
+  "preferred": [
+    "A well-motivated problem with a principled method",
+    "Formal guarantees or thorough experiments, depending on the subarea",
+    "a simple mechanism that works across agent backbones"
+  ],
+  "exemplars": [],
+  "conflicts": []
+}

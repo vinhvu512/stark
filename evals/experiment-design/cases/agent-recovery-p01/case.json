@@ -1,0 +1,11 @@
+{
+ "case": "agent-recovery-p01",
+ "source": "e2e-v1/agent-recovery/P01",
+ "what_it_tests": "Agents on WebArena: the strongest result and the closest mechanism are different papers (a web agent vs a recovery method); both must be covered, and the base chosen for mechanism and code, not score",
+ "answers": {
+  "benchmarks": "recommended",
+  "datasets": "recommended",
+  "development_base": "recommended",
+  "comparison_set": "recommended"
+ }
+}
