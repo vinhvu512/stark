@@ -15,6 +15,7 @@ shapes are `arf.schemas.campaign_events` and `arf.schemas.ledger`.
 | `ledger/novelty.jsonl` | the Novelty Ledger, one `LedgerEntry` per line | the writer, appended only |
 | `tasks/<task_id>/task.json`, `result.json` | each answered task and its result | the writer, from a result |
 | `contract/` | the Research Contract | an `intake` result |
+| `state/campaign.json`, `directions/<id>/state.json` | the campaign's state and each direction's state: a readable copy of the transitions in the event log ([state machine](./state-machine.md)) | a transition step of `arf.control.state_machine` |
 | `state/evaluator-lock.json` | the evaluator hash every score is checked against | the G0 step `build_evaluator_lock_step`, once |
 | `state/`, `gates/`, `archive/`, `directions/<id>/protocol*`, `directions/<id>/state*`, and a file named `directions` or `directions/<id>` | controller state | controller steps only |
 | anything else | files a result proposes, such as `paper/` | a `success` result |
@@ -41,10 +42,15 @@ with open_campaign_repo(path, now=utc_clock) as repo:  # holds the writer lock
 ```
 
 - `save_result(task, task_result, session_folder)` stores an adapter's result. It never raises for a worker's
-  fault: a bad file becomes a `result_rejected` event instead.
+  fault: a bad file becomes a `result_rejected` event instead. A `success` kill review whose `evidence`
+  cites a file that is neither tracked at HEAD nor one of the result's own files is rejected the same way,
+  its reason naming the path, so the slot is retried instead of the verdict being refused later.
 - `save_step(step)` saves a controller step: `RepoFile`s and `EventDraft`s, built with `build_result_step`,
-  `build_rejected_step` and `merge_steps` from `arf.control.repo.step`. A kill review saves its result, the
-  `kill` event and the Ledger verdict as one merged step.
+  `build_rejected_step` and `merge_steps` from `arf.control.repo.step`. A kill review is saved in two steps:
+  first its result, through `save_result`; then the transition step that applies the verdict. That
+  step's `kill` (or `decision`) event carries the Ledger `kill_verdict` entry and points back to the
+  review's `result_accepted` event with `parent_id`
+  ([state machine](./state-machine.md#which-events-a-change-writes)).
 - A step is one commit, or nothing of it. Before writing, the writer refuses a dirty work tree, a step without
   an event, a path it cannot store, a name or folder spelled unlike the tracked one (case or Unicode), a file where a
   folder is tracked or the reverse, an event pointing to a file that will not exist, and a broken Ledger rule.
@@ -83,6 +89,7 @@ evaluator lock is written once: a step rewriting it raises `StepRefusedError`. S
 | `error`, `timeout` | `tasks/<id>/task.json`, `result.json` | `result_accepted` with that status |
 | `schema_mismatch` | nothing; the session's `raw_output.json` goes to the quarantine | `result_rejected`, pointing at the payload by `quarantine_sha256` |
 | any, with a refused file | nothing | `result_rejected`, the refusal in `reason` |
+| `success` kill review citing a missing file | nothing | `result_rejected`, the missing path in `reason` |
 
 A proposed file is refused when the result failed, when it is a link, under a linked folder, not a regular
 file, over 64 MiB (256 MiB and 1000 files per step), in an area the task type may not write, has a part
@@ -92,6 +99,24 @@ anything but lowercase, is not NFC, is longer than 255 bytes in one part or 512 
 differ from the declared sha256. A result spelling one folder two ways fails the schema check. The raw output
 is cut at 1 MiB. A rejected event's reason holds the refusal and the paths involved, never the worker's own
 text such as `failure_reason`.
+
+### Events and transitions
+
+An event that moves the campaign or a direction carries a `transition` (`arf.schemas.campaign_state`):
+its `level` (`campaign` or `direction`), `from_state`, `to_state`, and `paused_at` when it pauses a
+direction. Events written before the field existed have none and stay valid, and a step without a
+transition keeps the digest it had before. `CampaignEvent` checks on each event:
+
+- A transition's states belong to its level. `from_state` is None only when a direction opens in
+  `proposed`. `paused_at` is set exactly when `to_state` is `paused`.
+- Only `promotion`, `pause`, `kill`, `resume`, `decision` and `gate` events carry a transition, and each
+  one that does needs a `reason`.
+- A direction transition needs `direction_id`; a campaign transition forbids it.
+- `promotion`, `pause` and `kill` always carry a direction transition. A `resume` with a `direction_id`
+  carries one too; the repo-level `resume` written on open has neither.
+
+Which event each state change writes is in
+[state-machine.md](./state-machine.md#which-events-a-change-writes).
 
 ## Opening and recovery
 
@@ -109,6 +134,15 @@ commit's invariants, logs that only grow, one step per commit, no step saved twi
 match their hash at the commit that added them, and score flags that a lock requires but are missing or
 name no score. It reports every problem it finds, but stops at the first
 commit whose logs cannot be read. Its cost grows with history, so open checks HEAD only.
+
+The state files are checked by the state machine, not here, so `arf.control.repo` imports nothing from
+it: `find_state_problems(git)` in `arf.control.state_machine.consistency` replays the transitions at every
+commit that adds one, changes `state/campaign.json` or a `directions/<id>/state.json`, or appends to the
+Ledger. It reports a state file changed without a transition event, a state file unlike the replay (a
+transition without its file included), a transition that does not apply or that no table row allows, a
+replayed state that breaks a cross-level rule, and a direction that is Killed without a Ledger `kill`
+verdict or the reverse. The same check at HEAD is `read_snapshot`, which the state machine runs on every
+turn; see [state-machine.md](./state-machine.md#state-files-and-the-replay-check).
 
 A kill during `create_campaign_repo` leaves a `.arf-new-*` folder beside the target and no campaign; nothing
 removes that folder, and creating the campaign again works.

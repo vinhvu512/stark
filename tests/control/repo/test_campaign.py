@@ -18,6 +18,7 @@ from arf.control.repo.campaign import (
 from arf.control.repo.git import INFO_ATTRIBUTES, GitError, GitRepo
 from arf.control.repo.logs import CorruptRepoError, to_events, to_jsonl_line
 from arf.schemas.campaign_events import CampaignEvent, CampaignEventType, OutputFile
+from arf.schemas.campaign_state import DirectionStage, Transition, TransitionLevel
 from arf.schemas.config import CampaignConfig
 from arf.schemas.references import FileEvidence
 
@@ -204,7 +205,14 @@ def test_an_event_pointing_to_a_missing_output_is_reported(campaign_path: Path) 
 def test_an_event_citing_a_missing_evidence_file_is_reported(campaign_path: Path) -> None:
     events = (campaign_path / "events.jsonl").read_bytes()
     cited = FileEvidence(kind="file", path="directions/d1/runs/r9.log")
-    line = build_second_event(event_type=CampaignEventType.KILL, evidence=(cited,))
+    killed = Transition(
+        level=TransitionLevel.DIRECTION,
+        from_state=DirectionStage.PROBE,
+        to_state=DirectionStage.KILLED,
+    )
+    line = build_second_event(
+        event_type=CampaignEventType.KILL, direction_id="d1", evidence=(cited,), transition=killed
+    )
     save_raw_commit(campaign_path, {"events.jsonl": events + line})
     with (
         pytest.raises(CorruptRepoError, match="r9.log"),

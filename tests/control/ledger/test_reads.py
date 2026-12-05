@@ -11,6 +11,7 @@ from arf.control.ledger.reads import (
 from arf.control.repo.campaign import CampaignRepo, open_campaign_repo
 from arf.control.repo.step import EventDraft, Step, build_result_step, merge_steps
 from arf.schemas.campaign_events import CampaignEventType
+from arf.schemas.campaign_state import DirectionStage, Transition, TransitionLevel
 from arf.schemas.ledger import KillVerdictRecorded, LedgerEntry
 from arf.schemas.tasks.task_types.kill_review import KillReviewResult, KillReviewTask, KillVerdict
 from arf.schemas.tasks.validation import to_result, to_task
@@ -75,6 +76,11 @@ def test_a_kill_review_saves_result_kill_event_and_verdict_in_one_commit(
         direction_id="dir-01",
         reason=review.reason,
         evidence=review.evidence,
+        transition=Transition(
+            level=TransitionLevel.DIRECTION,
+            from_state=DirectionStage.PROBE,
+            to_state=DirectionStage.KILLED,
+        ),
         ledger_entries=(verdict,),
     )
     with open_campaign_repo(campaign_path, now=fixed_now) as repo:

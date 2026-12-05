@@ -48,6 +48,23 @@
       "title": "CampaignEventType",
       "type": "string"
     },
+    "CampaignStage": {
+      "description": "Where the whole campaign is.",
+      "enum": [
+        "intake",
+        "awaiting_g0",
+        "explore",
+        "awaiting_g1",
+        "portfolio",
+        "writing",
+        "audit",
+        "awaiting_g2",
+        "submitted",
+        "stopped"
+      ],
+      "title": "CampaignStage",
+      "type": "string"
+    },
     "CitationEvidence": {
       "additionalProperties": false,
       "description": "A paper that backs a statement.",
@@ -134,6 +151,22 @@
       ],
       "title": "Cost",
       "type": "object"
+    },
+    "DirectionStage": {
+      "description": "Where one direction is: proposed, on a ladder level, confirming, or an outcome.",
+      "enum": [
+        "proposed",
+        "probe",
+        "subset",
+        "full",
+        "seeds",
+        "confirm",
+        "won",
+        "paused",
+        "killed"
+      ],
+      "title": "DirectionStage",
+      "type": "string"
     },
     "Effort": {
       "description": "How much reasoning the model is asked for.",
@@ -339,6 +372,75 @@
       ],
       "title": "RunEvidence",
       "type": "object"
+    },
+    "Transition": {
+      "additionalProperties": false,
+      "description": "One move of the campaign or of a direction; `from_state` is None only when a direction opens.\n\nA new direction opens in Proposed. `paused_at` is set exactly when `to_state` is Paused.",
+      "properties": {
+        "from_state": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CampaignStage"
+            },
+            {
+              "$ref": "#/$defs/DirectionStage"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "From State"
+        },
+        "level": {
+          "$ref": "#/$defs/TransitionLevel"
+        },
+        "paused_at": {
+          "anyOf": [
+            {
+              "enum": [
+                "probe",
+                "subset",
+                "full",
+                "seeds",
+                "confirm"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Paused At"
+        },
+        "to_state": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CampaignStage"
+            },
+            {
+              "$ref": "#/$defs/DirectionStage"
+            }
+          ],
+          "title": "To State"
+        }
+      },
+      "required": [
+        "level",
+        "from_state",
+        "to_state"
+      ],
+      "title": "Transition",
+      "type": "object"
+    },
+    "TransitionLevel": {
+      "description": "Which state machine a transition belongs to.",
+      "enum": [
+        "campaign",
+        "direction"
+      ],
+      "title": "TransitionLevel",
+      "type": "string"
     }
   },
   "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -554,6 +656,17 @@
       "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,6})?Z(?![\\s\\S])",
       "title": "Timestamp",
       "type": "string"
+    },
+    "transition": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Transition"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
     }
   },
   "required": [

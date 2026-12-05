@@ -1,5 +1,6 @@
 import errno
 import hashlib
+import json
 import stat
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -14,12 +15,13 @@ from arf.control.repo.files import save_readable_file
 from arf.control.repo.logs import to_events
 from arf.control.repo.step import EventDraft, RepoFile, Step, build_result_step, merge_steps
 from arf.control.repo.writer import RepoWriter, ResultConflictError, StepRefusedError
-from arf.schemas.campaign_events import CampaignEventType, OutputFile
+from arf.schemas.campaign_events import CampaignEvent, CampaignEventType, OutputFile
+from arf.schemas.campaign_state import DirectionStage, Transition, TransitionLevel
 from arf.schemas.config import CampaignConfig
 from arf.schemas.ledger import DirectionOpened, IdeaKey
 from arf.schemas.references import FileEvidence
 
-from .conftest import build_proposed_file, build_session_folder, fixed_now, read_sample
+from .conftest import SAMPLES, build_proposed_file, build_session_folder, fixed_now, read_sample
 
 METHOD_PATH = "paper/sections/method.tex"
 
@@ -359,6 +361,32 @@ def test_a_result_with_new_paths_is_accepted_through_save_result(
     assert "paper/figure.txt" in repo.git.read_tracked_paths(head)
 
 
+def save_kill_review_citing(repo: CampaignRepo, folder: Path, cited_path: str) -> CampaignEvent:
+    sample_output = json.loads((SAMPLES / "kill_review" / "result.json").read_bytes())["output"]
+    output = {**sample_output, "evidence": [{"kind": "file", "path": cited_path}]}
+    task, task_result = read_sample("kill_review", output=output)
+    repo.writer.save_result(task, task_result, build_session_folder(folder, {}), stored_scores={})
+    return repo.writer.read_saved_state().events[-1]
+
+
+def test_a_kill_review_citing_a_missing_file_is_rejected(
+    repo: CampaignRepo, tmp_path: Path
+) -> None:
+    rejected = save_kill_review_citing(repo, tmp_path / "s", "directions/d001/missing.csv")
+    assert rejected.event_type is CampaignEventType.RESULT_REJECTED
+    assert rejected.reason == (
+        "evidence: the kill review cites a missing file 'directions/d001/missing.csv'"
+    )
+
+
+def test_a_kill_review_citing_a_tracked_file_is_accepted(
+    repo: CampaignRepo, tmp_path: Path
+) -> None:
+    repo.writer.save_step(build_decision_step(RepoFile("notes/runs.csv", b"run,score\n")))
+    accepted = save_kill_review_citing(repo, tmp_path / "s", "notes/runs.csv")
+    assert accepted.event_type is CampaignEventType.RESULT_ACCEPTED
+
+
 def test_a_first_save_reports_it_was_saved(repo: CampaignRepo) -> None:
     saved_step = repo.writer.save_step(build_decision_step(RepoFile("state/a.json", b"1")))
     assert saved_step == (repo.git.read_head(), True)
@@ -370,12 +398,38 @@ def test_replaying_a_decision_step_writes_nothing(repo: CampaignRepo) -> None:
     assert repo.writer.save_step(step) == (head, False)
 
 
+def test_a_saved_event_keeps_the_transition_of_its_draft(repo: CampaignRepo) -> None:
+    paused = Transition(
+        level=TransitionLevel.DIRECTION,
+        from_state=DirectionStage.SUBSET,
+        to_state=DirectionStage.PAUSED,
+        paused_at=DirectionStage.SUBSET,
+    )
+    draft = EventDraft(
+        event_type=CampaignEventType.PAUSE, direction_id="d001", reason="behind", transition=paused
+    )
+    repo.writer.save_step(Step(events=(draft,)))
+    saved_event = repo.writer.read_saved_state().events[-1]
+    assert (saved_event.direction_id, saved_event.transition) == ("d001", paused)
+
+
 def test_a_kill_step_after_its_result_was_saved_alone_is_a_conflict(
     repo: CampaignRepo, tmp_path: Path
 ) -> None:
     result_step = build_writing_step(tmp_path / "s")
     head = repo.writer.save_step(result_step).commit
-    kill = EventDraft(event_type=CampaignEventType.KILL, reason="weak", parent_index=0)
+    killed = Transition(
+        level=TransitionLevel.DIRECTION,
+        from_state=DirectionStage.PROBE,
+        to_state=DirectionStage.KILLED,
+    )
+    kill = EventDraft(
+        event_type=CampaignEventType.KILL,
+        direction_id="dir-01",
+        reason="weak",
+        transition=killed,
+        parent_index=0,
+    )
     with pytest.raises(ResultConflictError, match="task-011"):
         repo.writer.save_step(merge_steps(result_step, Step(events=(kill,))))
     assert_unchanged(repo, head)
