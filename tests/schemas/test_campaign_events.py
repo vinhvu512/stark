@@ -1,0 +1,114 @@
+import json
+from typing import Any
+
+import pytest
+
+from arf.schemas.campaign_events import CampaignEvent
+from arf.schemas.violations import SchemaViolation, to_validated_model
+
+ROUTING = {"harness": "claude_code", "model_tier": "strong", "effort": "high"}
+ACTUAL = {"harness": "claude_code", "model": "claude-opus-5-5"}
+EVIDENCE = [{"kind": "run", "run_id": "run-1"}]
+
+
+def build_event(**fields: Any) -> dict[str, Any]:
+    event: dict[str, Any] = {
+        "event_id": 2,
+        "timestamp": "2026-12-02T05:00:00Z",
+        "campaign_id": "camp-1",
+        "event_type": "decision",
+        "step_sha256": "a" * 64,
+        "reason": "duplicate of an earlier idea",
+    }
+    event.update(fields)
+    return {key: value for key, value in event.items() if value is not ...}
+
+
+def check_event(**fields: Any) -> CampaignEvent:
+    return to_validated_model(CampaignEvent, json.dumps(build_event(**fields)))
+
+
+def test_event_round_trips_through_one_json_line() -> None:
+    event = check_event(
+        event_type="result_accepted",
+        reason=...,
+        task_id="t-1",
+        result_status="success",
+        requested=ROUTING,
+        actual=ACTUAL,
+        outputs=[{"path": "paper/a.tex", "sha256": "b" * 64}],
+    )
+    line = event.model_dump_json()
+    assert "\n" not in line
+    assert to_validated_model(CampaignEvent, line) == event
+
+
+def test_parent_must_come_before_the_event() -> None:
+    assert check_event(parent_id=1).parent_id == 1
+    with pytest.raises(SchemaViolation, match="parent_id"):
+        check_event(parent_id=2)
+
+
+def test_outputs_that_are_one_file_on_disk_are_rejected() -> None:
+    outputs = [
+        {"path": "Paper/a.tex", "sha256": "b" * 64},
+        {"path": "paper/a.tex", "sha256": "b" * 64},
+    ]
+    with pytest.raises(SchemaViolation, match="outputs"):
+        check_event(outputs=outputs)
+
+
+@pytest.mark.parametrize("event_type", ["decision", "promotion", "pause", "resume"])
+def test_decisions_need_a_reason(event_type: str) -> None:
+    with pytest.raises(SchemaViolation, match="reason"):
+        check_event(event_type=event_type, reason=...)
+
+
+def test_kill_needs_evidence() -> None:
+    assert check_event(event_type="kill", evidence=EVIDENCE).evidence
+    with pytest.raises(SchemaViolation, match="evidence"):
+        check_event(event_type="kill")
+
+
+def test_result_events_need_a_task_and_a_status() -> None:
+    with pytest.raises(SchemaViolation, match="result_status"):
+        check_event(event_type="result_accepted", reason=..., task_id="t-1")
+    with pytest.raises(SchemaViolation, match="task_id"):
+        check_event(event_type="result_accepted", reason=..., result_status="success")
+    with pytest.raises(SchemaViolation, match="result_status"):
+        check_event(result_status="success")
+
+
+def test_a_result_that_broke_its_schema_is_never_accepted() -> None:
+    with pytest.raises(SchemaViolation, match="rejected"):
+        check_event(
+            event_type="result_accepted", reason=..., task_id="t-1", result_status="schema_mismatch"
+        )
+
+
+def test_a_success_whose_files_were_refused_is_a_rejection() -> None:
+    event = check_event(event_type="result_rejected", task_id="t-1", result_status="success")
+    assert event.result_status == "success"
+
+
+def test_quarantine_pointer_only_on_a_rejection() -> None:
+    rejected = check_event(
+        event_type="result_rejected",
+        task_id="t-1",
+        result_status="schema_mismatch",
+        quarantine_sha256="c" * 64,
+    )
+    assert rejected.quarantine_sha256 == "c" * 64
+    with pytest.raises(SchemaViolation, match="quarantine_sha256"):
+        check_event(quarantine_sha256="c" * 64)
+
+
+def test_models_only_on_result_and_llm_events() -> None:
+    assert check_event(event_type="llm_call", reason=..., actual=ACTUAL).actual is not None
+    with pytest.raises(SchemaViolation, match="requested"):
+        check_event(requested=ROUTING)
+
+
+def test_timestamp_must_be_utc() -> None:
+    with pytest.raises(SchemaViolation, match="timestamp"):
+        check_event(timestamp="2026-12-02T12:00:00+07:00")

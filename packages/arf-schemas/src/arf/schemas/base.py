@@ -1,8 +1,10 @@
 """The base model and the field types every schema builds on."""
 
 import re
+import unicodedata
 from collections.abc import Iterable
-from datetime import date
+from datetime import date, datetime, timedelta
+from itertools import pairwise
 from typing import Annotated
 
 from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, StringConstraints
@@ -70,6 +72,77 @@ def _to_iso_date(raw_date: object) -> object:
 IsoDate = Annotated[
     date, BeforeValidator(_to_iso_date), Field(json_schema_extra={"pattern": ISO_DATE_PATTERN})
 ]
+
+
+UTC_TIMESTAMP_PATTERN = r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?Z(?![\s\S])"
+
+
+def _to_utc_timestamp(raw_timestamp: object) -> object:
+    """Strict pydantic alone reads "1700000000" as epoch seconds and accepts a naive time."""
+    if isinstance(raw_timestamp, datetime):
+        if raw_timestamp.utcoffset() != timedelta(0):
+            raise ValueError("must be in UTC")
+        return raw_timestamp
+    if not isinstance(raw_timestamp, str) or not re.match(
+        UTC_TIMESTAMP_PATTERN, raw_timestamp, re.ASCII
+    ):
+        raise ValueError("must be a UTC time like 2026-01-31T12:00:00Z")
+    return datetime.fromisoformat(raw_timestamp)
+
+
+UtcTimestamp = Annotated[
+    datetime,
+    BeforeValidator(_to_utc_timestamp),
+    Field(json_schema_extra={"pattern": UTC_TIMESTAMP_PATTERN}),
+]
+
+
+def to_disk_path(path: str) -> str:
+    """Return `path` as a file system that ignores case and Unicode spelling sees it.
+
+    Compatibility forms (full-width letters) stay distinct, as they do on disk.
+    """
+    folded = unicodedata.normalize("NFD", path).casefold()
+    return unicodedata.normalize("NFC", folded)
+
+
+def find_clashing_paths(paths: Iterable[str]) -> list[str]:
+    """Return each path that is also a folder of another path in `paths`."""
+    # NUL sorts below every character a path may hold, so a folder sorts right before its contents.
+    sorted_paths = sorted(path.replace("/", "\0") for path in paths)
+    return [
+        folder.replace("\0", "/")
+        for folder, next_path in pairwise(sorted_paths)
+        if next_path.startswith(f"{folder}\0")
+    ]
+
+
+def find_respelled_paths(paths: Iterable[str], known_paths: Iterable[str] = ()) -> list[str]:
+    """Return each of `paths` whose name or a folder is spelled unlike one seen before it.
+
+    `known_paths` are seen first. Spellings `to_disk_path` folds together share one place on disk.
+    """
+    spelling_by_disk_prefix: dict[str, str] = {}
+    for known_path in known_paths:
+        spelling_by_disk_prefix.update(_build_prefix_spellings(known_path))
+    respelled_paths: list[str] = []
+    for path in paths:
+        prefix_spellings = _build_prefix_spellings(path)
+        if _has_other_spelling(prefix_spellings, spelling_by_disk_prefix):
+            respelled_paths.append(path)
+        else:
+            spelling_by_disk_prefix.update(prefix_spellings)
+    return respelled_paths
+
+
+def _build_prefix_spellings(path: str) -> dict[str, str]:
+    parts = path.split("/")
+    prefixes = ["/".join(parts[:length]) for length in range(1, len(parts) + 1)]
+    return {to_disk_path(prefix): prefix for prefix in prefixes}
+
+
+def _has_other_spelling(prefix_spellings: dict[str, str], known: dict[str, str]) -> bool:
+    return any(known.get(disk, spelled) != spelled for disk, spelled in prefix_spellings.items())
 
 
 def assert_unique(labels: Iterable[str], *, field_name: str) -> None:

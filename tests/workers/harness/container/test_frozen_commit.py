@@ -301,3 +301,16 @@ def test_git_that_exits_before_answering_is_a_setup_error(
     monkeypatch.setattr(frozen_commit, "_build_git_command", end_cat_file_at_once)
     with pytest.raises(FrozenCommitSetupError, match="git ended"):
         save_frozen_tree(campaign_repo, commit, tmp_path / "staged")
+
+
+def test_a_request_to_a_git_that_already_exited_is_a_setup_error(
+    campaign_repo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def end_at_once(repo: Path, arguments: Sequence[str]) -> list[str]:
+        return ["true"]
+
+    monkeypatch.setattr(frozen_commit, "_build_git_command", end_at_once)
+    blob_reader = frozen_commit._BlobReader(campaign_repo)  # pyright: ignore[reportPrivateUsage]
+    with pytest.raises(FrozenCommitSetupError, match="git ended"), blob_reader:
+        blob_reader._process.wait()  # pyright: ignore[reportPrivateUsage, reportOptionalMemberAccess]
+        blob_reader.read_size("0" * 40)

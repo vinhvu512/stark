@@ -100,7 +100,7 @@ scores from a role that runs nothing. **`to_result` rejects more**:
   whichever model answered.
 - Every file that an intake, frontier scan or writing output names is in `files`. A search step's
   `code_path` is in `files` or is a folder with files in it. No path repeats or is both file and
-  folder, also when only case or Unicode spelling differs.
+  folder, also when only case or Unicode spelling differs, and no folder is spelled two ways.
 - Ids, names and choices in a list do not repeat, and a list of papers names each paper once; evidence may
   cite one run or paper more than once. A run has one seed, one fidelity level, and one score per
   metric and evaluator hash.
@@ -127,15 +127,24 @@ fit the harness, an LLM for the types that need one and none for tuning, and sea
 use. Some JSON Schema validators also accept a date that does not exist, `NaN`, `Infinity`, or `1.0` for a
 whole number; the check rejects them.
 
-The check covers shape, not truth. The repo writer still has to check:
+The check covers shape, not truth. The repo writer ([campaign-repo.md](./campaign-repo.md)) checks that a
+file exists, matches its hash and is not a link; that git accepts its name and the file system its length;
+that neither its name nor a folder differs only in case or Unicode spelling from the repo's; and that the task
+type may write there, since the schema lets any role propose any path. Nothing checks yet that runs are real,
+or compares tuned values with the search range.
 
-- that a file exists, matches its hash, and is not a symlink out of the workspace;
-- that git accepts the name (such as `git~1`) and the file system its length;
-- that a path does not differ only in case or Unicode spelling from a file already in the repo;
-- that the role may write there; the schema lets any role propose any path;
-- that runs are real. Tuned values are not compared with the search range either.
+A failed result may carry `measurements`, but a failed result that proposes `files` is rejected whole.
 
-A failed result may carry `files` and `measurements`; whether they are kept is the control plane's choice.
+## Where a result is stored
+
+The repo writer stores a `success`, `error` or `timeout` result as `tasks/<task_id>/task.json` and
+`result.json` (plus, on success, its files) with a `result_accepted` event, all in one commit. A
+`schema_mismatch` result leaves only a `result_rejected` event. Its raw answer stays out of the repo: for
+that status alone, the Claude Code adapters write `raw_output.json` (the final event's `structured_output`
+and `answer_text`) to the session folder, and the writer copies it to the campaign's quarantine folder.
+
+Each attempt is a new task with a new `task_id`: a task has at most one result, and a second, different one
+is refused. Details in [campaign-repo.md](./campaign-repo.md#where-a-result-goes).
 
 ## Session events
 

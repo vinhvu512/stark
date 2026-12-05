@@ -5,6 +5,9 @@ Regenerate them with `uv run python -m arf.schemas.tasks.json_schema`.
 
 import json
 from pathlib import Path
+from typing import Any
+
+from pydantic import TypeAdapter
 
 from arf.schemas.base import SchemaModel
 from arf.schemas.tasks.catalog import MODELS_BY_TASK_TYPE
@@ -36,9 +39,14 @@ def save_json_schemas(target_folder: Path) -> None:
 
 def to_json_schema(model: type[SchemaModel]) -> str:
     """Return the content of the schema file of `model`."""
+    return to_adapter_json_schema(TypeAdapter(model))
+
+
+def to_adapter_json_schema(adapter: TypeAdapter[Any]) -> str:
+    """Return the content of the schema file of any type, such as a union of models."""
     schema = {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
-        **model.model_json_schema(),
+        **adapter.json_schema(),
     }
     return json.dumps(schema, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
 

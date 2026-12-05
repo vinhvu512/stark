@@ -18,6 +18,7 @@ from arf.workers.harness.claude_code.no_tool.session import (
 from arf.workers.harness.claude_code.output_schema import build_output_schema
 from arf.workers.harness.claude_code.session_record import (
     build_llm_call_event,
+    save_raw_output,
     save_session_record,
 )
 from arf.workers.harness.claude_code.session_result import (
@@ -133,7 +134,9 @@ class NoToolAdapter:
             reason = f"the session ran but its record could not be saved: {error}"
             failure = SessionFailure(ResultStatus.ERROR, FailureKind.SESSION_FAILED, reason)
             return build_failed_result(task, failure, report=report)
-        return _to_task_result(task, report, sign_in=sign_in_mode, model=request.model)
+        task_result = _to_task_result(task, report, sign_in=sign_in_mode, model=request.model)
+        save_raw_output(folder, task_result, report)
+        return task_result
 
 
 def assert_supported(task: Task) -> None:

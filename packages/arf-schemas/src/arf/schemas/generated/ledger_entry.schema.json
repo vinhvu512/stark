@@ -1,0 +1,615 @@
+{
+  "$defs": {
+    "CitationEvidence": {
+      "additionalProperties": false,
+      "description": "A paper that backs a statement.",
+      "properties": {
+        "kind": {
+          "const": "citation",
+          "title": "Kind",
+          "type": "string"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        },
+        "paper": {
+          "$ref": "#/$defs/PaperRef"
+        }
+      },
+      "required": [
+        "kind",
+        "paper"
+      ],
+      "title": "CitationEvidence",
+      "type": "object"
+    },
+    "DirectionOpened": {
+      "additionalProperties": false,
+      "description": "An idea that became a direction, so its verdicts can be found from the idea.",
+      "properties": {
+        "direction_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*(?![\\s\\S])",
+          "title": "Direction Id",
+          "type": "string"
+        },
+        "event_id": {
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991,
+          "title": "Event Id",
+          "type": "integer"
+        },
+        "idea": {
+          "$ref": "#/$defs/IdeaKey"
+        },
+        "kind": {
+          "const": "direction_opened",
+          "title": "Kind",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "event_id",
+        "direction_id",
+        "idea"
+      ],
+      "title": "DirectionOpened",
+      "type": "object"
+    },
+    "DropCause": {
+      "description": "Why an idea was dropped before it became a direction.",
+      "enum": [
+        "duplicate",
+        "refuted"
+      ],
+      "title": "DropCause",
+      "type": "string"
+    },
+    "FidelityLevel": {
+      "description": "Levels of the scaling ladder, cheapest first, then the confirmation run.",
+      "enum": [
+        "probe",
+        "subset",
+        "full",
+        "seeds",
+        "confirm"
+      ],
+      "title": "FidelityLevel",
+      "type": "string"
+    },
+    "FileEvidence": {
+      "additionalProperties": false,
+      "description": "A file, figure or table in the campaign repo that backs a statement.",
+      "properties": {
+        "kind": {
+          "enum": [
+            "file",
+            "figure",
+            "table"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        },
+        "path": {
+          "maxLength": 1024,
+          "pattern": "^(?!(?:[\\s\\S]*/)?(?:\\.{0,2}|\\.[gG][iI][tT])(?:/|$))[^\\\\\\x00-\\x1f\\x7f-\\x9f]+(?![\\s\\S])",
+          "title": "Path",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "path"
+      ],
+      "title": "FileEvidence",
+      "type": "object"
+    },
+    "IdeaBundle": {
+      "additionalProperties": false,
+      "description": "One idea with everything needed to filter, refute and cost it.",
+      "properties": {
+        "cheapest_refuting_experiment": {
+          "pattern": "\\S",
+          "title": "Cheapest Refuting Experiment",
+          "type": "string"
+        },
+        "delta_statement": {
+          "pattern": "\\S",
+          "title": "Delta Statement",
+          "type": "string"
+        },
+        "hypothesis": {
+          "pattern": "\\S",
+          "title": "Hypothesis",
+          "type": "string"
+        },
+        "idea_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*(?![\\s\\S])",
+          "title": "Idea Id",
+          "type": "string"
+        },
+        "mechanism_type": {
+          "pattern": "\\S",
+          "title": "Mechanism Type",
+          "type": "string"
+        },
+        "nearest_neighbors": {
+          "items": {
+            "$ref": "#/$defs/NearestNeighbor"
+          },
+          "minItems": 1,
+          "title": "Nearest Neighbors",
+          "type": "array"
+        },
+        "operator": {
+          "$ref": "#/$defs/IdeaOperator"
+        },
+        "resource_estimate": {
+          "$ref": "#/$defs/ResourceEstimate"
+        },
+        "target_contribution_level": {
+          "enum": [
+            "L1",
+            "L2",
+            "L3",
+            "L4"
+          ],
+          "title": "Target Contribution Level",
+          "type": "string"
+        }
+      },
+      "required": [
+        "idea_id",
+        "operator",
+        "delta_statement",
+        "hypothesis",
+        "target_contribution_level",
+        "mechanism_type",
+        "nearest_neighbors",
+        "cheapest_refuting_experiment",
+        "resource_estimate"
+      ],
+      "title": "IdeaBundle",
+      "type": "object"
+    },
+    "IdeaDropped": {
+      "additionalProperties": false,
+      "description": "An idea that will not be tried; a duplicate names the idea it repeats.",
+      "properties": {
+        "cause": {
+          "$ref": "#/$defs/DropCause"
+        },
+        "duplicate_of": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/IdeaKey"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "event_id": {
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991,
+          "title": "Event Id",
+          "type": "integer"
+        },
+        "idea": {
+          "$ref": "#/$defs/IdeaKey"
+        },
+        "kind": {
+          "const": "idea_dropped",
+          "title": "Kind",
+          "type": "string"
+        },
+        "prior_work": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/PriorWork"
+          },
+          "title": "Prior Work",
+          "type": "array"
+        },
+        "reason": {
+          "pattern": "\\S",
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "event_id",
+        "idea",
+        "cause",
+        "reason"
+      ],
+      "title": "IdeaDropped",
+      "type": "object"
+    },
+    "IdeaKey": {
+      "additionalProperties": false,
+      "description": "Names one idea in a campaign; a worker's `idea_id` is unique only within its own result.",
+      "properties": {
+        "idea_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*(?![\\s\\S])",
+          "title": "Idea Id",
+          "type": "string"
+        },
+        "source_task_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*(?![\\s\\S])",
+          "title": "Source Task Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source_task_id",
+        "idea_id"
+      ],
+      "title": "IdeaKey",
+      "type": "object"
+    },
+    "IdeaOperator": {
+      "description": "Ways to derive a new idea.",
+      "enum": [
+        "break_assumption",
+        "transfer_mechanism",
+        "invert_formulation",
+        "merge_lines"
+      ],
+      "title": "IdeaOperator",
+      "type": "string"
+    },
+    "IdeaRecorded": {
+      "additionalProperties": false,
+      "description": "An idea as it was proposed, with where it came from and the papers it is close to.",
+      "properties": {
+        "event_id": {
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991,
+          "title": "Event Id",
+          "type": "integer"
+        },
+        "idea": {
+          "$ref": "#/$defs/IdeaBundle"
+        },
+        "kind": {
+          "const": "idea_recorded",
+          "title": "Kind",
+          "type": "string"
+        },
+        "source_task_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*(?![\\s\\S])",
+          "title": "Source Task Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "event_id",
+        "source_task_id",
+        "idea"
+      ],
+      "title": "IdeaRecorded",
+      "type": "object"
+    },
+    "KillReviewTrigger": {
+      "description": "Why the direction is under review.",
+      "enum": [
+        "not_promoted",
+        "refutation_found",
+        "confirmation_failed",
+        "audit_failed"
+      ],
+      "title": "KillReviewTrigger",
+      "type": "string"
+    },
+    "KillVerdict": {
+      "description": "Drop the direction for good, or keep it paused.",
+      "enum": [
+        "kill",
+        "keep"
+      ],
+      "title": "KillVerdict",
+      "type": "string"
+    },
+    "KillVerdictRecorded": {
+      "additionalProperties": false,
+      "description": "What the kill reviewer decided about a direction, and why.",
+      "properties": {
+        "direction_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*(?![\\s\\S])",
+          "title": "Direction Id",
+          "type": "string"
+        },
+        "event_id": {
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991,
+          "title": "Event Id",
+          "type": "integer"
+        },
+        "evidence": {
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "citation": "#/$defs/CitationEvidence",
+                "figure": "#/$defs/FileEvidence",
+                "file": "#/$defs/FileEvidence",
+                "run": "#/$defs/RunEvidence",
+                "table": "#/$defs/FileEvidence"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/RunEvidence"
+              },
+              {
+                "$ref": "#/$defs/FileEvidence"
+              },
+              {
+                "$ref": "#/$defs/CitationEvidence"
+              }
+            ]
+          },
+          "minItems": 1,
+          "title": "Evidence",
+          "type": "array"
+        },
+        "kind": {
+          "const": "kill_verdict",
+          "title": "Kind",
+          "type": "string"
+        },
+        "reason": {
+          "pattern": "\\S",
+          "title": "Reason",
+          "type": "string"
+        },
+        "trigger": {
+          "$ref": "#/$defs/KillReviewTrigger"
+        },
+        "verdict": {
+          "$ref": "#/$defs/KillVerdict"
+        }
+      },
+      "required": [
+        "kind",
+        "event_id",
+        "direction_id",
+        "trigger",
+        "verdict",
+        "reason",
+        "evidence"
+      ],
+      "title": "KillVerdictRecorded",
+      "type": "object"
+    },
+    "NearestNeighbor": {
+      "additionalProperties": false,
+      "description": "A close paper and why the idea differs from it.",
+      "properties": {
+        "difference": {
+          "pattern": "\\S",
+          "title": "Difference",
+          "type": "string"
+        },
+        "paper": {
+          "$ref": "#/$defs/PaperRef"
+        }
+      },
+      "required": [
+        "paper",
+        "difference"
+      ],
+      "title": "NearestNeighbor",
+      "type": "object"
+    },
+    "PaperRef": {
+      "additionalProperties": false,
+      "description": "A published paper; `identifier` is a DOI, an arXiv id or a URL.",
+      "properties": {
+        "identifier": {
+          "pattern": "\\S",
+          "title": "Identifier",
+          "type": "string"
+        },
+        "title": {
+          "pattern": "\\S",
+          "title": "Title",
+          "type": "string"
+        },
+        "year": {
+          "exclusiveMinimum": 0,
+          "maximum": 9999,
+          "title": "Year",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "title",
+        "year",
+        "identifier"
+      ],
+      "title": "PaperRef",
+      "type": "object"
+    },
+    "PriorWork": {
+      "additionalProperties": false,
+      "description": "A paper and how it overlaps the idea.",
+      "properties": {
+        "overlap": {
+          "pattern": "\\S",
+          "title": "Overlap",
+          "type": "string"
+        },
+        "paper": {
+          "$ref": "#/$defs/PaperRef"
+        }
+      },
+      "required": [
+        "paper",
+        "overlap"
+      ],
+      "title": "PriorWork",
+      "type": "object"
+    },
+    "ResourceEstimate": {
+      "additionalProperties": false,
+      "description": "Expected needs, at most one entry per fidelity level.",
+      "properties": {
+        "rungs": {
+          "items": {
+            "$ref": "#/$defs/RungEstimate"
+          },
+          "minItems": 1,
+          "title": "Rungs",
+          "type": "array"
+        }
+      },
+      "required": [
+        "rungs"
+      ],
+      "title": "ResourceEstimate",
+      "type": "object"
+    },
+    "RunEvidence": {
+      "additionalProperties": false,
+      "description": "A run whose measurements back a statement.",
+      "properties": {
+        "kind": {
+          "const": "run",
+          "title": "Kind",
+          "type": "string"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Note"
+        },
+        "run_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*(?![\\s\\S])",
+          "title": "Run Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "run_id"
+      ],
+      "title": "RunEvidence",
+      "type": "object"
+    },
+    "RungEstimate": {
+      "additionalProperties": false,
+      "description": "What one fidelity level is expected to need; no GPU type means no GPU.\n\n`tokens` leaves out input read from a cache.",
+      "properties": {
+        "fidelity_level": {
+          "$ref": "#/$defs/FidelityLevel"
+        },
+        "gpu_hours": {
+          "maximum": 1000000000000.0,
+          "minimum": 0,
+          "title": "Gpu Hours",
+          "type": "number"
+        },
+        "minimum_gpu_type": {
+          "anyOf": [
+            {
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Minimum Gpu Type"
+        },
+        "tokens": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "title": "Tokens",
+          "type": "integer"
+        },
+        "usd": {
+          "maximum": 1000000000000.0,
+          "minimum": 0,
+          "title": "Usd",
+          "type": "number"
+        },
+        "wall_hours": {
+          "maximum": 1000000000000.0,
+          "minimum": 0,
+          "title": "Wall Hours",
+          "type": "number"
+        }
+      },
+      "required": [
+        "fidelity_level",
+        "gpu_hours",
+        "tokens",
+        "usd",
+        "wall_hours"
+      ],
+      "title": "RungEstimate",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "discriminator": {
+    "mapping": {
+      "direction_opened": "#/$defs/DirectionOpened",
+      "idea_dropped": "#/$defs/IdeaDropped",
+      "idea_recorded": "#/$defs/IdeaRecorded",
+      "kill_verdict": "#/$defs/KillVerdictRecorded"
+    },
+    "propertyName": "kind"
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/IdeaRecorded"
+    },
+    {
+      "$ref": "#/$defs/IdeaDropped"
+    },
+    {
+      "$ref": "#/$defs/DirectionOpened"
+    },
+    {
+      "$ref": "#/$defs/KillVerdictRecorded"
+    }
+  ]
+}

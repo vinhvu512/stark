@@ -6,7 +6,8 @@ and others). Humans start at [README.md](./README.md).
 Agent Research Factory (ARF) is a deterministic controller that coordinates LLM workers in containers to
 take a research input to a verified paper. The repo currently holds the package layout, the task,
 result, contract and config schemas, config loading, the Claude Code adapters (without tools, and with
-tools in a container), the checks and CI; no campaign can run yet.
+tools in a container), the campaign repo with its writer and Novelty Ledger, the checks and CI; no
+campaign can run yet.
 
 ## Commands
 
@@ -21,7 +22,8 @@ uv run pyright               # type check, strict mode
 
 After changing a task or result model, regenerate its JSON Schema files with
 `uv run python -m arf.schemas.tasks.json_schema`; after changing the contract model, run
-`uv run python -m arf.schemas.contract_json_schema`. A test fails while a file is stale.
+`uv run python -m arf.schemas.contract_json_schema`; after changing the campaign event or Ledger model, run
+`uv run python -m arf.schemas.repo_json_schema`. A test fails while a file is stale.
 
 Tests that start containers or spend money skip unless asked: `ARF_DOCKER_TESTS=1` needs Docker and the
 image from `docker build -t arf-claude-code:dev containers/claude-code`; `ARF_LIVE_TESTS=1` also needs a

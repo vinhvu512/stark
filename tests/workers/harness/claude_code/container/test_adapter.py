@@ -534,3 +534,23 @@ def test_credential_hit_deletes_folders_the_worker_locked(
     assert failed.failure_kind == "unsafe_output"
     assert "what it wrote was deleted or redacted" in (failed.failure_reason or "")
     assert not (find_session_folder(tmp_path) / "workspace").exists()
+
+
+def test_answer_that_broke_its_schema_is_kept_as_raw_output(
+    answer: Callable[..., TaskResult], fake_docker: FakeDocker, tmp_path: Path
+) -> None:
+    lines = [*map(json.dumps, build_writing_lines(answer=WRITING_OUTPUT))]
+    save_writing_scenario(fake_docker, lines=lines)
+    assert answer().status == "schema_mismatch"
+    raw_output_path = find_session_folder(tmp_path) / "raw_output.json"
+    assert json.loads(raw_output_path.read_bytes())["structured_output"] == WRITING_OUTPUT
+
+
+def test_credential_in_the_raw_output_is_redacted(
+    answer: Callable[..., TaskResult], fake_docker: FakeDocker, tmp_path: Path
+) -> None:
+    lines = [*map(json.dumps, build_writing_lines(answer={"leak": TOKEN}))]
+    save_writing_scenario(fake_docker, lines=lines)
+    assert answer().failure_kind == "unsafe_output"
+    raw_output_path = find_session_folder(tmp_path) / "raw_output.json"
+    assert TOKEN not in raw_output_path.read_text()

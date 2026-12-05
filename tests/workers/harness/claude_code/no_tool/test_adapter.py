@@ -14,6 +14,7 @@ from arf.schemas.cost import UNKNOWN_USD
 from arf.schemas.harness import HarnessAdapter
 from arf.schemas.tasks.catalog import Task, TaskResult
 from arf.schemas.tasks.validation import to_result
+from arf.workers.harness.claude_code import session_record
 from arf.workers.harness.claude_code.no_tool import session
 from arf.workers.harness.claude_code.no_tool.adapter import NO_TOOL_TASK_TYPES, NoToolAdapter
 from arf.workers.harness.claude_code.session_result import MAX_REASON_LENGTH
@@ -22,6 +23,7 @@ from arf.workers.harness.claude_code.sign_in import (
     SignInError,
     SubscriptionSignIn,
 )
+from arf.workers.harness.session_folder import save_new_file
 
 from ..conftest import build_assistant_event, build_final_event
 from .conftest import SAMPLES, FakeClaude
@@ -489,3 +491,57 @@ def test_session_that_never_reads_its_prompt_is_a_failed_result(
     failed = answer(input_files=["big.txt"])
     assert failed.status == "error"
     assert failed.cost.usd == UNKNOWN_USD
+
+
+def test_answer_that_broke_its_schema_is_kept_as_raw_output(
+    adapter: NoToolAdapter,
+    campaign_repo: Path,
+    build_task: Callable[..., Task],
+    new_session_folder: Callable[[], Path],
+    fake_claude: FakeClaude,
+) -> None:
+    fake_claude.save(
+        build_assistant_event(), build_final_event(structured_output={"winner": "idea-01"})
+    )
+    folder = new_session_folder()
+    adapter.answer_task(build_task(), campaign_repo=campaign_repo, session_folder=folder)
+    raw_output = json.loads((folder / "raw_output.json").read_bytes())
+    assert raw_output["structured_output"] == {"winner": "idea-01"}
+
+
+def test_a_valid_answer_leaves_no_raw_output(
+    adapter: NoToolAdapter,
+    campaign_repo: Path,
+    build_task: Callable[..., Task],
+    new_session_folder: Callable[[], Path],
+    fake_claude: FakeClaude,
+) -> None:
+    fake_claude.save(build_assistant_event(), build_final_event())
+    folder = new_session_folder()
+    adapter.answer_task(build_task(), campaign_repo=campaign_repo, session_folder=folder)
+    assert not (folder / "raw_output.json").exists()
+
+
+def test_a_failed_raw_output_write_leaves_the_result_and_no_cut_file(
+    adapter: NoToolAdapter,
+    campaign_repo: Path,
+    build_task: Callable[..., Task],
+    new_session_folder: Callable[[], Path],
+    fake_claude: FakeClaude,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def save_cut_raw_output(folder: Path, name: str, content: bytes) -> None:
+        if name != "raw_output.json":
+            save_new_file(folder, name, content)
+            return
+        save_new_file(folder, name, content[:3])
+        raise OSError(28, "No space left on device")
+
+    monkeypatch.setattr(session_record, "save_new_file", save_cut_raw_output)
+    fake_claude.save(build_assistant_event(), build_final_event(structured_output={"x": 1}))
+    folder = new_session_folder()
+    task_result = adapter.answer_task(
+        build_task(), campaign_repo=campaign_repo, session_folder=folder
+    )
+    assert task_result.status == "schema_mismatch"
+    assert not (folder / "raw_output.json").exists()

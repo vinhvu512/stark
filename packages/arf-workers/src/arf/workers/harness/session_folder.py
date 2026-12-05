@@ -3,9 +3,6 @@
 import os
 from pathlib import Path
 
-TRANSCRIPT_NAME = "transcript.jsonl"
-EVENTS_NAME = "events.jsonl"
-WORKSPACE_NAME = "workspace"
 FOLDER_MODE = 0o700
 FILE_MODE = 0o600
 

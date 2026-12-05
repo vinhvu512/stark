@@ -15,8 +15,8 @@ from pathlib import Path
 from typing import Any, NamedTuple, TypeGuard, cast
 
 from arf.schemas.events import SignInMode, ToolCallEvent, ToolOutcome, TranscriptLine
+from arf.schemas.harness import TRANSCRIPT_NAME
 from arf.schemas.tasks.catalog import Task
-from arf.workers.harness.session_folder import TRANSCRIPT_NAME
 
 MAX_RECORD_BYTES = 1_000_000
 MAX_RECORDS = 10_000
