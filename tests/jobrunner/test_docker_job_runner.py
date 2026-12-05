@@ -905,6 +905,7 @@ def test_a_failing_evaluator_stores_no_scores(
 
     assert scorer.read_job_scores("job-1") == ()
     assert list((job_path(settings) / "scoring").glob("*/log.txt"))
+    assert not any(name.startswith("arf-eval") for name in docker.containers)
 
 
 def test_a_failed_or_running_job_is_not_scored(

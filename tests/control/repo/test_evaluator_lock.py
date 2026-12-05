@@ -12,7 +12,7 @@ from arf.control.repo.evaluator_lock import (
     find_locked_evaluator_hash,
 )
 from arf.control.repo.layout import EVALUATOR_LOCK_FILE, is_writable_by
-from arf.control.repo.logs import CorruptRepoError
+from arf.control.repo.logs import CorruptRepoError, to_jsonl_line
 from arf.control.repo.step import (
     EventDraft,
     RepoFile,
@@ -21,7 +21,7 @@ from arf.control.repo.step import (
     calculate_step_sha256,
 )
 from arf.control.repo.writer import StepRefusedError
-from arf.schemas.campaign_events import CampaignEvent, CampaignEventType
+from arf.schemas.campaign_events import CampaignEvent, CampaignEventType, OutputFile
 from arf.schemas.jobs import JobScores
 from arf.schemas.references import RunEvidence
 from arf.schemas.tasks.result import Measurement
@@ -312,3 +312,30 @@ def test_the_audit_finds_a_flag_naming_no_score(repo: CampaignRepo, tmp_path: Pa
 
     assert len(problems) == 1
     assert "flags for no score: ['run-9']" in problems[0]
+
+
+@pytest.mark.parametrize(
+    "forged_content", [b"not json", b"[]", b'{"measurements": [{"run_id": 1}]}']
+)
+def test_the_audit_reports_a_forged_result_it_cannot_parse(
+    repo: CampaignRepo, tmp_path: Path, forged_content: bytes
+) -> None:
+    repo.writer.save_step(build_evaluator_lock_step(read_sample_hash()))
+    save_scored_result(repo, tmp_path / "s")
+    events = repo.writer.read_saved_state().events
+    forged_path = "tasks/task-999/result.json"
+    forged = events[-1].model_copy(
+        update={
+            "event_id": len(events) + 1,
+            "task_id": "task-999",
+            "step_sha256": "f" * 64,
+            "outputs": (OutputFile(path=forged_path, sha256="e" * 64),),
+        }
+    )
+    event_log = (repo.git.work_tree / "events.jsonl").read_bytes() + to_jsonl_line(forged)
+    save_raw_commit(repo.git, {forged_path: forged_content, "events.jsonl": event_log})
+
+    problems = find_repo_problems(repo.git, campaign_id="camp-1")
+
+    assert len(problems) == 1
+    assert f"output {forged_path!r} differs from its hash" in problems[0]

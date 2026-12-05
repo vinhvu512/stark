@@ -157,20 +157,32 @@ class DockerJobRunner:
         if exit_code is None:
             return self._get_stored_scores(folder, snapshot)
         self.server.save_new_file(f"{attempt}/log.txt", self.server.read_logs(name))
+        # The container goes only once the outcome is kept: after a lost SSH call a retry joins
+        # it and reads the same scores, instead of running the evaluator again.
+        try:
+            job_scores = self._read_attempt_scores(report, attempt, snapshot, exit_code)
+        except ScoringError:
+            self.server.remove_container(name)
+            raise
+        self.server.save_new_file(
+            to_scores_path(folder, snapshot.evaluator_hash), job_scores.model_dump_json().encode()
+        )
         self.server.remove_container(name)
+        return self._get_stored_scores(folder, snapshot)
+
+    def _read_attempt_scores(
+        self, report: JobReport, attempt: str, snapshot: EvaluatorSnapshot, exit_code: int
+    ) -> JobScores:
+        """The scores an ended attempt wrote; raise ScoringError on a failed run or bad output."""
         if exit_code != 0:
             raise ScoringError(f"evaluator exited with {exit_code}; its log is {attempt}/log.txt")
         content = self.server.find_capped_file(f"{attempt}/out/scores.json", MAX_SCORES_BYTES)
-        job_scores = to_job_scores(
+        return to_job_scores(
             report,
             content,
             evaluator_hash=snapshot.evaluator_hash,
             scored_at=self.server.read_server_time(),
         )
-        self.server.save_new_file(
-            to_scores_path(folder, snapshot.evaluator_hash), job_scores.model_dump_json().encode()
-        )
-        return self._get_stored_scores(folder, snapshot)
 
     def _post_evaluator_attempt(
         self, report: JobReport, folder: JobFolder, snapshot: EvaluatorSnapshot

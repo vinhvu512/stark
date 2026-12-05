@@ -141,7 +141,8 @@ class RepoWriter:
         return self._save_step(_add_score_flag(result_step, score_flag), saved)
 
     def _is_result_saved(self, saved: SavedState, task: Task, task_result: TaskResult) -> bool:
-        """Whether HEAD accepted this very result for this very task: a retry after a crash."""
+        """Whether HEAD accepted this very result for this very task: a retry after a crash.
+        Equal `result.json` bytes mean equal proposed files: each one is listed with its sha256."""
         is_answered = any(
             event.event_type is CampaignEventType.RESULT_ACCEPTED and event.task_id == task.task_id
             for event in saved.events

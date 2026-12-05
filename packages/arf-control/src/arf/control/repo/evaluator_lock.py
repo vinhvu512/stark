@@ -86,7 +86,7 @@ def build_score_flag_draft(
         parent_index=0,
         reason="; ".join(
             [
-                *_find_lock_reasons(measurements, locked_hash),
+                *_build_lock_reasons(measurements, locked_hash),
                 *_to_unstored_reasons(unstored_run_ids),
             ]
         ),
@@ -103,7 +103,7 @@ def find_lock_flagged_run_ids(
     )
 
 
-def _find_lock_reasons(measurements: Sequence[Measurement], locked_hash: str | None) -> list[str]:
+def _build_lock_reasons(measurements: Sequence[Measurement], locked_hash: str | None) -> list[str]:
     if not measurements:
         return []
     if locked_hash is None:

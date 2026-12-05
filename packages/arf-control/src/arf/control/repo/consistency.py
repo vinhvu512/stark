@@ -6,6 +6,7 @@ import json
 from collections import Counter
 from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass
+from typing import cast
 
 from arf.control.repo.evaluator_lock import (
     find_lock_flagged_run_ids,
@@ -227,7 +228,20 @@ def _read_measurements(
     content = git.read_file_at(commit_id, result_paths[0]) if result_paths else None
     if content is None:
         return ()
-    stored_measurements = json.loads(content).get("measurements", [])
+    try:
+        return _to_measurements(json.loads(content))
+    except (ValueError, TypeError):
+        return ()
+
+
+def _to_measurements(stored_result: object) -> tuple[Measurement, ...]:
+    """Raise ValueError or TypeError for a result not shaped as one; its hash check reports it."""
+    if not isinstance(stored_result, dict):
+        raise TypeError("result.json: not an object")
+    stored_measurements = cast(dict[str, object], stored_result).get("measurements", [])
+    if not isinstance(stored_measurements, list):
+        raise TypeError("result.json: measurements is not a list")
     return tuple(
-        Measurement.model_validate_json(json.dumps(measured)) for measured in stored_measurements
+        Measurement.model_validate_json(json.dumps(measured))
+        for measured in cast(list[object], stored_measurements)
     )

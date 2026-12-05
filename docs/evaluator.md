@@ -93,9 +93,11 @@ Any other case raises `ScoringError` before an evaluator starts. The runner then
    `scoring/<attempt>/`;
 3. waits for the container to end, up to the evaluator's `max_wall_seconds` plus one grace period and a
    minute;
-4. keeps its log in `scoring/<attempt>/log.txt` and removes the container;
+4. keeps its log in `scoring/<attempt>/log.txt`;
 5. stores the result in the job folder as `scores-<evaluator hash>.json`, holding the `JobScores`, and
-   writes it only once.
+   writes it only once;
+6. removes the container, but only once the outcome is kept, so a retry after a lost SSH call joins it
+   instead of running the evaluator again.
 
 A retried `score_job` joins a container that is still running instead of starting a second one. The
 evaluator runs with the same isolation as a job: no network, a read-only root, no capabilities, and the
@@ -150,5 +152,7 @@ depends on scores kept outside the repo, so the audit cannot check it.
   neither.
 - **`save_step` is not checked.** Only `save_result` flags scores. A controller step that writes a
   `result_accepted` event by hand skips the check, and the audit sees only the lock-based causes.
+- **No reaper.** If the caller dies while an evaluator runs and nobody calls `score_job` again, the
+  container stops at its wall limit and stays as an exited container. It holds no GPU; remove it by hand.
 - **One server account.** The evaluator and the jobs run under the same uid. File modes keep the snapshot
   read-only, but they do not stop that account from changing the modes back.
