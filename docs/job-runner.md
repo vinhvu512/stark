@@ -10,7 +10,8 @@ reaches the server over SSH. The interface it implements is `arf.schemas.job_run
 What it does not do:
 
 - **No queue.** The Scheduler decides when a job may start. A start that finds too few free GPUs raises
-  `NoFreeGpuError` instead of waiting.
+  `NoFreeGpuError` instead of waiting. Starts of GPU jobs must not run at the same time: two at once can
+  both see a GPU free and bind it, so the Scheduler starts them one after another.
 - **No scores.** A report lists the files a job left and their hashes; scoring is the evaluator's job.
 - **No disk quota.** Jobs share the server's disk, and nothing deletes old jobs yet.
 - **No cost accounting.** A report holds `gpu_hours`, but nothing adds it to a campaign's `Cost` yet.
@@ -31,7 +32,7 @@ The job's files live in `<storage_root>/jobs/<job id>/`:
 | `checkpoints/`, `outputs/` | the job | whatever it saves |
 | `cancel_requested` | a cancel, once | the server's time of the first cancel |
 | `wall_limit_killed` | the runner, once | marks a job the runner killed at its deadline |
-| `log.txt` | the end, once | the container's output, capped at `log_bytes` |
+| `log.txt` | the end, once | the container's stdout, then its stderr, as Docker's log driver kept them: the last `log_bytes` or so |
 | `report.json` | the end, once | the `JobReport` |
 
 Every state file is written once: it is written to a temporary file and linked into place, and the first
@@ -63,7 +64,9 @@ with `gpu_count` 0 sees no GPU.
 - **Poll** (`read_job_status`) asks Docker. When the container has ended it copies the log, hashes
   `checkpoints/` and `outputs/`, writes `report.json` and removes the container.
 - **Cancel** records `cancel_requested`, then stops the container: SIGTERM, and SIGKILL after
-  `stop_grace_seconds`. A job that saves a checkpoint on SIGTERM keeps it.
+  `stop_grace_seconds`. A job that saves a checkpoint on SIGTERM keeps it. Once recorded, the cancel
+  stands: a cancel that raised `ServerUnreachableError` may already be recorded, so repeat it until it
+  answers.
 - **Restart.** Jobs are containers, not children of the controller, so they keep running when the
   controller dies. A new controller with the same settings finds them through their files and labels.
   `live-restore` on the server keeps them running when Docker itself restarts.
@@ -81,7 +84,8 @@ A `lost` job ends at the server's time, but no later than its wall limit plus on
 `gpu_hours` stay bounded.
 
 Only a definite answer changes a job's state. When SSH fails, times out, or Docker does not answer,
-the runner raises `ServerUnreachableError` and writes nothing. A job is recorded as `lost` only when the
+the runner raises `ServerUnreachableError` and decides nothing from it; a start or cancel may still have
+taken effect, so the caller repeats the same call. A job is recorded as `lost` only when the
 daemon itself says the container is gone.
 
 ## Server setup
@@ -96,19 +100,19 @@ sudo nvidia-ctk runtime configure --runtime=docker
 sudo python3 -c 'import json,pathlib; p=pathlib.Path("/etc/docker/daemon.json"); c=json.loads(p.read_text()) if p.exists() else {}; c["live-restore"]=True; p.write_text(json.dumps(c, indent=2))'
 sudo systemctl restart docker
 sudo usermod -aG docker "$(id -un)"
-mkdir -p ~/vinh/arf
+mkdir -p <storage-root>
 ```
 
 Check from the controller machine:
 
 ```bash
-ssh aivnserver 'id -nG; docker version --format "{{.Server.Version}}"; docker info --format "{{.LiveRestoreEnabled}}"'
-ssh aivnserver 'docker pull python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016'
-ssh aivnserver 'docker run --rm --gpus device=0 --env NVIDIA_DRIVER_CAPABILITIES=compute,utility python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 nvidia-smi -L'
+ssh <gpu-host> 'id -nG; docker version --format "{{.Server.Version}}"; docker info --format "{{.LiveRestoreEnabled}}"'
+ssh <gpu-host> 'docker pull python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016'
+ssh <gpu-host> 'docker run --rm --gpus device=0 --env NVIDIA_DRIVER_CAPABILITIES=compute,utility python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 nvidia-smi -L'
 ```
 
 `id -nG` must list `docker` and live-restore must print `true`. If your SSH config multiplexes connections
-(`ControlMaster`), close the old one with `ssh -O exit aivnserver` after joining the group: a reused
+(`ControlMaster`), close the old one with `ssh -O exit <gpu-host>` after joining the group: a reused
 connection keeps the groups it started with, and Docker answers "permission denied".
 
 **The server account is shared.** Anyone who logs in as that account is root-equivalent through the
@@ -131,8 +135,8 @@ accidental change, not tampering by people on that account.
 | `shm_bytes`, `tmp_bytes` | 2 GiB, 1 GiB | `/dev/shm` and `/tmp` |
 | `log_bytes` | 50 MiB | log kept per job |
 | `stop_grace_seconds` | 30 | time between SIGTERM and SIGKILL, on cancel and at the wall limit |
-| `finalize_timeout_seconds` | 1800 | time allowed to copy the log and to hash each folder when a job ends |
-| `hash_max_files`, `hash_max_bytes` | 10 000, 200 GiB | caps on hashing, for each of `checkpoints/` and `outputs/`; files past them are counted in the report, not hashed |
+| `finalize_timeout_seconds` | 1800 | time allowed to copy the log and to hash each folder when a job ends; the hashing on the server stops at it too |
+| `hash_max_files`, `hash_max_bytes` | 10 000, 200 GiB | caps on hashing, for each of `checkpoints/` and `outputs/`; files past them are counted in the report, not hashed. Once `hash_max_files` are hashed, or `hash_max_files` + 1000 entries skipped, the rest are only counted |
 | `docker_path`, `python_path` | `/usr/bin/docker`, `/usr/bin/python3` | programs on the server |
 
 ## Tests
@@ -140,8 +144,8 @@ accidental change, not tampering by people on that account.
 ```bash
 uv run pytest tests/jobrunner                      # fakes only; no Docker
 ARF_DOCKER_TESTS=1 uv run pytest tests/jobrunner   # real containers on this machine
-ARF_DOCKER_TESTS=1 ARF_JOB_HOST=aivnserver \
-  ARF_JOB_STORAGE_ROOT=/home/tathuy24gb1/vinh/arf/test-runs uv run pytest tests/jobrunner
+ARF_DOCKER_TESTS=1 ARF_JOB_HOST=<gpu-host> \
+  ARF_JOB_STORAGE_ROOT=<storage-root>/test-runs uv run pytest tests/jobrunner
 ```
 
 The Docker tests need the pinned `python:3.12-slim` image pulled where they run. The last command runs

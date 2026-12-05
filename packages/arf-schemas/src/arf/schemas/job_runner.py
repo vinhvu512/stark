@@ -31,7 +31,11 @@ class UnreadableJobError(JobRunnerError):
 
 
 class ServerUnreachableError(JobRunnerError):
-    """The GPU machine or its Docker did not answer; nothing was recorded, so try again."""
+    """The GPU machine or its Docker did not answer, so nothing was decided from it.
+
+    A start or cancel may still have taken effect before the answer was lost: repeat the same
+    call until it answers.
+    """
 
 
 class JobRunner(Protocol):
@@ -39,6 +43,7 @@ class JobRunner(Protocol):
         """Upload `code_folder` and start the job; return its status.
 
         Safe to repeat with the same spec and code, also after a start that died half-way.
+        Starts of GPU jobs must not overlap: two at once can both see a GPU free and bind it.
         """
         ...
 
@@ -50,7 +55,11 @@ class JobRunner(Protocol):
         ...
 
     def cancel_job(self, job_id: str) -> JobStatus:
-        """Stop a running job, letting it save a checkpoint; a job that ended is left as it is."""
+        """Stop a running job, letting it save a checkpoint; a job that ended is left as it is.
+
+        Once recorded, the cancel makes the job `cancelled` whatever its exit code. A cancel that
+        raised ServerUnreachableError may already be recorded, so repeat it until it answers.
+        """
         ...
 
     def find_job_report(self, job_id: str) -> JobReport | None:
