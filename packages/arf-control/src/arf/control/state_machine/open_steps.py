@@ -163,8 +163,8 @@ def build_step_scopes(
     scopes = [
         _build_campaign_scope(snapshot.campaign, closed_step_ids),
         *_build_group_scopes(snapshot, closed_step_ids),
-        *_build_direction_scopes(snapshot, events, closed_step_ids),
-        *_build_review_scopes(snapshot, events, closed_step_ids),
+        *_build_direction_scopes(snapshot, events),
+        *_build_review_scopes(snapshot, events),
     ]
     open_scopes = [scope for scope in scopes if scope.step_id not in closed_step_ids]
     return tuple(sorted(open_scopes, key=lambda scope: scope.step_id))
@@ -296,7 +296,7 @@ def _build_open_round_id(
 
 
 def _build_direction_scopes(
-    snapshot: CampaignSnapshot, events: Sequence[CampaignEvent], closed_step_ids: frozenset[str]
+    snapshot: CampaignSnapshot, events: Sequence[CampaignEvent]
 ) -> tuple[StepScope, ...]:
     if snapshot.campaign.stage is not CampaignStage.PORTFOLIO:
         return ()
@@ -314,7 +314,7 @@ def _build_direction_scopes(
 
 
 def _build_review_scopes(
-    snapshot: CampaignSnapshot, events: Sequence[CampaignEvent], closed_step_ids: frozenset[str]
+    snapshot: CampaignSnapshot, events: Sequence[CampaignEvent]
 ) -> tuple[StepScope, ...]:
     if snapshot.campaign.stage not in REVIEW_STAGES:
         return ()

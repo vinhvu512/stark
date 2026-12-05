@@ -263,8 +263,7 @@ HEAD always gives the same steps.
   (an `AllocatorDecision`), or when its Confirm step closed with a `decision` on it that moved nothing
   (`ConfirmationFailed`); its Confirm step stays closed while that review is pending, in this and any
   later Portfolio visit. The review id has no campaign part, so a pending review survives a campaign move
-  and is not run again in Writing. A verdict,
-  keep or kill, closes it.
+  and is not run again in Writing. A verdict, keep or kill, closes it.
 - **Ids.** `build_step_id` joins parts that match `[a-z0-9_]+` with `-`; direction ids are minted by the
   controller. A task id is `<work_id>-s<slot>-a<attempt>` (`build_task_id`), and `parse_task_id` reads it
   back exactly; it returns None for an id the controller did not mint.
