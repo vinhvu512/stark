@@ -20,7 +20,7 @@ What it does not do:
 
 One job is one rootful Docker container, named `arf-job-<root tag>-<job id>`. The root tag is the first 12
 hex digits of the SHA-256 of `storage_root`, so two runners with different storage roots never touch each
-other's containers. Labels on the container record the job id, campaign, GPUs and deadline.
+other's containers. Labels on the container record the job id, campaign and GPUs.
 
 The job's files live in `<storage_root>/jobs/<job id>/`:
 
@@ -31,7 +31,7 @@ The job's files live in `<storage_root>/jobs/<job id>/`:
 | `started.json` | the start, once | container id, GPU indices, start time |
 | `checkpoints/`, `outputs/` | the job | whatever it saves |
 | `cancel_requested` | a cancel, once | the server's time of the first cancel |
-| `wall_limit_killed` | the runner, once | marks a job the runner killed at its deadline |
+| `wall_limit_killed` | the runner, once | marks a job the runner killed one grace period past its wall limit |
 | `log.txt` | the end, once | the container's stdout, then its stderr, as Docker's log driver kept them: the last `log_bytes` or so |
 | `report.json` | the end, once | the `JobReport` |
 
@@ -77,7 +77,7 @@ End states:
 | --- | --- |
 | `cancelled` | a cancel came before the job ended, whatever its exit code |
 | `succeeded` | exit code 0 |
-| `failed` | wall limit reached (exit 124, a kill at or past the limit, or the runner's deadline kill); out of memory; the container never started; any other exit code |
+| `failed` | wall limit reached (exit 124, a kill at or past the limit, or the runner's kill one grace period past it); out of memory; the container never started; any other exit code |
 | `lost` | Docker answered that the container does not exist before the runner saw it end |
 
 A `lost` job ends at the server's time, but no later than its wall limit plus one grace period, so its
